@@ -293,7 +293,9 @@ hold for everyone who works on it.
 | Chain phases | no | After a phase, the next one of the milestone starts in the same session, until a question, a manual check, a blocked plan or the end of the milestone. One long session costs more than a fresh one per phase. |
 | Manual checks | wait | With chained phases only: "at the end" closes a phase that would wait for a manual check and collects all checks for the end of the milestone. Later phases then build on what you have not looked at yet. |
 
-Say what you want in your own words, for example
+Without text, `/wcc:options` puts each option to you as a question with
+its values to pick from, the current one marked. Or say what you want in
+your own words, for example
 `/wcc:options accept the assumptions and chain the phases`.
 
 A single run can differ without changing the options. `/wcc:phase` takes

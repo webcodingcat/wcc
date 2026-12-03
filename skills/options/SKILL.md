@@ -32,18 +32,29 @@ default.
 
 ## Showing
 
-Read `OPTIONS.md` if it exists. Show the options as a short list in plain
-words, each with its current value and whether that is the default,
-`Manual checks` as part of `Chain phases`. Say that `/wcc:phase` takes
-`accept`, `technical`, `parallel <n>`, `chain`, `wait for manual checks`
-and `manual checks at the end` for a single run. Without arguments, ask which to change; with nothing to
-change, stop.
+Read `OPTIONS.md` if it exists. Without arguments, put the options to the
+user as question cards with AskUserQuestion, one question per option: the
+question says in plain words what the option decides, its values are the
+choices, each with one line on what it means, the current value first and
+marked as current, the default marked as default. Ask
+`Accept assumptions`, `Hide technical choices`, `Parallel agents` and
+`Chain phases` in one call, and `Manual checks` after it only if
+`Chain phases` is `yes` then. Keeping the current value changes nothing.
+Without menus, show the same as a numbered list and take the answer in
+text.
+
+With arguments, change what they say and ask nothing.
+
+Afterwards say in one line that `/wcc:phase` takes `accept`, `technical`,
+`parallel <n>`, `chain`, `wait for manual checks` and
+`manual checks at the end` for a single run.
 
 ## Changing
 
-Take the changes from the arguments or the answer, in the user's words
+Take the changes from the arguments or the answers, in the user's words
 ("accept the assumptions", "three agents", "back to the defaults"). Refuse a
-value outside the table and name the allowed ones.
+value outside the table and name the allowed ones. If nothing changed,
+say so and write nothing.
 
 Say once, when it is turned on, what an option costs:
 
