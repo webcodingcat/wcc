@@ -37,7 +37,7 @@ notice. Only what cannot be assumed sensibly becomes a question: the open
 decisions you got, and a real grey area where the options lead to
 different results. What depends on facts about a system, library, API or
 tool outside the project (how it behaves, what it offers) is not a question
-for the user: put it under Research and assume meanwhile what you would do.
+for the user: put it under Research.
 Assumptions are what the project decides; details of an outside system
 (field names, error codes, limits, behaviour) are no assumptions. Take
 them from a reference you read, or list them under Research.
@@ -79,10 +79,11 @@ own, so a long run through unrelated
 documentation does not carry everything it read into every later turn.
 In step 2, name a part of `RESEARCH.md` in `Reads:` by its group.
 
-If research ran, you are continued with `phases/<id>/RESEARCH.md` and the
-user's corrections before step 2. Settle by them what you can, and return
-the same form with only the assumptions that changed and the questions
-that remain.
+If you list research, return only Settled, Research and Tools: the user
+sees your assumptions only after the research, so what they confirm does
+not change afterwards. You are then continued with
+`phases/<id>/RESEARCH.md` and the new `EXPERIMENTS.md` entries; settle by
+them what you can and return the whole form, with Research as none.
 
 ## Step 2: plans and test map
 

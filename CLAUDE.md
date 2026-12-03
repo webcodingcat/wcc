@@ -16,7 +16,7 @@ The words wcc uses:
 | Phase | A slice of a milestone that runs and can be checked; `/wcc:phase` builds one. IDs `01`, `02`, …, `F<n>` for feedback, `B<n>` for backlog phases. Folder `phases/<id>/`, branch `wcc/phase-<id>`. |
 | Plan | One run of the `implementer` for one component inside a phase (`03-02`), one to three tasks, a wave, a size. |
 | Task | A step inside a plan. |
-| Wave | Plans without dependencies on each other; at most two agents run at the same time. |
+| Wave | Plans without dependencies on each other; at most two agents run at the same time, unless the options say otherwise. |
 | Requirement | One checkable capability in REQUIREMENTS.md (`AUTH-03`) with its test level. |
 | Success criteria | Two to five observable results of a phase in ROADMAP.md. |
 | Test map | `TESTS.md` of a phase: one row per promise of a requirement. |
@@ -51,7 +51,9 @@ The words wcc uses:
   "Open decisions", `Start`/`Setup`/`Steps`/`Expected`, `Cost of change`,
   `Type`, `(working title)`, "Documentation", `D<n>`, "References", "Repository", "Repository and publication", "Release", the backlog
   severities `security`/`data`/`bug`/`later`/`minor`, `wcc version:`,
-  `Replaces:`.
+  `Replaces:`, and the options in `OPTIONS.md`, `Accept assumptions:`,
+  `Hide technical choices:`, `Parallel agents:`, `Chain phases:`,
+  `Manual checks:` with the values `wait` and `at the end`.
   Whoever renames one changes it everywhere.
 - Talk to the person working on this repository in their language.
 
@@ -71,6 +73,7 @@ The words wcc uses:
                                                       milestone in main, version published
 /wcc:upgrade    after a plugin update              -> project files on the new version
 /wcc:prototype  throwaway prototype (optional)     -> decisions/prototype-learnings.md
+/wcc:options    how wcc runs in this project       -> OPTIONS.md
 ```
 
 The user's attention goes into the interview, the approval of the spec and
@@ -94,6 +97,7 @@ skills/report/                    guided manual checks and findings
 skills/upgrade/                   bring a project up to the installed version;
                                   references/migrations.md = catalogue per version
 skills/prototype/                 optional throwaway prototype
+skills/options/                   the options of a project
 agents/                           idea-gap-checker, researcher, feasibility-checker,
                                   spec-reviewer, planner, test-writer, implementer,
                                   code-reviewer, doc-writer, verifier
@@ -102,6 +106,28 @@ agents/                           idea-gap-checker, researcher, feasibility-chec
 A plugin cannot ship a CLAUDE.md that is always loaded, so `/wcc:idea`
 copies `skills/idea/assets/project-CLAUDE.md` into the project. A change to
 that template reaches existing projects only through `/wcc:upgrade`.
+
+## Options
+
+`/wcc:options` writes the options to `.project/OPTIONS.md` and commits
+the file. A file outside the repository, for one person only, was built
+first; the user wanted the options to hold for the project and to be
+checked in with it. A missing file or line means the default, so a new
+option needs no migration. `/wcc:phase` takes each of them as an argument
+for one run (`accept`, `chain`, `wait for manual checks`,
+`manual checks at the end`), so a single chain needs no change of the
+file.
+
+| Line | Default | Read by |
+|------|---------|---------|
+| `Accept assumptions:` | `no` | "At the start" (all of them, with the arguments) and "Discuss" in `skills/phase/SKILL.md` |
+| `Hide technical choices:` | `yes` | "Discuss" in `skills/phase/SKILL.md`, "Lists for the user" in `project-CLAUDE.md` |
+| `Parallel agents:` | `2` | "Discuss" and steps 7 and 8 of `skills/phase/SKILL.md` |
+| `Chain phases:` | `no` | "After the phase" in `skills/phase/SKILL.md` |
+| `Manual checks:` | `wait` | "Manual requirements" in `skills/phase/SKILL.md` |
+
+`skills/options/SKILL.md` holds the table for the user, and
+`skills/status/SKILL.md` names the defaults; change all three together.
 
 ## Files in a project
 
@@ -123,6 +149,7 @@ folders; a plain `rg` needs `--hidden`, which the project CLAUDE.md says.
 | `DECISIONS.md` | Every decision and assumption taken without asking, every approval, with the cost of a later change, as long as it holds | Claude |
 | `DECISIONS-DONE.md` | Entries a later entry revoked or changed; read by no skill | Claude |
 | `BACKLOG.md` | Parking lot: open items with severity and consequence | Claude |
+| `OPTIONS.md` | How wcc runs in the project, one line per option; missing until `/wcc:options` changes one | Claude |
 | `BACKLOG-DONE.md` | Items worked off or dropped; read by no skill | Claude |
 | `FEEDBACK.md` | Queue of findings reported while a phase was running | Claude |
 | `research/EXPERIMENTS.md` | What the feasibility check tried, with the commands to repeat it; `valid` or `superseded` | Claude |
@@ -168,21 +195,23 @@ Code works on a project without such rules.
   the phase. The questions come after the list, each on its own: in the
   reference project they stood in the same message as the assumptions, the
   user answered the list with "fits" and three questions were taken as
-  answered with their recommendation. Research runs while the user reads
-  the list, and the questions come after it: the planner has no web
-  access, and in the reference project's fifth phase it asked how a guest
-  takes over network changes, with options from memory, although the
-  answer was a fact about the original cloud that research would have
-  found. What depends on facts outside the project is looked up, not
-  asked; the questions wait about as long as the research takes. The
-  turn ends with the list: in the reference project's seventh phase the
-  question menu followed the list in the same turn, before the research
-  was done, and the user's reply to the list had to break into the menu.
-  In the eighteenth phase the research finished before the user replied,
-  and the main session summarised it itself, with the unproven error
-  codes as "here I would use" in prose: decisions the user would have
-  passed over. What the research changes comes from the planner, after
-  the reply, as changed assumptions and questions.
+  answered with their recommendation. Research comes before the list: the
+  planner has no web access, and in the reference project's fifth phase
+  it asked how a guest takes over network changes, with options from
+  memory, although the answer was a fact about the original cloud that
+  research would have found. What depends on facts outside the project is
+  looked up, not asked. The research once ran while the user read the
+  list, to save their time; the planner then worked it in after the
+  user's reply, the changed assumptions were only shown, and the user's
+  "OK" had confirmed a list that no longer held. So the planner names the
+  research first, the user waits for it, and the one list they confirm
+  already holds it. The turn ends with the list: in the reference
+  project's seventh phase the question menu followed the list in the same
+  turn, and the user's reply to the list had to break into the menu. In
+  the eighteenth phase the main session summarised finished research
+  itself, with the unproven error codes as "here I would use" in prose:
+  decisions the user would have passed over. What the research changes
+  comes from the planner.
 - **Assumptions are decisions, facts come from a reference.** In the
   reference project's sixth phase the planner's list named request fields
   and error codes of the original API from memory, some wrong, although
@@ -199,10 +228,12 @@ Code works on a project without such rules.
   "`mkfs.btrfs -K`", which a non-developer can neither judge nor
   confirm. So what the user confirms says in plain words what happens and
   what they will notice; developer choices follow in a block of their own
-  that may be skipped. Developers lose nothing (in the reference project
-  the user confirmed the shared router on purpose), and no setting is
-  needed. The rule stands in the project CLAUDE.md, so it holds for every
-  list in every skill.
+  that may be skipped. The user then asked for the block to be hidden
+  unless someone wants it: it is left out by default and recorded all the
+  same, and `Hide technical choices: no` shows it (in the reference
+  project the user confirmed the shared router on purpose). The rule
+  stands in the project CLAUDE.md, so it holds for every list in every
+  skill.
 - **Lists hold only what is open.** In the reference project's
   twenty-fifth phase about half of the list repeated what a requirement,
   a decision of the day before and ARCHITECTURE.md already settled (the
@@ -425,7 +456,19 @@ Code works on a project without such rules.
 
 - **One phase per run, started by the user.** Every phase reads the project
   files afresh, so what an earlier one left in the context helps nothing
-  and is sent again with every call.
+  and is sent again with every call. A user who would rather pay that
+  than start every phase by hand sets `Chain phases: yes`: the phases of
+  a milestone then follow each other in one session, each reading the
+  files again. Running each phase in a session of its own without the
+  user was tried in Claude Code Desktop and does not work: a session that
+  starts child sessions is woken at every turn end of the child, not when
+  the phase is done, and after many such wakes the app waits for the
+  user; a scheduled run is refused the creation of the next scheduled
+  task while nobody has opened it. With the chain, a phase marked
+  `Stops for: manual check` would end it at once, so
+  `Manual checks: at the end` closes such a phase and collects the checks
+  for the end of the milestone, at the price that later phases build on
+  what nobody has looked at.
 - **The main session stays small.** Everything in its context is sent
   again with each of its turns, and a phase has about two hundred. In the
   reference project's first phase under 0.31 the main session read and
@@ -449,10 +492,11 @@ Code works on a project without such rules.
 - **Waves are computed when planning**, from the dependencies and the files
   of each plan. A plan that depends on another starts only after
   that one is reviewed.
-- **Two agents at the same time, fixed.** In the
+- **Two agents at the same time by default.** In the
   reference project two agents finished a phase in 1:25 h instead of 2:09 h
   with fewer tokens and no conflicts; each agent costs the same alone or in
-  parallel. An option for it was dropped.
+  parallel. `Parallel agents:` allows one to four; more than two has not
+  been measured.
 - **Plans carry what agents share.** "Interfaces" in PLAN.md holds the
   signatures new in the phase that tests and several plans build on, so
   test-writers working per component before any code exists agree with
@@ -617,7 +661,8 @@ detection checks file content, never project names or history.
 | Form of requirements and test levels | Step 2 of `skills/spec/SKILL.md`, `skills/spec/assets/REQUIREMENTS.md`, `agents/spec-reviewer.md` |
 | Phases and success criteria | Step 4 of `skills/spec/SKILL.md`, `skills/spec/assets/ROADMAP.md` |
 | Plans, tasks, waves, size limits | Step 2 of `agents/planner.md` |
-| Parallelism, order of the run | Steps 7 to 9 of `skills/phase/SKILL.md` |
+| Parallelism, order of the run | Steps 7 to 9 of `skills/phase/SKILL.md`; the number of agents is the option `Parallel agents:` |
+| Options and their defaults | "Options" above: `skills/options/SKILL.md`, `skills/phase/SKILL.md`, `skills/status/SKILL.md` |
 | How tests are planned and how many | Step 2 of `agents/planner.md` (test map), `agents/test-writer.md`, "Tests" in `project-CLAUDE.md` |
 | End-to-end rules, what runs when | `skills/phase/references/e2e.md`, "Tests" in `project-CLAUDE.md` |
 | Stricter or looser reviews | `agents/code-reviewer.md`, `agents/verifier.md`, `agents/spec-reviewer.md` |
@@ -684,19 +729,23 @@ types).
   one place, repeatable on new machines and checkouts.
 - **`.env` is protected by a deny rule**, not a hook, because a hook needs
   a script for every operating system.
-- **No options.** Parallelism is fixed at two, end-to-end tests run in full
-  at the end of a milestone, the backlog runs when the user takes items in.
-  Each former option had one sensible value in practice. A model profile
-  per project was considered and left out too; the agents keep their fixed
-  `model:`.
+- **Few options, with the old behaviour as default.** There
+  were none at first: each former option had one sensible value in
+  practice. The user then asked for five that are a matter of how a
+  project is worked on (see "Options"), kept in the project and changed
+  by a skill, not by editing a file. What decides the result stays fixed:
+  end-to-end tests run in full at the end of a milestone, the backlog
+  runs when the user takes items in, and the agents keep their fixed
+  `model:`; a model profile per project was considered and left out.
 - **Cheaper model** (assumption): `spec-reviewer` and `researcher` run with
   `model: sonnet`; all others inherit the session's model.
 - **No migration from versions before this one.** The vocabulary, the
   folder and the documents changed completely; the only project, the API
   test project, starts again from scratch. The migration catalogue starts
   empty, and `/wcc:upgrade` handles changes from here on.
-- **No goal that chains phases** (such as `/goal`): it would bring back long
-  sessions over several phases.
+- **No goal that chains phases** (such as `/goal`) by default: it brings
+  back long sessions over several phases. `Chain phases: yes` is the
+  user's choice to accept that.
 - **Postponed**: a short path for single fixes after `DONE`, and support for
   projects not started with wcc.
 - **Optional prototype** (assumption): `/wcc:prototype`, recommended in the
@@ -721,3 +770,7 @@ types).
    plugin agent. `PowerShell` does.
 4. **Two ideas not built:** a script that lists tests without coverage of
    their own, and mutation testing as a one-off quality check.
+5. **The options have not run in a project.** Untried: a chain over
+   several real phases (how the session behaves after compaction, and
+   whether it reads the files again as told), more than two agents at the
+   same time, and a milestone whose manual checks all wait at the end.

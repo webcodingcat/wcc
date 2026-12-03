@@ -51,6 +51,13 @@ between two phases, recommend starting it in a new session or after
 `/clear`: the next phase reads the project files afresh and needs
 nothing from the old context.
 
+Read `OPTIONS.md` if it exists. Name in one line the options that
+differ from the default (`Accept assumptions: no`,
+`Hide technical choices: yes`, `Parallel agents: 2`, `Chain phases: no`,
+`Manual checks: wait`),
+with `/wcc:options` to change them; with `Chain phases: yes`, say that
+`/wcc:phase` goes on through the milestone in one session.
+
 Check that the files agree with each other and name every contradiction, for
 example `DONE` with unchecked phases, `IN_PROGRESS` without an approved
 spec, or a checked phase whose plan has open plans. Do not repair

@@ -28,7 +28,9 @@ These rules come from the wcc plugin; `/wcc:upgrade` updates them.
   technical term the first time; use code names, file paths and commands
   only where the user acts on them.
 - Choices only a developer would weigh (internal structure, interfaces
-  between components, storage layout) follow in a short block of their
+  between components, storage layout) are left out of the list and
+  recorded where the list is recorded. Only if `.project/OPTIONS.md` says
+  `Hide technical choices: no` do they follow in a short block of their
   own, marked as technical and safe to skip.
 
 ## During a phase

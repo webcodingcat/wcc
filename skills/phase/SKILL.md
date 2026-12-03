@@ -93,6 +93,17 @@ Compare the line `wcc version:` in the project CLAUDE.md with `version` in
 `.claude-plugin/plugin.json` two folders above this skill folder; if it is
 missing or older, recommend `/wcc:upgrade` and ask whether to stop for it or
 continue. If FEEDBACK.md exists, record it first (`references/feedback.md`).
+
+Read the options in `OPTIONS.md` if it exists; a missing file or line
+means the default: `Accept assumptions: no`, `Hide technical choices: yes`,
+`Parallel agents: 2`, `Chain phases: no`, `Manual checks: wait`.
+`/wcc:options` changes them. The arguments set an option for this run
+only, the phases it chains included: `accept` (`Accept assumptions: yes`),
+`chain` (`Chain phases: yes`), `wait for manual checks`
+(`Manual checks: wait`), `manual checks at the end`
+(`Manual checks: at the end`), or the same and the opposite in words
+("only this phase", "one agent at a time").
+
 Then act on the status:
 
 - `READY` or `IN_PROGRESS`: show the backlog hint (`references/backlog.md`)
@@ -139,27 +150,33 @@ plans, it was interrupted: skip this and resume.
 Otherwise start the `planner` with the phase ID and the open decisions in
 STATUS.md that concern the phase (step 1 of the agent). If it lists
 research, start one `researcher` per group in the background right away,
-two at a time, each with its group and the file to write: with one group
+as many at a time as `Parallel agents` allows, each with its group and the file to write: with one group
 `phases/<id>/RESEARCH.md`, with several `phases/<id>/research-<n>.md`.
 When all are done, join the parts into `RESEARCH.md` with one shell
 command, without reading them, and delete them. A group marked
 `(experiment)` goes to the `feasibility-checker` instead, with the phase
-ID and its group, in the same two slots; write its result into
+ID and its group, counted with the researchers; write its result into
 `research/EXPERIMENTS.md` as `/wcc:spec` does (`../spec/SKILL.md`, step 5)
 and delete `research/experiments/`. Run the check command of
-each tool it lists. Present the planner's
+each tool it lists, and name each tool missing with its install command,
+for the user to run now; install nothing yourself. While the research
+runs, tell the user only that it runs and what it looks up, one line per
+group. When it is done, continue the planner with `RESEARCH.md` and the
+new `EXPERIMENTS.md` entries; it returns its assumptions and questions
+with the research worked in. Without research, use its first result.
+
+Present the planner's
 assumptions as one short list, "this is how I would do it", one line each,
-after its Settled line as one sentence, and its technical choices below them as a block the user may skip; let
-the user correct any of it while the research runs. Below the
-list, name each tool missing with its install command, for the user to
-run now; install nothing yourself. End the turn
+after its Settled line as one sentence. With `Hide technical choices: no`,
+its technical choices follow below them as a block the user may skip;
+otherwise say only how many there are and that they are recorded in
+`CONTEXT.md`. Let
+the user confirm or correct the list. End the turn
 with the list and ask nothing in it: an open question menu would catch the
-user's reply to the list. If the research is done before the user has
-replied, say only that it is done; what it changes comes from the planner.
-When the research is done and the user has replied, continue the planner
-with `RESEARCH.md`, the new `EXPERIMENTS.md` entries and the user's
-corrections;
-show the assumptions it changed, one line each. Then ask its questions,
+user's reply to the list. With `Accept assumptions: yes`, show the list
+all the same but do not
+wait for a reply: take it as confirmed and go on to the questions, or with
+none to the phase. When the user has replied, ask its questions,
 after the list and apart from it: each on its own with AskUserQuestion,
 its options, the recommendation and "I don't know" (take the
 recommendation); without menus, numbered, saying that each needs an
@@ -168,7 +185,8 @@ open.
 
 Write the confirmed assumptions, the technical choices and the answers to
 `phases/<id>/CONTEXT.md`,
-one line each. An answer that settles an open decision is worked in as
+one line each, and a line saying so when the assumptions were accepted
+without a reply. An answer that settles an open decision is worked in as
 `/wcc:change` does (`../change/SKILL.md`, steps 2 to 5): the documents it
 changes, DECISIONS.md with its `Q<n>`, the entry removed. An open decision
 the user wants to think about stays open; note it in CONTEXT.md, and the
@@ -204,7 +222,8 @@ From here on the phase asks nothing.
    with the phase folder, its test files and the existing test group to
    follow where one exists (from the file names, with Glob); it reads its
    rows in `TESTS.md`, "Interfaces" in `PLAN.md` and the `Reads:` sections
-   of their plans. At most two run at the same time, each owning its
+   of their plans. At most as many as `Parallel agents` says run at the
+   same time, each owning its
    test files (a shared helper or harness belongs to one of them; the
    others report what they need there); parts of one component run one
    after another in the planner's order. Writers write exactly the rows: a row they think is missing
@@ -223,8 +242,8 @@ From here on the phase asks nothing.
    branch; it reads its entry in `PLAN.md`, its rows of `TESTS.md`, the
    `Reads:` sections, `CONTEXT.md` and `RESEARCH.md` itself, and takes the
    check commands from the project CLAUDE.md.
-   At most two agents run at the same time, counting implementers and
-   reviewers; plans of one wave running together each get their own
+   At most as many agents as `Parallel agents` says run at the same time,
+   counting implementers and reviewers; plans of one wave running together each get their own
    worktree. Two plans with end-to-end tests never run at the same time:
    their runs collide in the real environment. Fixes of blockers and of
    failures at the close go to the `implementer` too. A plan stopped
@@ -340,7 +359,10 @@ per check to "Open manual checks" in STATUS.md: `- UI-04 (03): <requirement>`.
 
 A phase marked `Stops for: manual check` in ROADMAP.md stays unchecked and
 unmerged: set `MANUAL_CHECK`, report and stop. Otherwise close it; the
-checks wait in the list.
+checks wait in the list. With `Chain phases: yes` and
+`Manual checks: at the end`, close that phase too and record in
+DECISIONS.md that it was closed before its manual check; the milestone
+then ends in `MANUAL_CHECK` with all of them open.
 
 ## Open decisions
 
@@ -383,3 +405,12 @@ End the report with the next command: `/wcc:phase` in a new session for
 `IN_PROGRESS` and `BLOCKED`, `/wcc:report` and then `/wcc:phase` for
 `MANUAL_CHECK`, `/wcc:release` and then `/wcc:change` for `DONE`. Never
 start an item of "Later" on your own.
+
+With `Chain phases: yes` a run does not stop at `IN_PROGRESS`: keep the
+report to a few lines, then build the next phase of the milestone in this
+session, from "At the start" on, as a new session would. Read the project
+files again; what this session remembers of them is from before the
+close. Its "Discuss" asks as usual and waits for the answers. The chain
+ends where a run ends otherwise: at `BLOCKED`, `MANUAL_CHECK` and `DONE`
+(for a phase that stops for a manual check, see "Manual requirements").
+The next milestone is the user's to start.

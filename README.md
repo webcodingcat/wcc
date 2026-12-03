@@ -167,15 +167,18 @@ checkout or a new machine.
 Each phase runs the same loop:
 
 1. **Discuss.** While you are there, Claude reads the requirements and the
-   code and shows how it would build what they leave open, as a short list
-   you confirm or correct. While you read it, anything that depends on
-   how a library, tool or outside service behaves is looked up; only the
-   open questions that remain are asked, with a recommendation each.
+   code. Anything that depends on how a library, tool or outside service
+   behaves is looked up first; then Claude shows how it would build what
+   the requirements leave open, as a short list you confirm or correct.
+   Only the open questions that remain are asked, with a recommendation
+   each. If you rarely correct the list, an option takes it as it is and
+   only those questions wait for you (see "Options").
 2. **Plan** the phase in plans with one to three tasks each, sorted into
    waves, after looking up anything used for the first time.
 3. **Plan the tests** in a test map, one row per promise of its
    requirements, and **write exactly those**, before any code.
-4. **Implement** the plans wave by wave, up to two agents at the same time.
+4. **Implement** the plans wave by wave, two agents at the same time
+   unless your options say otherwise.
 5. **Review** each plan once. Only blockers are fixed: a bug, a violation of
    a requirement, a security problem, tests that do not match the map, or
    code that provably cannot be needed. What would change the requirements
@@ -196,6 +199,8 @@ asking you once.
 Then the phase stops and names the next command. **Each phase is started by
 hand**, best in a new session or after `/clear`: every phase reads the
 project files afresh, so the old conversation would only fill the context.
+If you prefer to let a milestone run through, an option chains its phases
+in one session (see "Options").
 
 **During a phase Claude asks nothing after the start.** When something is
 unclear, it picks the simplest solution that fits the requirements and
@@ -274,6 +279,36 @@ the target vision. Without text, it shows the open decisions and how many
 backlog items wait, and takes your answers; "the backlog" lists the items
 so you can take them in, keep or drop them.
 
+## Options
+
+`/wcc:options` shows and changes how wcc runs in a project. The options
+are kept in `.project/OPTIONS.md` and committed with the project, so they
+hold for everyone who works on it.
+
+| Option | Default | What it does |
+|--------|---------|--------------|
+| Accept assumptions | no | A phase shows the list of how it would build things and goes on without waiting for your reply. Real questions still wait for you. |
+| Hide technical choices | yes | Lists you confirm leave out the choices only a developer would weigh. They are recorded either way; turn this off to see them. |
+| Parallel agents | 2 | How many agents a phase runs at the same time, one to four. Two is what has been measured. |
+| Chain phases | no | After a phase, the next one of the milestone starts in the same session, until a question, a manual check, a blocked plan or the end of the milestone. One long session costs more than a fresh one per phase. |
+| Manual checks | wait | With chained phases only: "at the end" closes a phase that would wait for a manual check and collects all checks for the end of the milestone. Later phases then build on what you have not looked at yet. |
+
+Say what you want in your own words, for example
+`/wcc:options accept the assumptions and chain the phases`.
+
+A single run can differ without changing the options. `/wcc:phase` takes
+these words, alone or together:
+
+| Argument | For this run |
+|----------|--------------|
+| `accept` | The assumptions are taken without waiting for your reply |
+| `chain` | The phases of the milestone follow each other in this session |
+| `wait for manual checks` | The chain stops at a phase that waits for a manual check |
+| `manual checks at the end` | The chain goes on and collects the manual checks for the end of the milestone |
+
+For example `/wcc:phase chain accept manual checks at the end`. The
+opposite works in words too, such as `/wcc:phase only this phase`.
+
 ## After a plugin update
 
 The rules in your project's `CLAUDE.md` are a copy made when the project
@@ -295,6 +330,7 @@ what it would change and asks once; `/wcc:upgrade --check` only shows it.
 | `/wcc:release [--check] [version]` | after a milestone | Folders of its finished phases removed (its tag keeps them), the milestone merged into `main`, branches, worktrees and stray files tidied, and the version published if SPEC.md describes a release |
 | `/wcc:upgrade [--check]` | after a plugin update | Project files brought up to the installed plugin version |
 | `/wcc:prototype <what to try>` | optional, before the interview | Throwaway prototype to find out what you want |
+| `/wcc:options [what to change]` | any time | The options of the project: assumptions taken without waiting, technical choices in lists, agents at the same time, phases chained in one session |
 
 ## What wcc puts in your project
 
