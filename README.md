@@ -302,11 +302,13 @@ these words, alone or together:
 | Argument | For this run |
 |----------|--------------|
 | `accept` | The assumptions are taken without waiting for your reply |
+| `technical` | Lists also show the technical choices |
+| `parallel <n>` | `<n>` agents run at the same time, one to four |
 | `chain` | The phases of the milestone follow each other in this session |
 | `wait for manual checks` | The chain stops at a phase that waits for a manual check |
 | `manual checks at the end` | The chain goes on and collects the manual checks for the end of the milestone |
 
-For example `/wcc:phase chain accept manual checks at the end`. The
+For example `/wcc:phase chain accept parallel 3 manual checks at the end`. The
 opposite works in words too, such as `/wcc:phase only this phase`.
 
 ## After a plugin update

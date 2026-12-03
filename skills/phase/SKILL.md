@@ -99,10 +99,11 @@ means the default: `Accept assumptions: no`, `Hide technical choices: yes`,
 `Parallel agents: 2`, `Chain phases: no`, `Manual checks: wait`.
 `/wcc:options` changes them. The arguments set an option for this run
 only, the phases it chains included: `accept` (`Accept assumptions: yes`),
-`chain` (`Chain phases: yes`), `wait for manual checks`
-(`Manual checks: wait`), `manual checks at the end`
-(`Manual checks: at the end`), or the same and the opposite in words
-("only this phase", "one agent at a time").
+`technical` (`Hide technical choices: no`), `parallel <n>`
+(`Parallel agents: <n>`, 1 to 4), `chain` (`Chain phases: yes`),
+`wait for manual checks` (`Manual checks: wait`),
+`manual checks at the end` (`Manual checks: at the end`), or the same and
+the opposite in words ("only this phase", "one agent at a time").
 
 Then act on the status:
 

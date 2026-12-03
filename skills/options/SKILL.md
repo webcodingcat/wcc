@@ -35,8 +35,8 @@ default.
 Read `OPTIONS.md` if it exists. Show the options as a short list in plain
 words, each with its current value and whether that is the default,
 `Manual checks` as part of `Chain phases`. Say that `/wcc:phase` takes
-`accept`, `chain`, `wait for manual checks` and `manual checks at the end`
-for a single run. Without arguments, ask which to change; with nothing to
+`accept`, `technical`, `parallel <n>`, `chain`, `wait for manual checks`
+and `manual checks at the end` for a single run. Without arguments, ask which to change; with nothing to
 change, stop.
 
 ## Changing

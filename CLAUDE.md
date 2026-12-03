@@ -114,9 +114,10 @@ the file. A file outside the repository, for one person only, was built
 first; the user wanted the options to hold for the project and to be
 checked in with it. A missing file or line means the default, so a new
 option needs no migration. `/wcc:phase` takes each of them as an argument
-for one run (`accept`, `chain`, `wait for manual checks`,
-`manual checks at the end`), so a single chain needs no change of the
-file.
+for one run (`accept`, `technical`, `parallel <n>`, `chain`,
+`wait for manual checks`, `manual checks at the end`), so a single chain
+needs no change of the file; all of them concern only `/wcc:phase`. A new
+option gets its argument in the same change.
 
 | Line | Default | Read by |
 |------|---------|---------|
