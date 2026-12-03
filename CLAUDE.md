@@ -261,6 +261,13 @@ Code works on a project without such rules.
   options and the recommendation, and most open decisions arise while
   nobody watches and are answered later without their context. The next
   phase asks those that concern it; `/wcc:change` takes answers any time.
+  A chain asks all of them in its first phase, because the user is there
+  then and not when it reaches the phase a decision belongs to. Planning
+  all phases of a chain at once, as one set of plans in waves, was
+  considered and left out: plans are written against the code, which for
+  a later phase does not exist yet, the planner would have to read the
+  whole milestone in one run, and the close of each phase (verifier, full
+  suite, merge, manual checks, feedback phases) would be lost.
 
 ### Planning
 

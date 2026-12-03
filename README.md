@@ -290,7 +290,7 @@ hold for everyone who works on it.
 | Accept assumptions | no | A phase shows the list of how it would build things and goes on without waiting for your reply. Real questions still wait for you. |
 | Hide technical choices | yes | Lists you confirm leave out the choices only a developer would weigh. They are recorded either way; turn this off to see them. |
 | Parallel agents | 2 | How many agents a phase runs at the same time, one to four. Two is what has been measured. |
-| Chain phases | no | After a phase, the next one of the milestone starts in the same session, until a question, a manual check, a blocked plan or the end of the milestone. One long session costs more than a fresh one per phase. |
+| Chain phases | no | After a phase, the next one of the milestone starts in the same session, until a question, a manual check, a blocked plan or the end of the milestone. The first phase asks all open decisions at once, so later ones stop less often. One long session costs more than a fresh one per phase. |
 | Manual checks | wait | With chained phases only: "at the end" closes a phase that would wait for a manual check and collects all checks for the end of the milestone. Later phases then build on what you have not looked at yet. |
 
 Without text, `/wcc:options` puts each option to you as a question with

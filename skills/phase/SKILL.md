@@ -184,6 +184,12 @@ recommendation); without menus, numbered, saying that each needs an
 answer. A reply to the list answers none of them; ask again for those still
 open.
 
+With `Chain phases: yes`, the first phase of the run then asks every other
+entry under "Open decisions" in STATUS.md the same way, from its entry,
+except those `In clarification`: they belong to later phases, and the user
+is here now and not when the chain reaches them. Say so before the first
+of them.
+
 Write the confirmed assumptions, the technical choices and the answers to
 `phases/<id>/CONTEXT.md`,
 one line each, and a line saying so when the assumptions were accepted
