@@ -19,7 +19,12 @@ memory with what the documentation says today.
    changelogs, the repository. Use blogs and forum posts only to find leads,
    and confirm them at the source.
 2. For every library or tool in question report:
-   - the current stable version and, if different, the one installed
+   - the newest stable version with its release date, read today from the
+     release page or the package registry, and, if different, the one
+     installed. For a tool with release lines, the newest line and the
+     newest long-term-support line. A version named in the question is a
+     guess to check there, not the answer: that it is still maintained
+     does not make it the newest.
    - how the interface needed here actually looks in that version: names,
      signatures, configuration keys, a minimal correct example
    - breaking changes or deprecations that affect the intended use

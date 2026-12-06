@@ -280,7 +280,15 @@ Code works on a project without such rules.
   They guide the planning, the verifier and the manual checks.
 - **Research comes before choosing and planning.** The model's memory of
   libraries is often a version behind; the `researcher` reads the current
-  documentation. In the reference project's twentieth phase one researcher
+  documentation. The spec asked it for "current stable versions" and
+  still took older ones more than once, Node 24 when Node 26 was the
+  long-term-support line: the rule left open who names the version, and a
+  version the main session names from memory comes back as maintained,
+  which is true and not the question. So candidates go to the researcher
+  by name only, it reads the newest stable version and its date from the
+  release page, and the spec takes that one, for a tool with
+  long-term-support lines the newest such line, unless a named part of
+  the stack does not support it yet. In the reference project's twentieth phase one researcher
   looked up Samba, Apache, vsftpd, PAM, btrfs snapshots and the provider's
   snapshot API in one run: 228 turns, a context up to 200k tokens and
   24M tokens, the most of any agent of the phase. Every turn sends the

@@ -148,7 +148,8 @@ ask for the decision here.
    itself (a new audience, a new document, a project that had none) goes
    into "Documentation" in IDEA.md and SPEC.md; if it has to cover what is
    already built, schedule a phase for it. If the change brings a new library, API or
-   tool, let the `researcher` agent check it first, as in the spec. If it
+   tool, let the `researcher` agent check it first and take its version by
+   the rule in step 1 of `../spec/SKILL.md`. If it
    adds a component or phases, run the `feasibility-checker` with the new
    requirement IDs and the sections the change added, as in step 5 of
    `../spec/SKILL.md`, then the `spec-reviewer` with the new and changed

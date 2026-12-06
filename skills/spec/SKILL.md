@@ -44,10 +44,16 @@ problem, the user can maintain it, simplicity, mature tooling for automated
 tests.
 
 Do not choose from memory. Before deciding, give the candidates to the
-`researcher` agent: current stable versions, whether they are maintained,
-whether the parts work together in these versions, and known pitfalls for
-this use. A stack planned on outdated knowledge fails late and expensively.
-Write the versions into SPEC.md and record the choice, the rejected
+`researcher` agent, by name and without a version, since a version you name
+is one from memory: the newest stable version of each, whether they are
+maintained, whether the parts work together in these versions, and known
+pitfalls for this use. A stack planned on outdated knowledge fails late and
+expensively.
+
+The version in SPEC.md is the newest stable one the researcher reports; for
+a tool with long-term-support lines, the newest such line. Take an older
+one only where a part of the stack does not support the newest yet, and
+name that part with the version. Record the choice, the rejected
 alternatives and the sources in DECISIONS.md.
 
 ## Step 2: REQUIREMENTS.md and SPEC.md
