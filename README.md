@@ -154,6 +154,11 @@ schema, file formats, public interfaces, authentication) are settled here.
 You get a short summary with what the test levels cost and approve it. This
 approval is the one fixed stop: nothing is built before it.
 
+A single change you say at the approval. If you would rather have the whole
+spec derived anew, for example after a plugin update, run `/wcc:spec again`
+instead of approving: it asks once, discards the documents above with the
+stack decisions, keeps IDEA.md and starts over.
+
 ### 3. Prepare: `/wcc:prepare`
 
 Checks that your machine has what the project needs, including accounts and

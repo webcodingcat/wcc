@@ -306,6 +306,16 @@ Code works on a project without such rules.
   the guide and ARCHITECTURE.md and left E28 `valid`. So an observation
   that contradicts an entry sets it to `superseded` in the phase that
   makes it.
+- **A spec that waits for approval can be derived again.** After the
+  version rule changed, a project stood in `SPEC_REVIEW` with a spec
+  written under the old one. The approval takes single changes, and
+  `/wcc:spec` in that state derives nothing; the user wanted the whole
+  spec anew and had to reset the project by hand. `/wcc:spec again` does
+  it: it asks once, because before `/wcc:prepare` no git repository keeps
+  the documents, removes what the spec run wrote and the stack decisions
+  in `decisions/`, which would otherwise bind the new run to the old
+  stack, keeps IDEA.md and the interview's entries, and starts at step 1.
+  After the approval it is `/wcc:change`.
 - **The riskiest assumptions are tried out before anything is built.** The
   `feasibility-checker` may write only in `research/experiments/`, installs
   nothing and gets no elevated rights; what remains is the result and the

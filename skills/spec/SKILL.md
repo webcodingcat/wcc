@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Derive REQUIREMENTS.md, SPEC.md, ARCHITECTURE.md and ROADMAP.md from IDEA.md, choose the tech stack, check feasibility and present a short summary for approval. Use this whenever IDEA.md exists and the user wants the spec, the stack, the architecture or the plan for a project, or says "continue with the spec".
+description: Derive REQUIREMENTS.md, SPEC.md, ARCHITECTURE.md and ROADMAP.md from IDEA.md, choose the tech stack, check feasibility and present a short summary for approval. Use this whenever IDEA.md exists and the user wants the spec, the stack, the architecture or the plan for a project, or says "continue with the spec". With the argument "again", or when the user says "derive the spec again" or "redo the spec" before approving it, discards the unapproved spec and derives it anew.
 ---
 
 # spec: derive the requirements, the spec, the architecture and the roadmap
@@ -16,10 +16,41 @@ All planning documents live in `.project/`; file names below are relative to it.
 - STATUS.md says `IDEA_DONE`: start with step 1.
 - STATUS.md says `SPEC_REVIEW`: an earlier run stopped while waiting for
   approval. Do not derive anything again; go straight to step 7 and show the
-  summary of the existing documents.
+  summary of the existing documents. Called with `again`, see "Deriving
+  again".
 - Anything earlier: point to `/wcc:idea` and stop. Anything later: the spec is
-  approved; changes go through `/wcc:change`.
+  approved; changes go through `/wcc:change`, also when called with `again`.
 - No clarification session is still open.
+
+## Deriving again
+
+`/wcc:spec again` discards a spec that waits for approval and derives it
+from IDEA.md once more, for example after a plugin update or when the
+summary shows the run went wrong as a whole. A single change needs no new
+run: the user says it at the approval in step 7.
+
+Before the project is prepared there is usually no git repository, so
+nothing keeps the old documents. Say in two or three lines what goes and
+what stays, and that every requirement ID, test level and phase is decided
+anew and the feasibility checks run again; offer "Derive again" and "Keep
+the spec". After "Keep the spec" continue with step 7.
+
+After "Derive again":
+
+- delete REQUIREMENTS.md, SPEC.md, ARCHITECTURE.md, ROADMAP.md, UI-SPEC.md
+  and the folder `research/`
+- remove from DECISIONS.md the entries the earlier run of this skill wrote
+  (the stack, the architecture, test levels, skipped checks, changes at the
+  approval). Entries from the interview stay; when in doubt an entry stays.
+- delete from `decisions/` what settles the stack or a version of it, the
+  whole file or the part of it, so the stack is chosen anew; name these
+  files in the lines before the question. What `decisions/` settles about
+  the idea stays, and so does IDEA.md with its constraints.
+- set STATUS.md to `IDEA_DONE`; in a git repository commit this, the files
+  staged by name
+
+Then start with step 1 without reading what was deleted back from the
+conversation: the new documents come from IDEA.md and fresh research.
 
 ## Language
 
