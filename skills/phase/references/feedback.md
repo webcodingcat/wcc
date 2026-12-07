@@ -30,9 +30,7 @@ want to wait for, like any phase:
    test can show (a look, a feel) gets none; at the close it goes to
    `CHECKS.md` so the user confirms the fix.
 3. Implement, review and close like any phase, with the documentation plan
-   if a fix changes what users or developers see. Delete the images in
-   `phases/F<n>/feedback/` once it is closed. A milestone tag stays where it
-   is.
+   if a fix changes what users or developers see. A milestone tag stays where it is.
 
 ## Findings about the tests
 

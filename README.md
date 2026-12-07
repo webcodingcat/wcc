@@ -25,8 +25,8 @@ anything while it works.
 You describe what you want. Claude interviews you until the idea is
 complete, picks and checks the technology, writes the requirements, a spec
 and a roadmap, and then builds the project phase by phase: tests first,
-reviewed, without asking you anything while it works. You start each phase
-with one command and can leave it alone until it is finished.
+reviewed, without asking you anything while it works. You start a
+milestone with one command and can leave it alone until it is finished.
 
 ## How it works
 
@@ -36,13 +36,13 @@ with one command and can leave it alone until it is finished.
   /wcc:idea  "I want …"  ──►  interview, a few questions at a time  ──►  IDEA.md
   /wcc:spec              ──►  stack, feasibility, requirements, plan ──►  summary for your OK
   /wcc:prepare           ──►  checks your machine, sets up the repo  ──►  build and tests run
-  /wcc:phase             ──►  asks what is unclear, then plans,      ──►  one phase per call
+  /wcc:phase             ──►  asks what is unclear, then plans,      ──►  phase after phase
                               tests, builds, reviews on its own
   try it, /wcc:report    ──►  walks you through the checks           ──►  fixes in the next phase
 ```
 
 Your attention goes into the interview, the approval of the spec and the
-start of each phase. Questions are cheap while you are at the keyboard and
+start of each milestone. Questions are cheap while you are at the keyboard and
 expensive while a phase runs, so wcc asks up front and decides the rest on
 its own, writing down every decision so you can review it.
 
@@ -174,16 +174,16 @@ Each phase runs the same loop:
 1. **Discuss.** While you are there, Claude reads the requirements and the
    code. Anything that depends on how a library, tool or outside service
    behaves is looked up first; then Claude shows how it would build what
-   the requirements leave open, as a short list you confirm or correct.
-   Only the open questions that remain are asked, with a recommendation
-   each. If you rarely correct the list, an option takes it as it is and
-   only those questions wait for you (see "Options").
+   the requirements leave open, as a short list. The phase takes the
+   list as it is, records it in `DECISIONS.md` and goes on; only the open questions that remain are
+   asked, with a recommendation each. If you want to confirm or correct
+   the list first, an option makes the phase wait for you (see "Options").
 2. **Plan** the phase in plans with one to three tasks each, sorted into
    waves, after looking up anything used for the first time.
 3. **Plan the tests** in a test map, one row per promise of its
    requirements, and **write exactly those**, before any code.
-4. **Implement** the plans wave by wave, two agents at the same time
-   unless your options say otherwise.
+4. **Implement** the plans wave by wave, up to four agents at the same
+   time unless your options say otherwise.
 5. **Review** each plan once. Only blockers are fixed: a bug, a violation of
    a requirement, a security problem, tests that do not match the map, or
    code that provably cannot be needed. What would change the requirements
@@ -196,16 +196,19 @@ Each milestone is built on its own branch `wcc/milestone-<n>`, and each
 phase on a branch of its own, merged into the milestone branch only when it
 is finished. During development only the tests a change can break run; all
 end-to-end tests run at the end of a milestone, before its tag
-`wcc-milestone-<n>`. `/wcc:release` then removes the phase folders,
-merges the milestone into `main`, so `main` never holds plans, and, if
+`wcc-milestone-<n>`. The plans of a phase are working files: its folder
+is not in git and exists only in your checkout. `/wcc:release` then deletes
+the phase folders, merges the milestone into `main`, and, if
 SPEC.md describes a release, pushes `main` and publishes the version, after
 asking you once.
 
-Then the phase stops and names the next command. **Each phase is started by
-hand**, best in a new session or after `/clear`: every phase reads the
-project files afresh, so the old conversation would only fill the context.
-If you prefer to let a milestone run through, an option chains its phases
-in one session (see "Options").
+Then the next phase of the milestone starts in the same session, reading
+the project files afresh. **You start a milestone, and it runs through**
+until a question, a blocked plan or its end; phases that need a manual
+check are closed without it, and all manual checks wait for you at the end
+of the milestone. One long session costs more than a fresh one per phase:
+if you prefer to start each phase by hand, best in a new session or after
+`/clear`, an option stops after every phase (see "Options").
 
 **During a phase Claude asks nothing after the start.** When something is
 unclear, it picks the simplest solution that fits the requirements and
@@ -235,9 +238,9 @@ permission prompts do not stop it. A phase ends with one of these in
 
 | Status | Meaning | What you do |
 |--------|---------|-------------|
-| `IN_PROGRESS` | The phase is finished, more are open in this milestone | Start the next one with `/wcc:phase`, best in a new session |
+| `IN_PROGRESS` | A phase is finished, more are open in this milestone; a run ends here only if phases are not chained or it was interrupted | Start the next one with `/wcc:phase`, best in a new session |
 | `DONE` | The milestone is finished | Try it; bring it into `main` and publish it with `/wcc:release`, then plan the next milestone with `/wcc:change` |
-| `MANUAL_CHECK` | A later phase depends on something only you can check | `/wcc:report` walks you through it; then `/wcc:phase` continues |
+| `MANUAL_CHECK` | Manual checks wait for you: at the end of the milestone, or at a phase later ones depend on if your options say to wait there | `/wcc:report` walks you through it; then `/wcc:phase` continues |
 | `BLOCKED` | A plan needs a decision, an approval, a credential or a step only you can take | `/wcc:phase` shows the question and continues after your answer |
 
 ## Trying it and reporting what you find
@@ -292,16 +295,16 @@ hold for everyone who works on it.
 
 | Option | Default | What it does |
 |--------|---------|--------------|
-| Accept assumptions | no | A phase shows the list of how it would build things and goes on without waiting for your reply. Real questions still wait for you. |
+| Accept assumptions | yes | A phase shows the list of how it would build things and goes on without waiting for your reply. Real questions still wait for you. With "no" it waits until you confirm or correct the list. |
 | Hide technical choices | yes | Lists you confirm leave out the choices only a developer would weigh. They are recorded either way; turn this off to see them. |
-| Parallel agents | 2 | How many agents a phase runs at the same time, one to four. Two is what has been measured. |
-| Chain phases | no | After a phase, the next one of the milestone starts in the same session, until a question, a manual check, a blocked plan or the end of the milestone. The first phase asks all open decisions at once, so later ones stop less often. One long session costs more than a fresh one per phase. |
-| Manual checks | wait | With chained phases only: "at the end" closes a phase that would wait for a manual check and collects all checks for the end of the milestone. Later phases then build on what you have not looked at yet. |
+| Parallel agents | 4 | How many agents a phase runs at the same time, one to four. More agents run more at once on your machine and against your usage limit. |
+| Chain phases | yes | After a phase, the next one of the milestone starts in the same session, until a question, a manual check, a blocked plan or the end of the milestone. The first phase asks all open decisions at once, so later ones stop less often. One long session costs more than a fresh one per phase; with "no" every `/wcc:phase` builds one phase and stops. |
+| Manual checks | at the end | With chained phases only: "at the end" closes a phase that would wait for a manual check and collects all checks for the end of the milestone. Later phases then build on what you have not looked at yet; "wait" stops the chain at such a phase until you have checked. |
 
 Without text, `/wcc:options` puts each option to you as a question with
 its values to pick from, the current one marked. Or say what you want in
 your own words, for example
-`/wcc:options accept the assumptions and chain the phases`.
+`/wcc:options wait for my reply to the assumptions and stop after every phase`.
 
 A single run can differ without changing the options. `/wcc:phase` takes
 these words, alone or together:
@@ -309,14 +312,16 @@ these words, alone or together:
 | Argument | For this run |
 |----------|--------------|
 | `accept` | The assumptions are taken without waiting for your reply |
+| `confirm` | The phase waits until you confirm or correct the assumptions |
 | `technical` | Lists also show the technical choices |
 | `parallel <n>` | `<n>` agents run at the same time, one to four |
 | `chain` | The phases of the milestone follow each other in this session |
+| `single` | The run builds one phase and stops |
 | `wait for manual checks` | The chain stops at a phase that waits for a manual check |
 | `manual checks at the end` | The chain goes on and collects the manual checks for the end of the milestone |
 
-For example `/wcc:phase chain accept parallel 3 manual checks at the end`. The
-opposite works in words too, such as `/wcc:phase only this phase`.
+For example `/wcc:phase single confirm parallel 2`. The same works in
+words too, such as `/wcc:phase only this phase`.
 
 ## After a plugin update
 
@@ -332,11 +337,11 @@ what it would change and asks once; `/wcc:upgrade --check` only shows it.
 | `/wcc:idea <idea>` | start | Interview, then `IDEA.md` |
 | `/wcc:spec` | after the interview | Stack, feasibility check, requirements, spec, architecture, roadmap, summary for approval |
 | `/wcc:prepare` | after the approval, on a new machine or checkout | Machine, accounts and secrets checked, git repository and, if you want one, a private remote with CI, scaffold, working build and test commands |
-| `/wcc:phase` | to build | The next phase: discuss, plan, test, build, then it stops; start each one in a new session |
+| `/wcc:phase` | to build | The next phase: discuss, plan, test, build, then the following ones of the milestone until something waits for you |
 | `/wcc:report [what you noticed]` | any time | Without text: the open manual checks, one at a time. With text: a bug or a wish about what is built, sorted with you and recorded where it is built |
 | `/wcc:change [change]` | any time | A new idea worked into all documents, the next milestone planned, open decisions answered, backlog items taken in |
 | `/wcc:status` | any time | Where the project stands and which command comes next |
-| `/wcc:release [--check] [version]` | after a milestone | Folders of its finished phases removed (its tag keeps them), the milestone merged into `main`, branches, worktrees and stray files tidied, and the version published if SPEC.md describes a release |
+| `/wcc:release [--check] [version]` | after a milestone | Folders of its finished phases deleted, the milestone merged into `main`, branches, worktrees and stray files tidied, and the version published if SPEC.md describes a release |
 | `/wcc:upgrade [--check]` | after a plugin update | Project files brought up to the installed plugin version |
 | `/wcc:prototype <what to try>` | optional, before the interview | Throwaway prototype to find out what you want |
 | `/wcc:options [what to change]` | any time | The options of the project: assumptions taken without waiting, technical choices in lists, agents at the same time, phases chained in one session |
@@ -349,12 +354,12 @@ what it would change and asks once; `/wcc:upgrade --check` only shows it.
   yours; `REQUIREMENTS.md`, `SPEC.md`, `ARCHITECTURE.md`, `ROADMAP.md` and
   `UI-SPEC.md` describe the plan; `STATUS.md`, `DECISIONS.md` and
   `BACKLOG.md` track the state, the open decisions, every decision taken
-  without you, and the parked findings. `ROADMAP-DONE.md` and
-  `BACKLOG-DONE.md` keep the details of finished work, `DECISIONS-DONE.md`
-  the decisions that were revoked or changed later. `research/` holds what
+  without you, and the parked findings. Finished phases shrink to a line, and worked-off backlog items and
+  revoked decisions are deleted; the git history keeps them. `research/` holds what
   the feasibility check found, `decisions/` the results of clarification
   sessions, and `phases/<id>/` everything of one phase: what you said at its
-  start, its plans, its test map, its research and its manual checks. You
+  start, its plans, its test map, its research and its manual checks. The
+  phase folders are not committed, and `/wcc:release` deletes them. You
   only need `IDEA.md`, `STATUS.md` and, now and then, `DECISIONS.md`.
 
 The planning documents are not your project's documentation. If you asked

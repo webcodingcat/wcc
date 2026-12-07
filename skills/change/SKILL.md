@@ -54,8 +54,7 @@ here. When the user asks for the backlog, or names items:
    `Done:` lines of finished milestones), with the
    items copied into `phases/B<n>/PLAN.md` under "Items". If STATUS.md says `DONE`,
    set `READY`.
-3. Dropped items are checked off with ` - dropped by the user`; they move to
-   BACKLOG-DONE.md with the next backlog phase. Kept items stay.
+3. Dropped items are deleted from BACKLOG.md. Kept items stay.
 
 ## Asking
 
@@ -164,9 +163,8 @@ ask for the decision here.
    ARCHITECTURE.md, not how a component does its work inside (see "Reading"
    in `../phase/SKILL.md`).
 3. Record the change in DECISIONS.md with `Type: change`, `What` and `Why`
-   in one sentence each. Entries the change revokes or changes move to
-   DECISIONS-DONE.md, as the header of DECISIONS.md says (create it from
-   `../idea/assets/DECISIONS-DONE.md` if missing).
+   in one sentence each. Entries the change revokes or changes are deleted,
+   as the header of DECISIONS.md says.
 4. State the cost honestly before applying it if code already exists:
    - additions are cheap and are scheduled as a new phase or plan; a
      change to what a phase waiting in `MANUAL_CHECK` built goes into that

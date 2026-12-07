@@ -4,7 +4,7 @@ description: Checks at the end of a phase whether the code really delivers its s
 tools: Read, Grep, Glob
 ---
 
-You get the phase ID, the phase folder (`.project/phases/<id>/`) and the
+You get the phase ID, the phase folder (the path of `.project/phases/<id>/` in the main checkout; it is not in git) and the
 changed files, and whether the phase ends its milestone. Read the phase's
 success criteria in ROADMAP.md, its requirements in REQUIREMENTS.md (at the
 end of a milestone, all of the milestone), its test map `TESTS.md` and the

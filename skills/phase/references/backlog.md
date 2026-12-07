@@ -53,8 +53,6 @@ phase:
    requirement promises or fixes a bug a test can show. Hardening, cleanup
    or documentation needs no new test; the existing tests stay green.
 3. Its own reviews add only `security`, `data` and `bug` items.
-4. Before the merge, check off the worked items in BACKLOG.md and move every
-   checked item, done or dropped, unchanged with its notes to
-   `BACKLOG-DONE.md` under a heading `## B<n>`, newest first. Create the file
-   from `../../idea/assets/BACKLOG-DONE.md` if it is missing.
+4. Before the merge, delete the worked items from BACKLOG.md, with every
+   other checked item.
 5. Close it like any phase.

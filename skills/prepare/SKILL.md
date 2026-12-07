@@ -70,10 +70,11 @@ add it under "Stack".
 
 Then run `git init`, add a `.gitignore`
 fitting the stack and commit the existing files. Phases need commits and
-worktrees, so this is not optional. `.env` must be in `.gitignore`.
+worktrees, so this is not optional. `.env` and `.project/phases/` must be
+in `.gitignore`: the phase folders are working files of one checkout.
 
 A milestone is built on a branch of its own, so `main` gets only finished
-milestones, without their phase folders. If the status is `READY` and
+milestones. If the status is `READY` and
 STATUS.md names no base branch (`Base branch: -`), create
 `wcc/milestone-<n>` for the current milestone from `main` (or the default
 branch), check it out, and write it as `Base branch` into STATUS.md. Later

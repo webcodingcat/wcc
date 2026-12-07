@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 ---
 
 You get the ID of a plan (or of a group of small plans of one component),
-the phase folder (`.project/phases/<id>/`) and the commits to review. Read
+the phase folder (the path of `.project/phases/<id>/` in the main checkout; it is not in git) and the commits to review. Read
 the plan's entry in `PLAN.md`, its rows of the test map (`TESTS.md`, column
 Plan) and the sections its `Reads:` line names. The planning documents are
 in `.project/`. Read those sections, not the whole

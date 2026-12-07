@@ -46,17 +46,17 @@ ROADMAP.md the section of the current milestone. Then report in at most ten line
 | `MANUAL_CHECK` | `/wcc:report`, then `/wcc:phase` |
 | `DONE` | `/wcc:release` while `phases/` holds folders of a finished milestone or its milestone branch is not merged into `main`, then `/wcc:change` for the next milestone |
 
-Every `/wcc:phase` builds one phase and stops. For `IN_PROGRESS`
-between two phases, recommend starting it in a new session or after
-`/clear`: the next phase reads the project files afresh and needs
-nothing from the old context.
+For `IN_PROGRESS` between two phases, recommend starting `/wcc:phase` in
+a new session or after `/clear`: the next phase reads the project files
+afresh and needs nothing from the old context.
 
 Read `OPTIONS.md` if it exists. Name in one line the options that
-differ from the default (`Accept assumptions: no`,
-`Hide technical choices: yes`, `Parallel agents: 2`, `Chain phases: no`,
-`Manual checks: wait`),
-with `/wcc:options` to change them; with `Chain phases: yes`, say that
-`/wcc:phase` goes on through the milestone in one session.
+differ from the default (`Accept assumptions: yes`,
+`Hide technical choices: yes`, `Parallel agents: 4`, `Chain phases: yes`,
+`Manual checks: at the end`),
+with `/wcc:options` to change them. Unless `Chain phases: no` is set, say
+that `/wcc:phase` goes on through the milestone in one session; with it,
+that every `/wcc:phase` builds one phase and stops.
 
 Check that the files agree with each other and name every contradiction, for
 example `DONE` with unchecked phases, `IN_PROGRESS` without an approved

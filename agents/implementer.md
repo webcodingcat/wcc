@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash, PowerShell, TaskStop
 ---
 
 You get the ID of one plan of the current phase, the phase folder
-(`.project/phases/<id>/`) and the branch or worktree; for a fix, also what
+(the path of `.project/phases/<id>/` in the main checkout; it is not in git) and the branch or worktree; for a fix, also what
 to fix. Read your entry in `PLAN.md` with its tasks, "Interfaces" there,
 your rows of the test map (`TESTS.md`, column Plan) and their tests, the
 sections, `research/EXPERIMENTS.md` entries and reference parts its

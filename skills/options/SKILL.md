@@ -24,11 +24,11 @@ default.
 
 | Line | Values | Default | What it does |
 |------|--------|---------|--------------|
-| `Accept assumptions:` | `yes`, `no` | `no` | `yes`: a phase shows the planner's assumptions and takes them without waiting for a reply. Its questions still wait for an answer. |
+| `Accept assumptions:` | `yes`, `no` | `yes` | `yes`: a phase shows the planner's assumptions and takes them without waiting for a reply. Its questions still wait for an answer. `no`: it waits for the user to confirm or correct the list. |
 | `Hide technical choices:` | `yes`, `no` | `yes` | `no`: lists to confirm also show the choices only a developer would weigh, as a block of their own. They are recorded either way. |
-| `Parallel agents:` | `1` to `4` | `2` | How many agents a phase runs at the same time. Plans with end-to-end tests run one at a time whatever it says. |
-| `Chain phases:` | `yes`, `no` | `no` | `yes`: after a phase, `/wcc:phase` goes on with the next one of the milestone in the same session until something waits for the user. |
-| `Manual checks:` | `wait`, `at the end` | `wait` | Only while phases are chained. `at the end`: a phase that would wait for a manual check is closed without it, the chain goes on, and all manual checks wait at the end of the milestone. |
+| `Parallel agents:` | `1` to `4` | `4` | How many agents a phase runs at the same time. Plans with end-to-end tests run one at a time whatever it says. |
+| `Chain phases:` | `yes`, `no` | `yes` | `yes`: after a phase, `/wcc:phase` goes on with the next one of the milestone in the same session until something waits for the user. `no`: every `/wcc:phase` builds one phase and stops. |
+| `Manual checks:` | `wait`, `at the end` | `at the end` | Only while phases are chained. `at the end`: a phase that would wait for a manual check is closed without it, the chain goes on, and all manual checks wait at the end of the milestone. `wait`: the chain stops at that phase until the check is done. |
 
 ## Showing
 
@@ -45,9 +45,9 @@ text.
 
 With arguments, change what they say and ask nothing.
 
-Afterwards say in one line that `/wcc:phase` takes `accept`, `technical`,
-`parallel <n>`, `chain`, `wait for manual checks` and
-`manual checks at the end` for a single run.
+Afterwards say in one line that `/wcc:phase` takes `accept`, `confirm`,
+`technical`, `parallel <n>`, `chain`, `single`, `wait for manual checks`
+and `manual checks at the end` for a single run.
 
 ## Changing
 
@@ -56,10 +56,10 @@ Take the changes from the arguments or the answers, in the user's words
 value outside the table and name the allowed ones. If nothing changed,
 say so and write nothing.
 
-Say once, when it is turned on, what an option costs:
+Say once, when the user sets one of these values, what it costs:
 
 - `Accept assumptions: yes`: nobody reads the assumptions before the phase
-  builds on them; they stay in `phases/<id>/CONTEXT.md`.
+  builds on them; they are recorded in DECISIONS.md.
 - `Parallel agents:` above `2`: more runs at once on the machine and
   against the usage limit, with more worktrees to merge.
 - `Chain phases: yes`: one session carries every phase it has run, so each
@@ -80,11 +80,11 @@ file shows every option:
 How wcc runs in this project. `/wcc:options` changes them; a missing line
 means the default.
 
-- Accept assumptions: no
+- Accept assumptions: yes
 - Hide technical choices: yes
-- Parallel agents: 2
-- Chain phases: no
-- Manual checks: wait
+- Parallel agents: 4
+- Chain phases: yes
+- Manual checks: at the end
 ```
 
 If the folder is a git repository, commit `OPTIONS.md` alone, staged by

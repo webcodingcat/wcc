@@ -13,10 +13,10 @@ The words wcc uses:
 | Word | Meaning |
 |------|---------|
 | Milestone | A version of the project (`## Milestone <n>` in ROADMAP.md), built on the branch `wcc/milestone-<n>`. Ends with all end-to-end tests and the tag `wcc-milestone-<n>`; `/wcc:release` merges it into `main`. |
-| Phase | A slice of a milestone that runs and can be checked; `/wcc:phase` builds one. IDs `01`, `02`, …, `F<n>` for feedback, `B<n>` for backlog phases. Folder `phases/<id>/`, branch `wcc/phase-<id>`. |
+| Phase | A slice of a milestone that runs and can be checked; `/wcc:phase` builds one. IDs `01`, `02`, …, `F<n>` for feedback, `B<n>` for backlog phases. Folder `phases/<id>/`, not in git; branch `wcc/phase-<id>`. |
 | Plan | One run of the `implementer` for one component inside a phase (`03-02`), one to three tasks, a wave, a size. |
 | Task | A step inside a plan. |
-| Wave | Plans without dependencies on each other; at most two agents run at the same time, unless the options say otherwise. |
+| Wave | Plans without dependencies on each other; at most four agents run at the same time, unless the options say otherwise. |
 | Requirement | One checkable capability in REQUIREMENTS.md (`AUTH-03`) with its test level. |
 | Success criteria | Two to five observable results of a phase in ROADMAP.md. |
 | Test map | `TESTS.md` of a phase: one row per promise of a requirement. |
@@ -63,13 +63,13 @@ The words wcc uses:
 /wcc:idea       interview                          -> IDEA.md (the user's document)
 /wcc:spec       derive, check, summarise           -> REQUIREMENTS, SPEC, ARCHITECTURE, ROADMAP
 /wcc:prepare    check the machine, set up project  -> git, scaffold, working build and test commands
-/wcc:phase      discuss, plan, test, build         -> one phase
+/wcc:phase      discuss, plan, test, build         -> one phase, then the next of the milestone
 /wcc:report     guided manual checks, bugs and     -> waiting phase, F phase or BACKLOG.md
                 wishes about what is built
 /wcc:change     new ideas, next milestone,         -> all documents updated consistently
                 open decisions, backlog items
 /wcc:status     state and next command             -> read only
-/wcc:release    after a milestone                  -> phase folders removed (kept by the tag),
+/wcc:release    after a milestone                  -> phase folders deleted,
                                                       milestone in main, version published
 /wcc:upgrade    after a plugin update              -> project files on the new version
 /wcc:prototype  throwaway prototype (optional)     -> decisions/prototype-learnings.md
@@ -77,8 +77,9 @@ The words wcc uses:
 ```
 
 The user's attention goes into the interview, the approval of the spec and
-the start of each phase. A phase may ask at its start ("Discuss") and then
-runs without questions.
+the start of each milestone. A phase asks its open questions at its
+start ("Discuss") and then runs without questions; by default it takes its
+assumptions without waiting and the next phase follows in the same session.
 
 ## Structure
 
@@ -114,18 +115,22 @@ the file. A file outside the repository, for one person only, was built
 first; the user wanted the options to hold for the project and to be
 checked in with it. A missing file or line means the default, so a new
 option needs no migration. `/wcc:phase` takes each of them as an argument
-for one run (`accept`, `technical`, `parallel <n>`, `chain`,
-`wait for manual checks`, `manual checks at the end`), so a single chain
-needs no change of the file; all of them concern only `/wcc:phase`. A new
-option gets its argument in the same change.
+for one run (`accept`, `confirm`, `technical`, `parallel <n>`, `chain`,
+`single`, `wait for manual checks`, `manual checks at the end`), so a
+single run needs no change of the file; all of them concern only
+`/wcc:phase`. A new option gets its argument in the same change. The
+defaults were first the behaviour before the options existed (`no`, `2`,
+`no`, `wait`); with 0.39.0 the user set them to what lets a milestone run
+through once it is started. A project without the line follows the new
+default, so that change needed no migration either.
 
 | Line | Default | Read by |
 |------|---------|---------|
-| `Accept assumptions:` | `no` | "At the start" (all of them, with the arguments) and "Discuss" in `skills/phase/SKILL.md` |
+| `Accept assumptions:` | `yes` | "At the start" (all of them, with the arguments) and "Discuss" in `skills/phase/SKILL.md` |
 | `Hide technical choices:` | `yes` | "Discuss" in `skills/phase/SKILL.md`, "Lists for the user" in `project-CLAUDE.md` |
-| `Parallel agents:` | `2` | "Discuss" and steps 7 and 8 of `skills/phase/SKILL.md` |
-| `Chain phases:` | `no` | "After the phase" in `skills/phase/SKILL.md` |
-| `Manual checks:` | `wait` | "Manual requirements" in `skills/phase/SKILL.md` |
+| `Parallel agents:` | `4` | "Discuss" and steps 7 and 8 of `skills/phase/SKILL.md` |
+| `Chain phases:` | `yes` | "After the phase" in `skills/phase/SKILL.md` |
+| `Manual checks:` | `at the end` | "Manual requirements" in `skills/phase/SKILL.md` |
 
 `skills/options/SKILL.md` holds the table for the user, and
 `skills/status/SKILL.md` names the defaults; change all three together.
@@ -145,17 +150,15 @@ folders; a plain `rg` needs `--hidden`, which the project CLAUDE.md says.
 | `ARCHITECTURE.md` | Components, interfaces, extension to the target vision | Claude |
 | `UI-SPEC.md` | Binding rules for the user interface, if there is one | Claude |
 | `ROADMAP.md` | Milestones with their phases, requirements and success criteria; finished phases one line each; "Later" | Claude |
-| `ROADMAP-DONE.md` | Full entries of finished phases; read by no skill | Claude |
 | `STATUS.md` | First line `STATUS: <value>`; current state in short lines; open manual checks (one line each); open decisions | Claude |
 | `DECISIONS.md` | Every decision and assumption taken without asking, every approval, with the cost of a later change, as long as it holds | Claude |
-| `DECISIONS-DONE.md` | Entries a later entry revoked or changed; read by no skill | Claude |
-| `BACKLOG.md` | Parking lot: open items with severity and consequence | Claude |
+| `BACKLOG.md` | Parking lot: open items with severity and consequence; worked-off and dropped items are deleted | Claude |
 | `OPTIONS.md` | How wcc runs in the project, one line per option; missing until `/wcc:options` changes one | Claude |
-| `BACKLOG-DONE.md` | Items worked off or dropped; read by no skill | Claude |
 | `FEEDBACK.md` | Queue of findings reported while a phase was running | Claude |
 | `research/EXPERIMENTS.md` | What the feasibility check tried, with the commands to repeat it; `valid` or `superseded` | Claude |
 | `research/experiments/` | Scratch folder of the feasibility check; deleted afterwards, in `.gitignore` | Claude |
 | `decisions/` | Results of clarification sessions | Claude |
+| `phases/<id>/` | The folder of a phase, in `.gitignore`: it exists in one checkout and `/wcc:release` deletes it | Claude |
 | `phases/<id>/CONTEXT.md` | What the user decided at the start of the phase | Claude |
 | `phases/<id>/PLAN.md` | Shared "Interfaces"; plans with wave, size, `Reads:`, tasks and check marks; findings or items for F and B phases; "Close" | Claude |
 | `phases/<id>/TESTS.md` | Test map | Claude |
@@ -405,9 +408,9 @@ Code works on a project without such rules.
   reference project went out with GitHub's generated notes, which without
   pull requests are a single link to the commits, and ROADMAP.md kept the
   whole section of the finished milestone. So `/wcc:release` writes the
-  notes for users from the milestone's success criteria, shows them in its
+  notes for users from the milestone's requirements, shows them in its
   one question and puts them into the annotated tag, which the release
-  workflow takes; and it moves the milestone's section to ROADMAP-DONE.md,
+  workflow takes; and it deletes the milestone's phase lines,
   leaving one line with the phase range for the numbering.
 - **The project folder is the only source.** In the reference project,
   `/wcc:prepare` searched sibling folders for a module path, found an older
@@ -480,21 +483,23 @@ Code works on a project without such rules.
 
 ### Implementation
 
-- **One phase per run, started by the user.** Every phase reads the project
-  files afresh, so what an earlier one left in the context helps nothing
-  and is sent again with every call. A user who would rather pay that
-  than start every phase by hand sets `Chain phases: yes`: the phases of
-  a milestone then follow each other in one session, each reading the
-  files again. Running each phase in a session of its own without the
-  user was tried in Claude Code Desktop and does not work: a session that
+- **One milestone per run, started by the user.** Every phase reads the
+  project files afresh, so what an earlier one left in the context helps
+  nothing and is sent again with every call. One phase per run, each
+  started by hand, was the rule and the default for that reason; the user
+  preferred to pay it rather than start every phase, and since 0.39.0
+  `Chain phases: yes` is the default: the phases of a milestone follow
+  each other in one session, each reading the files again, and
+  `Chain phases: no` brings the single phase back. Running each phase in
+  a session of its own without the user was tried in Claude Code Desktop and does not work: a session that
   starts child sessions is woken at every turn end of the child, not when
   the phase is done, and after many such wakes the app waits for the
   user; a scheduled run is refused the creation of the next scheduled
   task while nobody has opened it. With the chain, a phase marked
   `Stops for: manual check` would end it at once, so
-  `Manual checks: at the end` closes such a phase and collects the checks
-  for the end of the milestone, at the price that later phases build on
-  what nobody has looked at.
+  `Manual checks: at the end`, the default with the chain, closes such a
+  phase and collects the checks for the end of the milestone, at the
+  price that later phases build on what nobody has looked at.
 - **The main session stays small.** Everything in its context is sent
   again with each of its turns, and a phase has about two hundred. In the
   reference project's first phase under 0.31 the main session read and
@@ -508,8 +513,7 @@ Code works on a project without such rules.
   copied text, read what the plan's `Reads:` line names, and return a short
   result in a fixed form; the `researcher` writes RESEARCH.md itself. STATUS.md
   lines stay one or two sentences and a finished phase shrinks to one line
-  in ROADMAP.md, its details moving to ROADMAP-DONE.md, so the files every
-  skill reads stay small.
+  in ROADMAP.md, so the files every skill reads stay small.
 - **Plans are small**: one component, one to three tasks, no task over five
   files, about 400 lines, also when a plan bundles backlog items. An agent
   sends its whole context with every turn, so a large plan costs more than
@@ -518,10 +522,11 @@ Code works on a project without such rules.
 - **Waves are computed when planning**, from the dependencies and the files
   of each plan. A plan that depends on another starts only after
   that one is reviewed.
-- **Two agents at the same time by default.** In the
+- **Four agents at the same time by default.** In the
   reference project two agents finished a phase in 1:25 h instead of 2:09 h
   with fewer tokens and no conflicts; each agent costs the same alone or in
-  parallel. `Parallel agents:` allows one to four; more than two has not
+  parallel. `Parallel agents:` allows one to four. Two was the default as
+  the measured value; the user set it to four with 0.39.0, which has not
   been measured.
 - **Plans carry what agents share.** "Interfaces" in PLAN.md holds the
   signatures new in the phase that tests and several plans build on, so
@@ -558,8 +563,8 @@ Code works on a project without such rules.
   `/wcc:change` may run in another session while a phase runs. In the
   reference project's twenty-first phase it inserted phase 23 before the
   last phase; the close then cut its own roadmap entry by a script "up to
-  phase 16", from the roadmap it had read at its start, moved phase 23
-  along to ROADMAP-DONE.md, and named phase 16 as next in STATUS.md. So
+  phase 16", from the roadmap it had read at its start, took phase 23
+  along out of ROADMAP.md, and named phase 16 as next in STATUS.md. So
   the close reads both files again and cuts only up to the next entry.
 - **Git rules for parallel agents**: stage by name, no stash, no reset, one
   branch per plan; worktrees are removed after their merge without force.
@@ -638,8 +643,27 @@ Code works on a project without such rules.
   the reference project the file had grown to 343 entries by the tenth
   phase; no agent had yet taken a revoked entry for valid, the rule
   came before that. An entry that revokes or changes one names it under
-  `Replaces:`, and the old one moves to DECISIONS-DONE.md, as finished
-  phases and backlog items do.
+  `Replaces:`, and the old one is deleted.
+- **What is finished is deleted, not filed.** Full entries of finished
+  phases, worked-off backlog items and revoked decisions first moved to
+  ROADMAP-DONE.md, BACKLOG-DONE.md and DECISIONS-DONE.md, files no skill
+  read. With 0.39.0 the user dropped them: what is done is done, and the
+  git history keeps it. The release notes, which were written from the
+  success criteria in ROADMAP-DONE.md, come from the milestone's
+  requirements since.
+- **Phase folders are never in git.** They were committed on the phase
+  branch at first, so worktrees held them and a milestone tag kept them
+  after `/wcc:release` removed them (below). The user then wanted them out
+  of git altogether, and deleted at the release with nothing kept: they
+  are working files of a run, and what holds stands in DECISIONS.md,
+  ARCHITECTURE.md and the documentation. So `.gitignore` holds
+  `.project/phases/`, agents get the folder's absolute path in the main
+  checkout because a worktree lacks it, committed files do not point into
+  it (the project CLAUDE.md says so, and `/wcc:upgrade` resolves the
+  references older projects have, so `/wcc:release` has none to rewrite),
+  assumptions a phase accepts without a reply go to DECISIONS.md, because
+  `CONTEXT.md` would otherwise be their only record, and an interrupted phase resumes only in the checkout that began
+  it.
 - **A finished milestone leaves no phase folders behind.** At the end of
   the reference project's first milestone `.project/phases/` held 33
   folders that no skill reads, with plans and assumptions long out of
@@ -649,10 +673,9 @@ Code works on a project without such rules.
   to keep branches and real merges for later fixes; a squash would have
   lost the history, a second repository for the phase folders would have
   meant two places to commit. So each milestone has its own branch, the
-  base branch of its phases, and its tag keeps the folders. `/wcc:release`
-  removes them there, points the references at the tag, tidies branches,
-  worktrees and stray files, and merges the milestone into `main`; the
-  history keeps the folders, which the user accepted. Publishing belongs
+  base branch of its phases. `/wcc:release` deletes the folders, tidies branches, worktrees and stray files,
+  and merges the milestone into `main`; until 0.39.0 the folders were
+  committed and the milestone's tag kept them. Publishing belongs
   to the same step, because it starts from what `main` holds then, so the
   skill also pushes and tags the version when "Release" in SPEC.md
   describes how; the phase that builds CI and the release workflow does
@@ -755,11 +778,13 @@ types).
   one place, repeatable on new machines and checkouts.
 - **`.env` is protected by a deny rule**, not a hook, because a hook needs
   a script for every operating system.
-- **Few options, with the old behaviour as default.** There
+- **Few options, the default lets a milestone run through.** There
   were none at first: each former option had one sensible value in
   practice. The user then asked for five that are a matter of how a
   project is worked on (see "Options"), kept in the project and changed
-  by a skill, not by editing a file. What decides the result stays fixed:
+  by a skill, not by editing a file. Their defaults were the old
+  behaviour until 0.39.0; then the user chose assumptions accepted, four
+  agents, chained phases and manual checks at the end. What decides the result stays fixed:
   end-to-end tests run in full at the end of a milestone, the backlog
   runs when the user takes items in, and the agents keep their fixed
   `model:`; a model profile per project was considered and left out.
@@ -769,9 +794,10 @@ types).
   folder and the documents changed completely; the only project, the API
   test project, starts again from scratch. The migration catalogue starts
   empty, and `/wcc:upgrade` handles changes from here on.
-- **No goal that chains phases** (such as `/goal`) by default: it brings
-  back long sessions over several phases. `Chain phases: yes` is the
-  user's choice to accept that.
+- **No goal that chains phases** (such as `/goal`): the chain is the
+  skill's own, `Chain phases: yes`, which reads the files again for each
+  phase. The long session it brings is the user's choice, the default
+  since 0.39.0.
 - **Postponed**: a short path for single fixes after `DONE`, and support for
   projects not started with wcc.
 - **Optional prototype** (assumption): `/wcc:prototype`, recommended in the
@@ -796,7 +822,8 @@ types).
    plugin agent. `PowerShell` does.
 4. **Two ideas not built:** a script that lists tests without coverage of
    their own, and mutation testing as a one-off quality check.
-5. **The options have not run in a project.** Untried: a chain over
+5. **The options have not run in a project, and their defaults are the
+   untried values.** Untried: a chain over
    several real phases (how the session behaves after compaction, and
    whether it reads the files again as told), more than two agents at the
    same time, and a milestone whose manual checks all wait at the end.

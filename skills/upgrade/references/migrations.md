@@ -22,14 +22,41 @@ Format:
 
 Newest entries first.
 
-## 0.32.14 Revoked decisions move to DECISIONS-DONE.md
+## 0.39.0 No files for finished work
+
+- Detect: `.project/ROADMAP-DONE.md`, `.project/DECISIONS-DONE.md` or
+  `.project/BACKLOG-DONE.md` exists, or BACKLOG.md holds checked items.
+- Do: delete the three files (`git rm` where they are tracked; the
+  history keeps them), delete the checked items from BACKLOG.md, and take
+  the header paragraphs of DECISIONS.md and BACKLOG.md and the comment at
+  the top of ROADMAP.md from the templates. Remove what tracked files say
+  about the three files.
+
+## 0.39.0 Phase folders are not in git
+
+- Detect: `.gitignore` has no line `.project/phases/`, or `git ls-files
+  .project/phases` lists files.
+- Do: add `.project/phases/` to `.gitignore`. Take the tracked files out
+  of the index with `git rm -r -q --cached .project/phases`, which leaves
+  them on disk. Remove the arrow `→ phases/<id>/` from the phase lines in
+  ROADMAP.md; an arrow `→ wcc-milestone-<n>` stays.
+  Resolve every other place in tracked files that names a path inside an
+  existing phase folder (`git grep -n "phases/"`): where the line cannot
+  be understood without what it points to, put that into the line in one
+  sentence, then remove the path. A path marked with a milestone tag
+  stays. Commit `.gitignore`, the removal from the index and the files
+  changed.
+  Tell the user that the folders now exist only in this checkout and that
+  earlier milestone tags still hold those committed before.
+
+## 0.32.14 Revoked decisions leave DECISIONS.md
 
 - Detect: the header of `.project/DECISIONS.md` has no `Replaces:` line in
   its format.
 - Do: take the format and the paragraph on replaced entries from the header
   of `skills/idea/assets/DECISIONS.md` into the header of DECISIONS.md.
-  Create `.project/DECISIONS-DONE.md` from the template. Move every entry
-  that a later entry plainly revokes or changes there unchanged, and add
+  Delete every entry
+  that a later entry plainly revokes or changes, and add
   `Replaces:` to that later entry; where it is not plain whether an entry
   still holds, leave it.
 

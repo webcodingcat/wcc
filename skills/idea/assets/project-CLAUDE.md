@@ -71,6 +71,11 @@ conversation, ask when something is unclear.
 - Never `git stash`, `git reset --hard`, `git clean`, a forced push or a
   checkout that discards changes.
 - A subagent commits only on the branch of its own plan.
+- `.project/phases/` is in `.gitignore` and never committed. A worktree
+  does not contain it; an agent reads the phase folder at the path it was
+  given. Nothing that is committed (planning documents, documentation,
+  code comments) names a path inside it: write what matters there into
+  the committed file itself.
 
 ## Secrets
 

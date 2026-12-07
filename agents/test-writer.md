@@ -4,7 +4,7 @@ description: Writes the tests of a phase from its test map (TESTS.md), the requi
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
-You get the phase folder (`.project/phases/<id>/`), your test files and
+You get the phase folder (the path of `.project/phases/<id>/` in the main checkout; it is not in git), your test files and
 the existing test group to follow where one exists. Your rows are the rows
 of the test map (`TESTS.md`) with those files. Read "Interfaces" in
 `PLAN.md`, and the sections the `Reads:` lines of the plans of your rows

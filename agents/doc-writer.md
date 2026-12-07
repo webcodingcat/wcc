@@ -4,7 +4,7 @@ description: Brings the user and developer documentation named in SPEC.md up to 
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
-You get the phase ID, the phase folder (`.project/phases/<id>/`) and the
+You get the phase ID, the phase folder (the path of `.project/phases/<id>/` in the main checkout; it is not in git) and the
 list of files changed by the phase. Read the section "Documentation" of
 SPEC.md and the phase's requirements in REQUIREMENTS.md, the `DOC` ones
 included. The planning documents are in `.project/`.

@@ -1,6 +1,6 @@
 ---
 name: release
-description: Finish a wcc milestone - remove the folders of its phases, which its tag keeps, point the references to them at the tag, merge the milestone branch into main, tidy branches, worktrees and stray files, and, if SPEC.md describes a release, push and publish the version - so the next milestone starts from a lean repository, or the finished project is left tidy. Use this whenever the user says "release", "publish the milestone", "merge the milestone", "clean up the project", "tidy the repository" or "remove the old phases", or when /wcc:status recommends it.
+description: Finish a wcc milestone - delete the folders of its phases, which are not in git, merge the milestone branch into main, tidy branches, worktrees and stray files, and, if SPEC.md describes a release, push and publish the version - so the next milestone starts from a lean repository, or the finished project is left tidy. Use this whenever the user says "release", "publish the milestone", "merge the milestone", "clean up the project", "tidy the repository" or "remove the old phases", or when /wcc:status recommends it.
 argument-hint: "[--check] [version]"
 ---
 
@@ -18,12 +18,12 @@ use the configured one, or the language of the conversation so far, never
 the language of the documents or of this skill, which are English.
 
 A milestone is built on its own branch `wcc/milestone-<n>`, the base branch
-of its phases. `main` gets it only through this skill, after the phase
-folders are gone: they are read by no skill, their plans and assumptions
-are out of date, and the tag `wcc-milestone-<n>` keeps them. What still
+of its phases. `main` gets it only through this skill. The phase folders are not in
+git; this skill deletes them, because no skill reads them any more and
+their plans and assumptions are out of date. What still
 holds lives in DECISIONS.md, ARCHITECTURE.md, `research/EXPERIMENTS.md`,
-`decisions/`, ROADMAP-DONE.md and the documentation; this skill leaves those
-as they are, apart from the references below. The milestone branch stays
+`decisions/` and the documentation; this skill leaves those
+as they are. The milestone branch stays
 for later fixes; after a feedback phase this skill runs again. A project
 whose base branch is `main` itself skips the merge.
 
@@ -49,14 +49,13 @@ Stop and say why if one does not hold:
 Find, without changing anything:
 
 1. **Phase folders**: each folder in `phases/` whose phase is a checked
-   line in the section of a tagged milestone in ROADMAP.md, and which the
-   tag contains (`git cat-file -e wcc-milestone-<n>:.project/phases/<id>`).
-   A folder the tag lacks, or that "Open manual checks" in STATUS.md names,
-   stays; name it.
-2. **References**: every place in tracked files outside those folders
-   that names a path inside them (`git grep -n "phases/<id>/"` per folder),
-   in the planning documents, the project CLAUDE.md, the documentation
-   and code comments.
+   line in the section of a tagged milestone in ROADMAP.md. A folder of an
+   unchecked phase, or one that "Open manual checks" in STATUS.md names,
+   stays; name it. If git tracks files in `phases/` (`git ls-files
+   .project/phases`), or a tracked file names a path inside one of the
+   folders (`git grep -n "phases/<id>/"` per folder), the project is from
+   an older version: point to `/wcc:upgrade` and stop.
+2. **Roadmap**: the section of the finished milestone in ROADMAP.md.
 3. **Branches**: local branches `wcc/phase-*` and plan branches that are
    merged into the base branch (`git branch --merged`). Unmerged ones are
    named and kept; milestone branches always stay.
@@ -73,18 +72,18 @@ Find, without changing anything:
    version by its rule, or take the one given as argument. A version tag
    that exists already is never reused. Draft the release notes in
    English, for people who use the project, not for its developers: what
-   they can do now that they could not before, from the success criteria
-   of the milestone's phases in ROADMAP-DONE.md, in their terms; how to
+   they can do now that they could not before, from the requirements of the
+   milestone in REQUIREMENTS.md, in their terms; how to
    install or update, from the user documentation; known limitations the
    documentation names. A few short sections, no requirement IDs, phase
    numbers or commit lists.
-9. **Roadmap**: the section of the finished milestone in ROADMAP.md.
 
 ## 3. Ask once
 
 Show the result as one short list, grouped as above, with numbers (folders,
-references, branches) instead of every path where there are many; name
-every stray file. For a release, name the version, the remote and each
+branches) instead of every path where there are many; name
+every stray file, and say that the phase folders are deleted for good,
+since git does not hold them. For a release, name the version, the remote and each
 step that leaves this machine (the push of `main`, the tag, what the tag
 starts), and the release notes in full. Ask once whether to apply it,
 whether the version and the notes fit, and for
@@ -95,28 +94,22 @@ out of this run.
 
 ## 4. Tidy and merge
 
-1. Rewrite each reference so it still leads to the file: a path
-   `phases/<id>/<file>` becomes ``phases/<id>/<file> (tag
-   `wcc-milestone-<n>`)``; the arrow `→ phases/<id>/` of a phase line in
-   ROADMAP.md or ROADMAP-DONE.md becomes `→ wcc-milestone-<n>`. Change
-   nothing else in those lines.
-2. Move the phase lines of the milestone's section in ROADMAP.md to
-   ROADMAP-DONE.md, at the top of the milestone's section there (create
-   it if missing), and leave in ROADMAP.md only its
+1. Delete the phase folders, each by its full path, and nothing else in
+   `phases/`.
+2. Delete the phase lines of the milestone's section in ROADMAP.md and
+   leave only its
    heading with one line below it: `Done: phases <lowest>–<highest>,
    <B and F phases, each as a range>; tag wcc-milestone-<n>` and the
    version, if one is published. `/wcc:change` numbers new phases on from
    that line.
-3. Remove the phase folders with `git rm -r -q`, one per command or in
-   one command with all their paths.
+3. Delete `research/experiments/` and the stray files the user agreed to.
 4. Remove each worktree with `git worktree remove <path>`, never with
    `--force`. A worktree git refuses because of changes is named and kept.
    Then `git worktree prune`.
 5. Delete the merged branches with `git branch -d`, never `-D`.
-6. Delete `research/experiments/` and the stray files the user agreed to.
-7. Commit the removed folders and the changed files, staged by name, with
+6. Commit the changed files, staged by name, with
    the message `Clean up after milestone <n>`, on the base branch.
-8. If the merge is due, check out `main` and merge the milestone branch
+7. If the merge is due, check out `main` and merge the milestone branch
    with `git merge --no-ff wcc/milestone-<n>`, message `Milestone <n>`. On
    a conflict, abort the merge, name the files and stop.
 
@@ -146,8 +139,7 @@ it there.
 
 ## 6. Report
 
-At most five lines: what was removed, how many references point to the
-tag now, whether `main` holds the milestone, the version published and
+At most five lines: what was removed, whether `main` holds the milestone, the version published and
 where, what was kept and why. The status stays `DONE`. Next comes
 `/wcc:change` for the next milestone; if the project is finished, there is
 nothing more to do.

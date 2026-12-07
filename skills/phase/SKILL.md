@@ -1,6 +1,6 @@
 ---
 name: phase
-description: Discuss, plan and implement the next open phase from the wcc roadmap test-first and without questions after its start, then stop, so the user starts the following one, best in a fresh session. Use this whenever the user wants to start, continue or resume the implementation of a wcc project, or says "continue with the implementation", "next phase", "next milestone" or "implement the roadmap".
+description: Discuss, plan and implement the next open phase from the wcc roadmap test-first and without questions after its start, then go on with the next phase of the milestone until something waits for the user, or stop after the one phase if the options say so. Use this whenever the user wants to start, continue or resume the implementation of a wcc project, or says "continue with the implementation", "next phase", "next milestone" or "implement the roadmap".
 ---
 
 # phase: implement one phase
@@ -56,8 +56,7 @@ make every later phase slower and are not a better result.
 - STATUS.md: the first line, "Current state" and "Open decisions"; the
   rest only when the status needs it.
 - ROADMAP.md: the section of the current milestone. Finished phases there
-  are one line each; their details are in ROADMAP-DONE.md, which no skill
-  reads.
+  are one line each.
 - `phases/<id>/PLAN.md`: the plan entries and their check marks, when you
   need them; `TESTS.md` only with Grep for one plan's rows.
 
@@ -68,9 +67,8 @@ to write it (an answer worked in, an interface change, the close).
 
 Keep what you write short, because every later phase reads it: a
 DECISIONS.md entry has one sentence for `What` and one for `Why`, and an
-entry that revokes or changes an earlier one moves that one to
-DECISIONS-DONE.md as the header of DECISIONS.md says (create it from
-`../idea/assets/DECISIONS-DONE.md` if missing);
+entry that revokes or changes an earlier one names it under `Replaces:`,
+and the earlier one is deleted, as the header of DECISIONS.md says;
 ARCHITECTURE.md holds what other components build on, not how a component
 works inside (that goes into a code comment); STATUS.md lines are one or two
 sentences, details go into the phase folder.
@@ -95,15 +93,17 @@ missing or older, recommend `/wcc:upgrade` and ask whether to stop for it or
 continue. If FEEDBACK.md exists, record it first (`references/feedback.md`).
 
 Read the options in `OPTIONS.md` if it exists; a missing file or line
-means the default: `Accept assumptions: no`, `Hide technical choices: yes`,
-`Parallel agents: 2`, `Chain phases: no`, `Manual checks: wait`.
+means the default: `Accept assumptions: yes`, `Hide technical choices: yes`,
+`Parallel agents: 4`, `Chain phases: yes`, `Manual checks: at the end`.
 `/wcc:options` changes them. The arguments set an option for this run
 only, the phases it chains included: `accept` (`Accept assumptions: yes`),
+`confirm` (`Accept assumptions: no`),
 `technical` (`Hide technical choices: no`), `parallel <n>`
 (`Parallel agents: <n>`, 1 to 4), `chain` (`Chain phases: yes`),
+`single` (`Chain phases: no`),
 `wait for manual checks` (`Manual checks: wait`),
-`manual checks at the end` (`Manual checks: at the end`), or the same and
-the opposite in words ("only this phase", "one agent at a time").
+`manual checks at the end` (`Manual checks: at the end`), or the same in
+words ("only this phase", "one agent at a time").
 
 Then act on the status:
 
@@ -146,7 +146,10 @@ branch through its tool. A red run is named to the user, and its fix
 becomes the first plan of this phase.
 
 Pick the phase (step 1 below). If `phases/<id>/PLAN.md` already holds
-plans, it was interrupted: skip this and resume.
+plans, it was interrupted: skip this and resume. If its branch has commits
+but the folder is missing, it was begun in another checkout, and the
+folder is not in git: say so and ask whether to plan it anew on that
+branch or to stop.
 
 Otherwise start the `planner` with the phase ID and the open decisions in
 STATUS.md that concern the phase (step 1 of the agent). If it lists
@@ -193,7 +196,11 @@ of them.
 Write the confirmed assumptions, the technical choices and the answers to
 `phases/<id>/CONTEXT.md`,
 one line each, and a line saying so when the assumptions were accepted
-without a reply. An answer that settles an open decision is worked in as
+without a reply. Assumptions accepted without a reply also go to
+DECISIONS.md, one entry each with `Type: assumption` and its cost of
+change: nobody confirmed them, and the phase folder does not outlast the
+milestone. In step 5, do not record a decision of the planner that only
+repeats one of them. An answer that settles an open decision is worked in as
 `/wcc:change` does (`../change/SKILL.md`, steps 2 to 5): the documents it
 changes, DECISIONS.md with its `Q<n>`, the entry removed. An open decision
 the user wants to think about stays open; note it in CONTEXT.md, and the
@@ -224,7 +231,10 @@ From here on the phase asks nothing.
    marked `[!]` are plans that cannot be finished. For a feedback or
    backlog phase, also give it the path of `references/feedback.md` or
    `references/backlog.md` of this skill; it plans by that file.
-6. **Commit** the phase folder on the branch.
+6. **The phase folder stays out of git**: `.gitignore` holds
+   `.project/phases/` (add the line and commit it if it is missing), so a
+   worktree does not contain the folder. Give agents its absolute path in
+   this checkout.
 7. **Tests first.** Start a `test-writer` per writer the planner named,
    with the phase folder, its test files and the existing test group to
    follow where one exists (from the file names, with Glob); it reads its
@@ -296,10 +306,9 @@ From here on the phase asks nothing.
     open decision. Handle the `manual` requirements (see below). Merge the
     branch into the base branch and delete it. Read ROADMAP.md and
     STATUS.md again before you change them: `/wcc:change` may have changed
-    them while the phase ran. In ROADMAP.md, move the phase's full entry,
-    up to the next line starting with `- [`, unchanged to ROADMAP-DONE.md (create it from
-    `../idea/assets/ROADMAP-DONE.md` if missing) and leave one line: `- [x]
-    03 <title> (<requirement IDs>) → phases/03/`. Mark its requirements
+    them while the phase ran. In ROADMAP.md, replace the phase's full entry,
+    up to the next line starting with `- [`, with one line: `- [x]
+    03 <title> (<requirement IDs>)`. Mark its requirements
     done in "Coverage" of REQUIREMENTS.md. Update STATUS.md; the next
     phase is the first open one in ROADMAP.md as it reads now. If
     "Repository" in SPEC.md names a host, push the base branch to it, and
@@ -325,7 +334,10 @@ action needed, report and stop.
 Only this session writes DECISIONS.md, BACKLOG.md, STATUS.md, ROADMAP.md,
 REQUIREMENTS.md and the phase folder. The `planner` writes `PLAN.md` and
 `TESTS.md` first, the `researcher` writes `RESEARCH.md`; after that you
-keep them (check marks, `Adjusts:`, plans for findings). Implementation agents do not edit the
+keep them (check marks, `Adjusts:`, plans for findings). The phase folder
+is never committed, and `/wcc:release` deletes it: what has to outlast the
+milestone goes into DECISIONS.md, ARCHITECTURE.md or the documentation,
+and no committed file names a path inside it. Implementation agents do not edit the
 documents under "Documentation" in SPEC.md either. Agents return decisions
 and findings and you write them down. When an agent reports an interface
 change, update ARCHITECTURE.md before the next plan starts, searching the
@@ -392,17 +404,16 @@ then the planning blocks every plan that depends on it.
 
 ## After the phase
 
-A run implements one phase and stops after its report, also when the next
-is a feedback phase it just inserted. The next starts with the user's next
-`/wcc:phase`, best in a new session. Set STATUS.md before the report:
+With `Chain phases: no`, a run implements one phase and stops after its
+report, also when the next is a feedback phase it just inserted. The next
+starts with the user's next `/wcc:phase`, best in a new session. Set
+STATUS.md before the report:
 
 - phases of the milestone still open: `IN_PROGRESS`, the next phase under
   "Next".
 - the milestone is complete: run all end-to-end tests if they did not run
   at this close (`references/e2e.md`), tag the base branch
-  `wcc-milestone-<n>` unless the tag exists (the tag keeps the phase
-  folders, which `/wcc:release` removes before it merges the milestone
-  into `main`), and set `DONE`, or
+  `wcc-milestone-<n>` unless the tag exists, and set `DONE`, or
   `MANUAL_CHECK` if manual checks are open; with open decisions, name
   `/wcc:change` under "Next".
 - a plan could not be finished: `BLOCKED`.

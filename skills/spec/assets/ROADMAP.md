@@ -6,8 +6,7 @@
      phases (F1, ...) for reported bugs,
      /wcc:change backlog phases (B1, ...) for backlog items the user takes
      in, and further milestones before "Later".
-     A finished phase shrinks to one line; its full entry moves to
-     ROADMAP-DONE.md. -->
+     A finished phase shrinks to one line. -->
 
 ## Milestone 1: <title, e.g. first version>
 
