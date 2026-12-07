@@ -499,7 +499,12 @@ Code works on a project without such rules.
   `Stops for: manual check` would end it at once, so
   `Manual checks: at the end`, the default with the chain, closes such a
   phase and collects the checks for the end of the milestone, at the
-  price that later phases build on what nobody has looked at.
+  price that later phases build on what nobody has looked at. The skill
+  first named the stop and added the exception for the chain after it; in
+  the first project under 0.39.0 the second phase, marked for a manual
+  check, stopped unmerged with the defaults set and offered `/wcc:report`.
+  So "Manual requirements" now decides by the options first, and a
+  chained report asks nothing.
 - **The main session stays small.** Everything in its context is sent
   again with each of its turns, and a phase has about two hundred. In the
   reference project's first phase under 0.31 the main session read and

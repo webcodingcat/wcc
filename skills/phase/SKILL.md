@@ -376,12 +376,18 @@ code, while the code is fresh:
 Check the start command and the steps against what was built. Add one line
 per check to "Open manual checks" in STATUS.md: `- UI-04 (03): <requirement>`.
 
-A phase marked `Stops for: manual check` in ROADMAP.md stays unchecked and
-unmerged: set `MANUAL_CHECK`, report and stop. Otherwise close it; the
-checks wait in the list. With `Chain phases: yes` and
-`Manual checks: at the end`, close that phase too and record in
-DECISIONS.md that it was closed before its manual check; the milestone
-then ends in `MANUAL_CHECK` with all of them open.
+Whether a phase marked `Stops for: manual check` in ROADMAP.md waits
+depends on the options of this run:
+
+- `Chain phases: yes` and `Manual checks: at the end` (the defaults): close
+  it like any other phase, merge it, record in DECISIONS.md that it was
+  closed before its manual check, and go on with the next phase. Its
+  checks wait in the list; the milestone ends in `MANUAL_CHECK` with all
+  of them open.
+- `Manual checks: wait`, or `Chain phases: no`: it stays unchecked and
+  unmerged: set `MANUAL_CHECK`, report and stop.
+
+A phase without the mark is closed; its checks wait in the list.
 
 ## Open decisions
 
@@ -417,7 +423,8 @@ STATUS.md before the report:
   `MANUAL_CHECK` if manual checks are open; with open decisions, name
   `/wcc:change` under "Next".
 - a plan could not be finished: `BLOCKED`.
-- the phase waits for a manual check: `MANUAL_CHECK`.
+- the phase waits for a manual check (only where "Manual requirements"
+  says it waits): `MANUAL_CHECK`.
 
 End the report with the next command: `/wcc:phase` in a new session for
 `IN_PROGRESS` and `BLOCKED`, `/wcc:report` and then `/wcc:phase` for
@@ -425,8 +432,9 @@ End the report with the next command: `/wcc:phase` in a new session for
 start an item of "Later" on your own.
 
 With `Chain phases: yes` a run does not stop at `IN_PROGRESS`: keep the
-report to a few lines, then build the next phase of the milestone in this
-session, from "At the start" on, as a new session would. Read the project
+report to a few lines and ask nothing in it; manual checks collected for
+the end are named, not offered. Then build the next phase of the milestone
+in this session, from "At the start" on, as a new session would. Read the project
 files again; what this session remembers of them is from before the
 close. Its "Discuss" asks as usual and waits for the answers. The chain
 ends where a run ends otherwise: at `BLOCKED`, `MANUAL_CHECK` and `DONE`
