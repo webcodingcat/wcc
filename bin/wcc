@@ -1,0 +1,30 @@
+#!/bin/sh
+# wcc: reads and rewrites the planning documents of a wcc project.
+# This starter only finds Python and runs lib/wcc; on Windows it runs in
+# Git Bash, where `python3` is often a stub that prints nothing useful.
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+if [ "$1" = "hook" ]; then
+  # Runs after every tool call, so it must cost nothing outside a wcc
+  # project and start Python only once inside one.
+  [ -f "${CLAUDE_PROJECT_DIR:-.}/.project/STATUS.md" ] || exit 0
+  if [ "$2" = "context-budget" ]; then
+    # The context grows slowly: one look a minute is enough.
+    dir="${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}/wcc}"
+    stamp="$dir/budget-checked-$PPID"
+    [ -n "$(find "$stamp" -mmin -1 2>/dev/null)" ] && exit 0
+    mkdir -p "$dir" 2>/dev/null && : > "$stamp" 2>/dev/null
+  fi
+  for py in python3 python; do
+    command -v "$py" >/dev/null 2>&1 && PYTHONPATH="$root/lib" exec "$py" -m wcc.hooks "$2"
+  done
+  exit 0
+fi
+for py in python3 python "py -3"; do
+  if $py -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+    PYTHONPATH="$root/lib" exec $py -m wcc "$@"
+  fi
+done
+# A hook must never disturb a session: without Python it does nothing.
+[ "$1" = "hook" ] && exit 0
+echo "wcc needs Python 3.9 or newer (python3, python or py -3 on the PATH). Install it from https://www.python.org/downloads/ and run the command again." >&2
+exit 127

@@ -1,0 +1,195 @@
+"""Command line of `wcc`."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import List, Optional
+
+from . import check, docs, hooks, terms
+
+
+def plugin_version() -> Optional[str]:
+    manifest = Path(__file__).resolve().parents[2] / ".claude-plugin" / "plugin.json"
+    try:
+        return json.loads(manifest.read_text(encoding="utf-8")).get("version")
+    except (OSError, ValueError):
+        return None
+
+
+def project_version(pdir: Path) -> Optional[str]:
+    path = pdir.parent / "CLAUDE.md"
+    if not path.exists():
+        return None
+    m = re.search(rf"{re.escape(terms.VERSION_KEY)}\s*([0-9][0-9.]*)", docs.read(path))
+    return m.group(1) if m else None
+
+
+def _version_tuple(version: str) -> tuple:
+    return tuple(int(part) for part in version.split(".") if part.isdigit())
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    try:
+        pdir = docs.project_dir(args.project)
+    except docs.WccError:
+        print("STATUS: none (no .project/ folder: nothing started yet)")
+        return 0
+    status = docs.status_value(pdir)
+    print(f"{terms.STATUS_PREFIX} {status}")
+
+    installed, written = plugin_version(), project_version(pdir)
+    if installed and written and _version_tuple(written) < _version_tuple(installed):
+        print(f"Upgrade: project files are from wcc {written}, installed is {installed}")
+
+    for name in ("Milestone", "Base branch", "Last done", "Next"):
+        value = docs.status_field(pdir, name)
+        if value:
+            print(f"{name}: {value}")
+
+    if (pdir / "ROADMAP.md").exists():
+        roadmap = docs.load_roadmap(pdir)
+        current = roadmap.current_milestone()
+        own = [p for p in roadmap.phases if p.milestone == current]
+        nxt = roadmap.next_phase()
+        left = sum(1 for p in own if not p.done)
+        if nxt:
+            waits = " (waits for a decision)" if nxt.mark == "!" else ""
+            started = " (started)" if (pdir / "phases" / nxt.id / "PLAN.md").exists() else ""
+            print(f"Next phase: {nxt.id} {nxt.title}{waits}{started}; {left} of {len(own)} open in milestone {current}")
+        elif current is not None:
+            print(f"Next phase: none; all phases of milestone {current} are done")
+
+    checks = docs.status_list(pdir, terms.OPEN_CHECKS_HEADING)
+    decisions = docs.status_list(pdir, terms.OPEN_DECISIONS_HEADING)
+    print(f"Open manual checks: {len(checks)}")
+    ids = [m.group(0) for m in (re.match(r"Q\d+", d) for d in decisions) if m]
+    print(f"Open decisions: {len(decisions)}" + (f" ({', '.join(ids)})" if ids else ""))
+    counts = Counter(item[2] for item in docs.backlog_items(pdir))
+    backlog = ", ".join(f"{counts[s]} {s}" for s in terms.SEVERITIES if counts[s])
+    print(f"Backlog: {backlog or 'empty'}")
+    if (pdir / terms.FEEDBACK_FILE).exists():
+        print(f"Feedback: {terms.FEEDBACK_FILE} waits for the next phase")
+    if (pdir / terms.HANDOVER_FILE).exists():
+        print(f"Handover: {terms.HANDOVER_FILE} waits; read it, work it in and delete it")
+    return 0
+
+
+def cmd_set_status(args: argparse.Namespace) -> int:
+    pdir = docs.project_dir(args.project)
+    old = docs.set_status(pdir, args.value, args.force)
+    print(f"{terms.STATUS_PREFIX} {old} -> {args.value}")
+    return 0
+
+
+def cmd_next_id(args: argparse.Namespace) -> int:
+    print(docs.next_id(docs.project_dir(args.project), args.kind))
+    return 0
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    errors, warnings = check.check_documents(docs.project_dir(args.project))
+    for line in errors:
+        print(f"ERROR {line}")
+    for line in warnings:
+        print(f"WARN  {line}")
+    print(f"{len(errors)} errors, {len(warnings)} warnings")
+    return 1 if errors else 0
+
+
+def cmd_tests(args: argparse.Namespace) -> int:
+    rows, missing = check.check_tests(docs.project_dir(args.project), args.phase)
+    for line in missing:
+        print(f"MISSING {line}")
+    print(f"{rows} rows, {len(missing)} without a test")
+    return 1 if missing or not rows else 0
+
+
+def cmd_phase_done(args: argparse.Namespace) -> int:
+    print(docs.phase_done(docs.project_dir(args.project), args.phase, args.text))
+    return 0
+
+
+def cmd_insert_phase(args: argparse.Namespace) -> int:
+    print(docs.insert_phase(docs.project_dir(args.project), args.kind, args.title))
+    return 0
+
+
+def cmd_plan_tick(args: argparse.Namespace) -> int:
+    count = docs.plan_tick(docs.project_dir(args.project), args.plan)
+    print(f"{args.plan}: {count} boxes checked")
+    return 0
+
+
+def cmd_backlog_drop(args: argparse.Namespace) -> int:
+    print("dropped: " + docs.backlog_drop(docs.project_dir(args.project), args.text))
+    return 0
+
+
+def cmd_version(args: argparse.Namespace) -> int:
+    print(plugin_version() or "unknown")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="wcc", description="Read and rewrite the planning documents of a wcc project.")
+    parser.add_argument("--project", help="project folder (default: $CLAUDE_PROJECT_DIR or the current folder)")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("status", help="where the project stands, in a few lines").set_defaults(func=cmd_status)
+    sub.add_parser("version", help="the version of the installed plugin").set_defaults(func=cmd_version)
+
+    p = sub.add_parser("set-status", help="set the first line of STATUS.md")
+    p.add_argument("value")
+    p.add_argument("--force", action="store_true", help="allow a change the table of transitions does not hold")
+    p.set_defaults(func=cmd_set_status)
+
+    p = sub.add_parser("next-id", help="the next free number")
+    p.add_argument("kind", choices=("phase", "F", "B", "Q"))
+    p.set_defaults(func=cmd_next_id)
+
+    sub.add_parser("check", help="check the planning documents against each other").set_defaults(func=cmd_check)
+
+    p = sub.add_parser("tests", help="look for every test of a phase's TESTS.md in the code")
+    p.add_argument("phase")
+    p.set_defaults(func=cmd_tests)
+
+    p = sub.add_parser("phase-done", help="shrink a finished phase to one line in ROADMAP.md")
+    p.add_argument("phase")
+    p.add_argument("text", nargs="?", help="'<title> (<requirement IDs>)'; default: from the entry")
+    p.set_defaults(func=cmd_phase_done)
+
+    p = sub.add_parser("insert-phase", help="insert a feedback or backlog phase into ROADMAP.md")
+    p.add_argument("kind", choices=("F", "B"))
+    p.add_argument("title")
+    p.set_defaults(func=cmd_insert_phase)
+
+    p = sub.add_parser("plan", help="plans of a phase")
+    plan = p.add_subparsers(dest="plan_command", required=True)
+    t = plan.add_parser("tick", help="check a plan and its tasks in PLAN.md")
+    t.add_argument("plan")
+    t.set_defaults(func=cmd_plan_tick)
+
+    p = sub.add_parser("backlog", help="the backlog")
+    backlog = p.add_subparsers(dest="backlog_command", required=True)
+    d = backlog.add_parser("drop", help="delete the one open item that contains the text")
+    d.add_argument("text")
+    d.set_defaults(func=cmd_backlog_drop)
+
+    p = sub.add_parser("hook", help="run a hook of the plugin (reads the hook input from stdin)")
+    p.add_argument("name", choices=sorted(hooks.HOOKS))
+    p.set_defaults(func=lambda a: hooks.run(a.name))
+    return parser
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except docs.WccError as exc:
+        print(f"wcc: {exc}", file=sys.stderr)
+        return 2
