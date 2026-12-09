@@ -158,10 +158,12 @@ asks once before it does.
 
 ## While it builds
 
-Your session only starts each phase and reports in two or three lines when
-one is done. Meanwhile you can:
+Your session starts each phase, passes on each step it reaches (planned,
+tests written, a wave of plans done) and reports in two or three lines
+when it is done. Meanwhile you can:
 
-- ask how far it is
+- ask how far it is, or run `wcc progress --follow` in a terminal in the
+  project folder to watch the phase work, line by line
 - say what you noticed in what is already built; the next phase picks it
   up
 - tell the running phase something, or stop it; it resumes where its plan

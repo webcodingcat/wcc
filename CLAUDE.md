@@ -121,6 +121,7 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage |
 | `wcc insert-phase F\|B "<title>"` | inserts before the first phase not started |
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
+| `wcc progress [id]` | what the phase in its own process is doing: step, plans done, agents running, last activity; `--follow` stays and prints, `--wait` returns at the next step, the end or after twenty quiet minutes, `--result` prints the result and the session ID |
 | `wcc hook <name>` | the hooks |
 
 Every command reads the files when it runs, so it sees what another
@@ -160,7 +161,7 @@ folders; a plain `rg` needs `--hidden`, which the project CLAUDE.md says.
 | `research/EXPERIMENTS.md` | What the feasibility check tried, with the commands to repeat it; `valid` or `superseded` | Claude |
 | `research/experiments/` | Scratch folder of the feasibility check; deleted afterwards, in `.gitignore` | Claude |
 | `decisions/` | Results of clarification sessions | Claude |
-| `phases/<id>/` | The folder of a phase, in `.gitignore`: it exists in one checkout and Release deletes it; `phases/run-<id>.json` holds the result of its process | Claude |
+| `phases/<id>/` | The folder of a phase, in `.gitignore`: it exists in one checkout and Release deletes it; `phases/run-<id>.jsonl` is the event stream of its process, read by `wcc progress` | Claude |
 | `phases/<id>/CONTEXT.md` | The assumptions and technical choices the phase took | Claude |
 | `phases/<id>/PLAN.md` | Shared "Interfaces"; plans with wave, size, `Reads:`, tasks and check marks; findings or items for F and B phases; "Close" | Claude |
 | `phases/<id>/TESTS.md` | Test map | Claude |
@@ -239,8 +240,17 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   terminal, where there are no tabs; child sessions of the desktop app had
   failed before (below). Without the `claude` command or its login, Build
   builds the phases in its own session.
-- **The coordinating session reads only `wcc status` and the fixed result
-  of the phase.** Everything else it would read is sent again at every
+- **The user sees a phase work.** In the first project built this way the
+  user could not tell whether the first phase was working or hanging: the
+  process wrote what it did only into its own transcript. So Build starts
+  it with `--output-format stream-json`, the stream goes to
+  `phases/run-<id>.jsonl`, and `wcc progress` reads it: for the user in a
+  terminal (`--follow`), and for the coordinating session, which waits
+  with `--wait` and passes each step on. A step is a line the phase skill
+  says with `STEP:`; each one wakes the coordinating session once, which
+  costs one turn on its context, so there are few of them. Twenty minutes
+  without a line in the stream are reported as a possible hang.
+- **The coordinating session reads only `wcc status` and the fixed result of the phase.** Everything else it would read is sent again at every
   wake.
 - **A phase asks nobody.** "Discuss" became "Prepare": the planner's
   assumptions go to CONTEXT.md and DECISIONS.md unseen, and only a choice

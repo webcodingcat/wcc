@@ -40,7 +40,8 @@ once:
 claude -p "Build phase <id> of this project with the wcc phase skill." \
   --name wcc-phase-<id> --permission-mode <the mode of this session> \
   --model <model> \
-  --output-format json > .project/phases/run-<id>.json 2> .project/phases/run-<id>.err
+  --output-format stream-json --verbose < /dev/null \
+  > .project/phases/run-<id>.jsonl 2> .project/phases/run-<id>.err
 ```
 
 `<model>` is the model of this session, but never one above Opus: a
@@ -49,8 +50,18 @@ less than planning, and the larger model reaches the user's limits
 sooner. Without `--model` the process would take the default of the
 command line. Add `--plugin-dir <path>` when this plugin was loaded that way; the path is
 two folders above this skill folder. Create `.project/phases/` first if it
-is missing. Then end your turn; do not wait, poll or read the output while
-it runs. A phase takes from half an hour to a few hours.
+is missing. A phase takes from half an hour to a few hours.
+
+The file `run-<id>.jsonl` is the running record of the phase; `wcc progress`
+reads it, you never do. Right after the phase, start `wcc progress <id>
+--wait` as a second background command and end your turn. It returns when
+the phase reached its next step, when it ended, or when nothing happened
+for twenty minutes. Each time it returns, tell the user its lines in one
+or two sentences in their language, and start it again unless the phase
+ended; a phase that "may hang" is the user's to stop or leave. Tell the
+user once that `wcc progress --follow` in a terminal shows the same live,
+line by line. If the user finds the messages too many, stop starting it;
+the end of the phase still wakes you.
 
 **In this session**, when there is no `claude` command or no login: build
 the phase yourself with the `phase` skill, then the next. This works and
@@ -59,8 +70,8 @@ makes this session grow; say so once, with how to change it (`claude`, then
 
 ## When a phase ends
 
-Read `result` from `run-<id>.json` (its last lines are the fixed result of
-the phase skill) and run `wcc status`. Report to the user in two or three
+`wcc progress <id> --result` prints the fixed result of the phase skill
+and the session ID of its process; then run `wcc status`. Report to the user in two or three
 lines, in their language: what runs now, and what waits for them. Then:
 
 - `IN_PROGRESS`: start the next phase.
@@ -70,20 +81,19 @@ lines, in their language: what runs now, and what waits for them. Then:
 - `BLOCKED`: put the decision or action it names to the user, as in
   "Before the first phase". After the answer, continue the same process
   with its context instead of starting anew: `claude -p --resume
-  <session_id from run-<id>.json> "<the answer, and: resume the phase>"`
-  with the same options.
+  <that session ID> "<the answer, and: resume the phase>"` with the same
+  options, appending to the same files with `>>`.
 - `MANUAL_CHECK` or `DONE`: the milestone is built. Say so, and go to
   Check for the collected manual checks, then to Release.
-- the process ended without the fixed result, or with an error: show the
-  last lines of `run-<id>.err` and of `result`, and ask whether to start
+- the process ended without the fixed result, or with an error: show the last lines of `run-<id>.err` and of `wcc progress <id>`, and ask whether to start
   the phase again; it resumes at its check marks.
 
 Never start an item of "Later" or the next milestone on your own.
 
 ## While a phase runs
 
-- The user asks how far it is: `wcc status`, and the check marks in
-  `phases/<id>/PLAN.md` counted with one Grep.
+- The user asks how far it is: `wcc progress`, which names the step, the
+  plans done, the agents running and when something last happened.
 - The user noticed something in what is built: Check takes it and writes
   it to FEEDBACK.md; the next phase records it at its start.
 - The user wants to tell the running phase something now: send it to the

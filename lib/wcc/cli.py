@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import List, Optional
 
-from . import check, docs, hooks, terms
+from . import check, docs, hooks, progress, terms
 
 
 def plugin_version() -> Optional[str]:
@@ -164,6 +164,22 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_progress(args: argparse.Namespace) -> int:
+    pdir = docs.project_dir(args.project)
+    if args.result:
+        print("\n".join(progress.result(pdir, args.phase)))
+    elif args.wait:
+        print("\n".join(progress.wait(pdir, args.phase)))
+    elif args.follow:
+        try:
+            progress.follow(pdir, args.phase, args.lines)
+        except KeyboardInterrupt:
+            pass
+    else:
+        print("\n".join(progress.show(pdir, args.phase, args.lines)))
+    return 0
+
+
 def cmd_version(args: argparse.Namespace) -> int:
     print(plugin_version() or "unknown")
     return 0
@@ -214,6 +230,14 @@ def build_parser() -> argparse.ArgumentParser:
     d = backlog.add_parser("drop", help="delete the one open item that contains the text")
     d.add_argument("text")
     d.set_defaults(func=cmd_backlog_drop)
+
+    p = sub.add_parser("progress", help="what the phase that runs in a process of its own is doing")
+    p.add_argument("phase", nargs="?", help="phase ID; default: the run written to last")
+    p.add_argument("--lines", type=int, default=15, help="how many of the last lines to show")
+    p.add_argument("--follow", "-f", action="store_true", help="stay and print new lines until the phase ends")
+    p.add_argument("--wait", action="store_true", help="return at the next step, at the end, or after 20 quiet minutes")
+    p.add_argument("--result", action="store_true", help="the result of the ended phase and its session ID")
+    p.set_defaults(func=cmd_progress)
 
     p = sub.add_parser("hook", help="run a hook of the plugin (reads the hook input from stdin)")
     p.add_argument("name", choices=sorted(hooks.HOOKS))

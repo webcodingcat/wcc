@@ -1,6 +1,7 @@
 """Tests of the `wcc` tool. Run with: python3 -m unittest discover tests"""
 
 import io
+import time
 import json
 import os
 import sys
@@ -202,6 +203,87 @@ class InitTests(unittest.TestCase):
             self.assertIn("kept: CLAUDE.md", out)
             self.assertEqual((root / ".project" / "STATUS.md").read_text(), "STATUS: READY\n")
             self.assertEqual((root / "CLAUDE.md").read_text(), text)
+
+
+def _stream(*rows):
+    return "".join(json.dumps(r) + "\n" for r in rows)
+
+
+class ProgressTests(ProjectCase):
+    RUNNING = [
+        {"type": "system", "subtype": "init", "session_id": "s1", "written_at": "2026-12-09T23:19:00.000Z"},
+        {"type": "assistant", "parent_tool_use_id": None, "timestamp": "2026-12-09T23:19:05.000Z",
+         "message": {"content": [{"type": "text", "text": "I start the planner.\nmore"}]}},
+        {"type": "system", "subtype": "task_started", "task_id": "t1", "subagent_type": "wcc:planner",
+         "description": "Plan phase 02", "written_at": "2026-12-09T23:19:10.000Z"},
+        {"type": "assistant", "parent_tool_use_id": "toolu_1", "timestamp": "2026-12-09T23:19:20.000Z",
+         "message": {"content": [{"type": "text", "text": "inside the agent"}]}},
+        {"type": "system", "subtype": "task_notification", "task_id": "t1", "status": "completed",
+         "written_at": "2026-12-09T23:21:00.000Z"},
+        {"type": "assistant", "parent_tool_use_id": None, "timestamp": "2026-12-09T23:21:05.000Z",
+         "message": {"content": [{"type": "text", "text": "STEP: planned, 2 plans in 1 wave"}]}},
+        {"type": "system", "subtype": "task_started", "task_id": "t2", "subagent_type": "wcc:implementer",
+         "description": "Plan 02-01", "written_at": "2026-12-09T23:22:00.000Z"},
+    ]
+    ENDED = RUNNING + [
+        {"type": "result", "subtype": "success", "is_error": False, "session_id": "s1",
+         "result": "PHASE 02: done\nStatus: STATUS: IN_PROGRESS", "written_at": "2026-12-09T23:40:00.000Z"},
+    ]
+
+    def write_run(self, rows, tail=""):
+        path = self.pdir / "phases" / "run-02.jsonl"
+        path.write_text(_stream(*rows) + tail, encoding="utf-8")
+        return path
+
+    def test_running_phase(self):
+        self.write_run(self.RUNNING, tail='{"type": "assis')
+        code, out, _ = self.run_cli("progress")
+        self.assertEqual(code, 0)
+        self.assertIn("Phase 02: running since", out)
+        self.assertIn("Plans: 0 of 2 done, 1 blocked", out)
+        self.assertIn("Agents running: wcc:implementer: Plan 02-01", out)
+        self.assertIn("I start the planner.", out)
+        self.assertIn("== planned, 2 plans in 1 wave", out)
+        self.assertIn("< wcc:planner: Plan phase 02 (completed)", out)
+        self.assertNotIn("inside the agent", out)
+        self.assertNotIn("more", out)
+
+    def test_result_of_an_ended_phase(self):
+        self.write_run(self.ENDED)
+        code, out, _ = self.run_cli("progress", "02", "--result")
+        self.assertIn("PHASE 02: done", out)
+        self.assertIn("Session: s1", out)
+        code, out, _ = self.run_cli("progress")
+        self.assertIn("Phase 02: the process ended", out)
+        self.assertNotIn("Agents running", out)
+
+    def test_result_while_running(self):
+        self.write_run(self.RUNNING)
+        code, out, _ = self.run_cli("progress", "--result")
+        self.assertIn("still running", out)
+
+    def test_wait_returns_each_step_once(self):
+        self.write_run(self.RUNNING)
+        code, out, _ = self.run_cli("progress", "--wait")
+        self.assertIn("== planned, 2 plans in 1 wave", out)
+        self.assertIn("Plans: 0 of 2 done", out)
+        self.write_run(self.ENDED)
+        code, out, _ = self.run_cli("progress", "--wait")
+        self.assertNotIn("planned", out)
+        self.assertIn("the process ended", out)
+
+    def test_wait_names_a_quiet_phase(self):
+        path = self.write_run(self.RUNNING)
+        self.run_cli("progress", "--wait")
+        old = time.time() - 30 * 60
+        os.utime(path, (old, old))
+        code, out, _ = self.run_cli("progress", "--wait")
+        self.assertIn("it may hang", out)
+
+    def test_no_run(self):
+        code, _, err = self.run_cli("progress")
+        self.assertEqual(code, 2)
+        self.assertIn("no phase was started", err)
 
 
 class StatusTests(ProjectCase):

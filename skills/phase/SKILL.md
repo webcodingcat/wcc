@@ -146,6 +146,13 @@ else is built.
 
 ## Per phase
 
+Whoever started this run follows it through the lines you say. When a
+step below is done, and after every wave, say one line that starts with
+`STEP:` and names in plain English what is finished and what comes next,
+with the numbers that show progress (`STEP: planned - 6 plans in 3 waves;
+writing the tests now`). Say nothing else for the reader.
+
+
 1. **Pick** the first unchecked phase of the current milestone in
    ROADMAP.md (never "Later"), which `wcc status` names as the next
    phase. `wcc set-status IN_PROGRESS`.
