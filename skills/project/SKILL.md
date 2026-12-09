@@ -137,6 +137,10 @@ should. When unsure which it is, it is a decision.
   different things. Where a menu has no room for both, keep "I don't know"
   and say in the question that "details" in the free text opens the
   session.
+- A message the user writes instead of answering a menu answers only what
+  it speaks about. Deal with it first; every question it does not mention
+  is still open and is asked again afterwards, never taken as answered
+  with its recommendation.
 - Options the user did not pick are neither goals nor non-goals; the
   architecture must not rule them out.
 
