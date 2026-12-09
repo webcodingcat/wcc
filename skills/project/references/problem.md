@@ -6,14 +6,11 @@ to it.
 
 ## Scaffold
 
-If these files do not exist yet, create them from `../assets/`:
-
-- `CLAUDE.md` in the project root from `project-CLAUDE.md`. If the project
-  already has a CLAUDE.md, append the template content under a heading
-  `## wcc rules`. Set the line `wcc version:` to the output of
-  `wcc version`.
-- `.project/DECISIONS.md`, `.project/BACKLOG.md`, `.project/STATUS.md` from
-  the matching templates, and an empty `.project/decisions/` folder.
+Run `wcc init`. It creates what is missing and keeps what exists:
+`CLAUDE.md` in the project root with the rules of this plugin (appended
+under `## wcc rules` to a CLAUDE.md the project already has), and
+`.project/` with DECISIONS.md, BACKLOG.md, STATUS.md and an empty
+`decisions/` folder. Do not read the templates for it.
 
 STATUS.md starts as `STATUS: IDEA`. If `decisions/prototype-learnings.md`
 exists, read it first and do not ask again what it answers.

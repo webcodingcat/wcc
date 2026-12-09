@@ -130,6 +130,40 @@ def cmd_backlog_drop(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_init(args: argparse.Namespace) -> int:
+    """Creates the files every project starts with; keeps what exists."""
+    import os
+
+    root = Path(args.project or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    assets = Path(__file__).resolve().parents[2] / "skills" / "project" / "assets"
+    pdir = root / terms.PROJECT_DIR
+    (pdir / "decisions").mkdir(parents=True, exist_ok=True)
+    for name in ("DECISIONS.md", "BACKLOG.md", "STATUS.md"):
+        if (pdir / name).exists():
+            print(f"kept: {terms.PROJECT_DIR}/{name}")
+        else:
+            docs.write(pdir / name, docs.read(assets / name))
+            print(f"created: {terms.PROJECT_DIR}/{name}")
+    rules = re.sub(
+        rf"^{re.escape(terms.VERSION_KEY)}.*$",
+        f"{terms.VERSION_KEY} {plugin_version() or 'unknown'}",
+        docs.read(assets / "project-CLAUDE.md"),
+        count=1,
+        flags=re.M,
+    )
+    target = root / "CLAUDE.md"
+    if not target.exists():
+        docs.write(target, rules)
+        print("created: CLAUDE.md")
+    elif terms.VERSION_KEY in docs.read(target):
+        print("kept: CLAUDE.md")
+    else:
+        body = rules.split("\n", 1)[1].lstrip("\n")
+        docs.write(target, docs.read(target).rstrip("\n") + "\n\n## wcc rules\n\n" + body)
+        print("appended: CLAUDE.md (## wcc rules)")
+    return 0
+
+
 def cmd_version(args: argparse.Namespace) -> int:
     print(plugin_version() or "unknown")
     return 0
@@ -142,6 +176,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("status", help="where the project stands, in a few lines").set_defaults(func=cmd_status)
     sub.add_parser("version", help="the version of the installed plugin").set_defaults(func=cmd_version)
+    sub.add_parser("init", help="create CLAUDE.md and the first files in .project/; keeps what exists").set_defaults(func=cmd_init)
 
     p = sub.add_parser("set-status", help="set the first line of STATUS.md")
     p.add_argument("value")

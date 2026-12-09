@@ -113,6 +113,7 @@ skills and agents call it instead of reading, counting or editing.
 | Command | Does |
 |---------|------|
 | `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version |
+| `wcc init` | creates the project CLAUDE.md and the first files in `.project/`; keeps what exists |
 | `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py` (`--force` otherwise) |
 | `wcc next-id phase\|F\|B\|Q` | next free number, counting the `Done:` lines |
 | `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present |

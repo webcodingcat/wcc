@@ -172,6 +172,38 @@ class ProjectCase(unittest.TestCase):
         path.write_text(text.replace(old, new), encoding="utf-8")
 
 
+class InitTests(unittest.TestCase):
+    def run_init(self, root):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = cli.main(["--project", str(root), "init"])
+        return code, out.getvalue()
+
+    def test_init_creates_the_scaffold(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            code, out = self.run_init(root)
+            self.assertEqual(code, 0)
+            self.assertTrue((root / ".project" / "decisions").is_dir())
+            self.assertTrue((root / ".project" / "STATUS.md").read_text().startswith("STATUS: IDEA"))
+            self.assertIn(f"wcc version: {cli.plugin_version()}", (root / "CLAUDE.md").read_text())
+            self.assertEqual(cli.project_version(root / ".project"), cli.plugin_version())
+
+    def test_init_keeps_what_exists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "CLAUDE.md").write_text("# mine\n\nown rule\n", encoding="utf-8")
+            self.run_init(root)
+            text = (root / "CLAUDE.md").read_text()
+            self.assertTrue(text.startswith("# mine"))
+            self.assertIn("## wcc rules", text)
+            (root / ".project" / "STATUS.md").write_text("STATUS: READY\n", encoding="utf-8")
+            code, out = self.run_init(root)
+            self.assertIn("kept: CLAUDE.md", out)
+            self.assertEqual((root / ".project" / "STATUS.md").read_text(), "STATUS: READY\n")
+            self.assertEqual((root / "CLAUDE.md").read_text(), text)
+
+
 class StatusTests(ProjectCase):
     def test_status_lists_the_state(self):
         code, out, _ = self.run_cli("status")
