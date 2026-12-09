@@ -22,8 +22,8 @@ afterwards, as a change (`change.md`).
 
 The upgrade edits STATUS.md, ROADMAP.md and the project CLAUDE.md, which a
 phase reads and writes. If the status is `IN_PROGRESS`, ask whether
-a run is going in another session right now. If so, say to run the upgrade
-after it ends, and stop.
+a phase is being built in another session right now. If so, the upgrade
+waits: say that the next `/wcc:project` after it ends runs it, and stop.
 
 If the project is a git repository, check that the files the upgrade will
 touch have no uncommitted changes. If they have, show them and ask whether

@@ -12,11 +12,12 @@ The words wcc uses:
 
 | Word | Meaning |
 |------|---------|
-| Milestone | A version of the project (`## Milestone <n>` in ROADMAP.md), built on the branch `wcc/milestone-<n>`. Ends with all end-to-end tests and the tag `wcc-milestone-<n>`; `/wcc:release` merges it into `main`. |
-| Phase | A slice of a milestone that runs and can be checked; `/wcc:phase` builds one. IDs `01`, `02`, …, `F<n>` for feedback, `B<n>` for backlog phases. Folder `phases/<id>/`, not in git; branch `wcc/phase-<id>`. |
+| Milestone | A version of the project (`## Milestone <n>` in ROADMAP.md), built on the branch `wcc/milestone-<n>`. Ends with all end-to-end tests and the tag `wcc-milestone-<n>`; Release merges it into `main`. |
+| Phase | A slice of a milestone that runs and can be checked; the internal skill `phase` builds one. IDs `01`, `02`, …, `F<n>` for feedback, `B<n>` for backlog phases. Folder `phases/<id>/`, not in git; branch `wcc/phase-<id>`. |
 | Plan | One run of the `implementer` for one component inside a phase (`03-02`), one to three tasks, a wave, a size. |
 | Task | A step inside a plan. |
-| Wave | Plans without dependencies on each other; at most four agents run at the same time, unless the options say otherwise. |
+| Wave | Plans without dependencies on each other; at most four agents run at the same time. |
+| Mode | The part of the conversation `/wcc:project` is in: Problem, Design, Elaboration, Build, Check, Release. A hint, not a gate. |
 | Requirement | One checkable capability in REQUIREMENTS.md (`AUTH-03`) with its test level. |
 | Success criteria | Two to five observable results of a phase in ROADMAP.md. |
 | Test map | `TESTS.md` of a phase: one row per promise of a requirement. |
@@ -42,7 +43,7 @@ The words wcc uses:
   `STATUS:` and its values, `## Milestone <n>`, "Later", "Out of scope",
   "Coverage", the requirement IDs `<CAT>-<NN>`, the test levels
   `unit`/`e2e`/`none`/`manual`, `DOC`, "Success criteria", "Requirements:",
-  `Stops for: manual check`, `Wave:`, `Depends on:`, `Review:`, `Size:`,
+  `Wave:`, `Depends on:`, `Review:`, `Size:`,
   `Adjusts:`, `Tests:`, `TESTS.md`, `CHECKS.md`, `CONTEXT.md`, `Result:`,
   `does not fit, see plan`, "Findings", "Findings from manual testing",
   "Items", "Close", "In clarification", `F<n>`, `B<n>`,
@@ -51,89 +52,89 @@ The words wcc uses:
   "Open decisions", `Start`/`Setup`/`Steps`/`Expected`, `Cost of change`,
   `Type`, `(working title)`, "Documentation", `D<n>`, "References", "Repository", "Repository and publication", "Release", the backlog
   severities `security`/`data`/`bug`/`later`/`minor`, `wcc version:`,
-  `Replaces:`, and the options in `OPTIONS.md`, `Accept assumptions:`,
-  `Hide technical choices:`, `Parallel agents:`, `Chain phases:`,
-  `Manual checks:` with the values `wait` and `at the end`.
-  Whoever renames one changes it everywhere.
+  `Replaces:`, `HANDOVER.md`.
+  Whoever renames one changes it everywhere, also in `lib/wcc/terms.py`,
+  where the `wcc` tool keeps the ones it parses.
 - Talk to the person working on this repository in their language.
 
 ## The workflow
 
 ```
-/wcc:idea       interview                          -> IDEA.md (the user's document)
-/wcc:spec       derive, check, summarise           -> REQUIREMENTS, SPEC, ARCHITECTURE, ROADMAP
-/wcc:prepare    check the machine, set up project  -> git, scaffold, working build and test commands
-/wcc:phase      discuss, plan, test, build         -> one phase, then the next of the milestone
-/wcc:report     guided manual checks, bugs and     -> waiting phase, F phase or BACKLOG.md
-                wishes about what is built
-/wcc:change     new ideas, next milestone,         -> all documents updated consistently
+/wcc:project    the one conversation, in modes:
+  Problem       work out the idea                  -> IDEA.md (the user's document)
+  Design        draft, discuss, change             -> drafts of REQUIREMENTS, SPEC, ARCHITECTURE, ROADMAP
+  Elaboration   finish, check, approve             -> the approved documents
+  (setup)       check the machine, set up project  -> git, scaffold, working build and test commands
+  Build         one process per phase              -> the milestone, phase by phase
+  Check         guided manual checks, bugs, wishes -> F phase or BACKLOG.md
+  Release       after a milestone                  -> phase folders deleted, milestone in main, version published
+  (change)      new ideas, next milestone,         -> all documents updated consistently
                 open decisions, backlog items
-/wcc:status     state and next command             -> read only
-/wcc:release    after a milestone                  -> phase folders deleted,
-                                                      milestone in main, version published
-/wcc:upgrade    after a plugin update              -> project files on the new version
-/wcc:prototype  throwaway prototype (optional)     -> decisions/prototype-learnings.md
-/wcc:options    how wcc runs in this project       -> OPTIONS.md
+  (upgrade)     by itself after a plugin update    -> project files on the new version
+phase           internal skill: builds one phase   -> started by Build, never by the user
 ```
 
-The user's attention goes into the interview, the approval of the spec and
-the start of each milestone. A phase asks its open questions at its
-start ("Discuss") and then runs without questions; by default it takes its
-assumptions without waiting and the next phase follows in the same session.
+The user's attention goes into Problem, Design and the approval. Build
+asks what is open before its first phase and then runs without questions:
+a phase takes its assumptions without showing them, and the next phase
+follows in a process of its own.
 
 ## Structure
 
 ```
 .claude-plugin/plugin.json        manifest
 .claude-plugin/marketplace.json   makes the repository its own marketplace (source "./")
-skills/idea/                      interview; assets = scaffold and templates for new projects
-skills/spec/                      requirements, spec, architecture, roadmap; assets = templates
-skills/prepare/                   machine check and project setup, repeatable
-skills/phase/                     one phase; references/ = e2e, backlog, feedback,
-                                  read only when they apply
-skills/change/                    changes, next milestone, open decisions, backlog
-skills/status/                    state and next command, read only
-skills/release/                   milestone into main, tidy up, publish
-skills/report/                    guided manual checks and findings
-skills/upgrade/                   bring a project up to the installed version;
-                                  references/migrations.md = catalogue per version
-skills/prototype/                 optional throwaway prototype
-skills/options/                   the options of a project
+skills/project/SKILL.md           the loop, the modes, asking, clarification, handover
+skills/project/references/        one file per mode or step, read when it is entered:
+                                  problem, design, elaboration, prepare, build, check,
+                                  release, change, upgrade, migrations
+skills/project/assets/            scaffold and templates for new projects
+skills/phase/                     internal: one phase; references/ = e2e, backlog, feedback
 agents/                           idea-gap-checker, researcher, feasibility-checker,
                                   spec-reviewer, planner, test-writer, implementer,
                                   code-reviewer, doc-writer, verifier
+bin/wcc                           sh starter of the tool; a plugin's bin/ is on the PATH
+lib/wcc/                          the tool, Python 3.9+, no packages
+hooks/hooks.json                  context reminder (PostToolUse), re-read after compaction
+                                  (SessionStart, matcher compact)
+tests/                            python3 -m unittest discover tests
 ```
 
-A plugin cannot ship a CLAUDE.md that is always loaded, so `/wcc:idea`
-copies `skills/idea/assets/project-CLAUDE.md` into the project. A change to
-that template reaches existing projects only through `/wcc:upgrade`.
+A plugin cannot ship a CLAUDE.md that is always loaded, so Problem copies
+`skills/project/assets/project-CLAUDE.md` into the project. A change to
+that template reaches existing projects through the upgrade, which
+`/wcc:project` runs by itself when the project's `wcc version:` is older.
 
-## Options
+## The tool
 
-`/wcc:options` writes the options to `.project/OPTIONS.md` and commits
-the file. A file outside the repository, for one person only, was built
-first; the user wanted the options to hold for the project and to be
-checked in with it. A missing file or line means the default, so a new
-option needs no migration. `/wcc:phase` takes each of them as an argument
-for one run (`accept`, `confirm`, `technical`, `parallel <n>`, `chain`,
-`single`, `wait for manual checks`, `manual checks at the end`), so a
-single run needs no change of the file; all of them concern only
-`/wcc:phase`. A new option gets its argument in the same change. The
-defaults were first the behaviour before the options existed (`no`, `2`,
-`no`, `wait`); with 0.39.0 the user set them to what lets a milestone run
-through once it is started. A project without the line follows the new
-default, so that change needed no migration either.
+`wcc` reads and rewrites the planning documents where that is mechanical;
+skills and agents call it instead of reading, counting or editing.
 
-| Line | Default | Read by |
-|------|---------|---------|
-| `Accept assumptions:` | `yes` | "At the start" (all of them, with the arguments) and "Discuss" in `skills/phase/SKILL.md` |
-| `Hide technical choices:` | `yes` | "Discuss" in `skills/phase/SKILL.md`, "Lists for the user" in `project-CLAUDE.md` |
-| `Parallel agents:` | `4` | "Discuss" and steps 7 and 8 of `skills/phase/SKILL.md` |
-| `Chain phases:` | `yes` | "After the phase" in `skills/phase/SKILL.md` |
-| `Manual checks:` | `at the end` | "Manual requirements" in `skills/phase/SKILL.md` |
+| Command | Does |
+|---------|------|
+| `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version |
+| `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py` (`--force` otherwise) |
+| `wcc next-id phase\|F\|B\|Q` | next free number, counting the `Done:` lines |
+| `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present |
+| `wcc tests <phase>` | looks for every test of TESTS.md in the code |
+| `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage |
+| `wcc insert-phase F\|B "<title>"` | inserts before the first phase not started |
+| `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
+| `wcc hook <name>` | the hooks |
 
-`skills/options/SKILL.md` holds the table for the user, and
-`skills/status/SKILL.md` names the defaults; change all three together.
+Every command reads the files when it runs, so it sees what another
+session changed meanwhile.
+
+## Fixed behaviour (former options)
+
+Until 0.39 `OPTIONS.md` held five options. With 0.40.0 the user dropped
+them: assumptions of a phase are taken without being shown and recorded in
+DECISIONS.md, technical choices appear only when the user asks, four
+agents run at the same time, the next phase follows by itself, and manual
+checks wait for the end of the milestone. The reason for most of them, the
+size of one long session, went away when every phase got a process of its
+own. The upgrade deletes `OPTIONS.md` and the lines `Stops for: manual
+check`.
 
 ## Files in a project
 
@@ -153,34 +154,123 @@ folders; a plain `rg` needs `--hidden`, which the project CLAUDE.md says.
 | `STATUS.md` | First line `STATUS: <value>`; current state in short lines; open manual checks (one line each); open decisions | Claude |
 | `DECISIONS.md` | Every decision and assumption taken without asking, every approval, with the cost of a later change, as long as it holds | Claude |
 | `BACKLOG.md` | Parking lot: open items with severity and consequence; worked-off and dropped items are deleted | Claude |
-| `OPTIONS.md` | How wcc runs in the project, one line per option; missing until `/wcc:options` changes one | Claude |
+| `HANDOVER.md` | What a long conversation hands to the next session: mode, pending decision, what was said but not decided; not committed, deleted when read | Claude |
 | `FEEDBACK.md` | Queue of findings reported while a phase was running | Claude |
 | `research/EXPERIMENTS.md` | What the feasibility check tried, with the commands to repeat it; `valid` or `superseded` | Claude |
 | `research/experiments/` | Scratch folder of the feasibility check; deleted afterwards, in `.gitignore` | Claude |
 | `decisions/` | Results of clarification sessions | Claude |
-| `phases/<id>/` | The folder of a phase, in `.gitignore`: it exists in one checkout and `/wcc:release` deletes it | Claude |
-| `phases/<id>/CONTEXT.md` | What the user decided at the start of the phase | Claude |
+| `phases/<id>/` | The folder of a phase, in `.gitignore`: it exists in one checkout and Release deletes it; `phases/run-<id>.json` holds the result of its process | Claude |
+| `phases/<id>/CONTEXT.md` | The assumptions and technical choices the phase took | Claude |
 | `phases/<id>/PLAN.md` | Shared "Interfaces"; plans with wave, size, `Reads:`, tasks and check marks; findings or items for F and B phases; "Close" | Claude |
 | `phases/<id>/TESTS.md` | Test map | Claude |
 | `phases/<id>/RESEARCH.md` | What the researcher found, with sources | Claude |
 | `phases/<id>/CHECKS.md` | Manual checks with guide and `Result:` | Claude |
 | `phases/<id>/feedback/` | Images for findings of a feedback phase | Claude |
 
-| Status | Meaning | Continue with |
-|--------|---------|---------------|
-| `IDEA` | Interview going on | `/wcc:idea` |
-| `IDEA_DONE` | IDEA.md is finished | `/wcc:spec` |
-| `SPEC_REVIEW` | Summary waits for approval | `/wcc:spec` |
-| `READY` | Approved, or a new milestone planned | `/wcc:prepare`, then `/wcc:phase` |
-| `IN_PROGRESS` | Between two phases, or a phase interrupted | `/wcc:phase`, best in a new session |
-| `MANUAL_CHECK` | A phase waits for a manual check | `/wcc:report`, then `/wcc:phase` |
-| `BLOCKED` | A plan needs a decision or a step of the user | `/wcc:phase` or `/wcc:change` |
-| `DONE` | Current milestone finished | `/wcc:release`, then `/wcc:change` for the next one |
+| Status | Meaning | `/wcc:project` enters |
+|--------|---------|------------------------|
+| `IDEA` | The idea is being worked out | Problem |
+| `IDEA_DONE` | IDEA.md is finished | Design |
+| `SPEC_REVIEW` | The documents wait for approval | Elaboration |
+| `READY` | Approved, or a new milestone planned | the setup, then Build |
+| `IN_PROGRESS` | Between two phases, or a phase interrupted | Build |
+| `MANUAL_CHECK` | The milestone is built, manual checks are open | Check |
+| `BLOCKED` | A plan needs a decision or a step of the user | Build, which asks |
+| `DONE` | Current milestone finished | Release, then the next milestone |
 
 ## Design principles
 
 Keep these when editing. Each answers a problem that comes up when Claude
-Code works on a project without such rules.
+Code works on a project without such rules. The incidents below name the
+commands of their time: until 0.39 the conversation was four skills run in
+order (`/wcc:idea`, `/wcc:spec`, `/wcc:change`, `/wcc:report`), building
+was `/wcc:phase`, and `/wcc:prepare`, `/wcc:status`, `/wcc:release`,
+`/wcc:upgrade`, `/wcc:options` and `/wcc:prototype` were skills of their
+own. Read them as the modes and steps of `/wcc:project` they became.
+
+### One conversation in modes
+
+- **A loop, not a sequence.** The four conversation skills ran top to
+  bottom: an objection at the approval of the spec could only be squeezed
+  in as a single change, and the spec was derived silently and shown as
+  ten lines. A colleague's plugin (`improvement`) showed the other way: one
+  planning skill as a loop (propose, the user decides, research, solve,
+  show, record) with modes that are hints and not gates, and free jumps
+  between them. wcc took that over with 0.40.0. The modes are named
+  whenever they change, so the user knows which part of the work they are
+  in.
+- **Look it up before asking, and never ask for permission to work.** Both
+  from the same source: a question the code or the documentation can
+  answer wastes the user's turn, and so does "shall I write this down?".
+  A turn ends on a decision.
+- **Design shows a draft before the documents are finished.** The user
+  objects to requirements and test levels while changing them is cheap;
+  feasibility check and review run on what was agreed, in Elaboration.
+- **Every round is recorded before the turn ends.** The files are what a
+  compaction or a new session keeps.
+- **A long conversation hands over.** The hook names two levels of context
+  size (150k and 250k tokens, the assumption of the first version; the
+  colleague uses 250k and 300k); at the upper one the conversation writes
+  HANDOVER.md and starts a fresh session. Build only gets the reminder:
+  the user chose that it goes on.
+- **No plan mode.** Claude Code's plan mode allows writing only a plan
+  file outside the project, and the conversation has to record every round
+  in `.project/`. A write guard as in the colleague's plugin (only the
+  planning folder writable before the approval) was left out until a
+  conversation actually writes code.
+- **No fixed project types.** Two files held extra questions and rules for
+  API tools, web apps, games and CLIs. The user dropped them with 0.40.0:
+  the questions come from the conversation, the rules from research. The
+  rule that every phase of a game stops for a play session went with them.
+
+### One process per phase
+
+- **Build starts every phase with `claude -p`** as a background command
+  and is woken once, when it ends. Tried on 2026-12-09 before it was
+  built: a headless run loads a plugin skill marked `user-invocable:
+  false`, starts agents and writes files under `acceptEdits`; `--resume`
+  continues it with its context; while it runs it is listed as a peer
+  session, receives a `SendMessage` at its next step, and a message it
+  sends wakes an idle session. The colleague's `spawn-claude` opens
+  interactive sessions in zellij panes instead, which a plugin cannot
+  ship. An interactive `claude` in a terminal tab of the desktop app works
+  the same way and was left out, because the plugin also runs in the
+  terminal, where there are no tabs; child sessions of the desktop app had
+  failed before (below). Without the `claude` command or its login, Build
+  builds the phases in its own session.
+- **The coordinating session reads only `wcc status` and the fixed result
+  of the phase.** Everything else it would read is sent again at every
+  wake.
+- **A phase asks nobody.** "Discuss" became "Prepare": the planner's
+  assumptions go to CONTEXT.md and DECISIONS.md unseen, and only a choice
+  with high consequences becomes an open decision that blocks its plans.
+
+### Scripts for what is mechanical
+
+- **The model does not count, search by hand or cut files.** Reading
+  STATUS.md and ROADMAP.md, counting backlog items, checking the coverage
+  table and finding test names cost tokens in every session and went
+  wrong: in the twenty-first phase of the reference project a close cut
+  the wrong roadmap entry. The colleague's plugin keeps such work in
+  Python scripts with tests; wcc has `bin/wcc` since 0.40.0. His code was
+  not taken over: it is bound to his document format, to markers per
+  process and to worktrees.
+- **Python is a prerequisite.** wcc had none before, because a script has
+  to run on every operating system. `bin/wcc` is an `sh` starter, which on
+  Windows runs in Git Bash, and looks for `python3`, `python` or `py -3`.
+  The tests use `unittest`, so developing the plugin needs no package
+  either.
+- **A hook costs nothing outside a wcc project.** PostToolUse fires after
+  every tool call. The starter leaves before Python starts when the folder
+  has no `.project/STATUS.md`, and inside a project it looks at the
+  context once a minute: one start of Python took about a second on the
+  machine it was written on.
+- **Re-reading after a compaction comes from SessionStart with the matcher
+  `compact`.** The colleague uses PostCompact; the documentation gives that
+  event no way to add context.
+- **The context size is read from the transcript**, the input tokens of
+  the last assistant entry. That format is not documented; the hook stays
+  silent on anything it does not understand.
 
 ### Asking and deciding
 
@@ -695,59 +785,64 @@ Code works on a project without such rules.
 ## Bringing existing projects along
 
 Whoever changes something that affects existing projects adds an entry to
-`skills/upgrade/references/migrations.md` in the same change: the version,
-how to detect that it is missing, what `/wcc:upgrade` changes, and which
-skill runs afterwards. A project is affected when a skill or agent newly
-expects, renames or reads in another form a section, line, term or path in
-the project files. Rules only in `project-CLAUDE.md` need no entry. The
-detection checks file content, never project names or history.
+`skills/project/references/migrations.md` in the same change: the version,
+how to detect that it is missing, what the upgrade changes, and what is put
+to the user afterwards. A project is affected when a skill, an agent or
+the `wcc` tool newly expects, renames or reads in another form a section,
+line, term or path in the project files. Rules only in `project-CLAUDE.md`
+need no entry. The detection checks file content, never project names or
+history. The upgrade runs by itself at the start of `/wcc:project` and
+asks only where a line could be a rule of the project.
 
 ## Customising
 
 | Wish | Where |
 |------|-------|
-| Fixed conversation language | Best in your own `~/.claude/CLAUDE.md`. In the plugin: the paragraph starting "Talk to the user in the language they have configured" in every `SKILL.md`, and "Language and documents" in `skills/idea/assets/project-CLAUDE.md` |
-| Different document language | Language rule in every `SKILL.md` and in `project-CLAUDE.md`, templates in `assets/`, return language in `agents/*.md`, and every key term (see "Language") |
-| Rules during a phase (questions, what is allowed, stop conditions) | "During a phase" in `skills/idea/assets/project-CLAUDE.md`; "Plans that cannot be finished" in `skills/phase/SKILL.md` |
-| What the start of a phase asks | "Discuss" in `skills/phase/SKILL.md`, step 1 of `agents/planner.md` |
-| Interview questions and mandatory sections | `skills/idea/SKILL.md`, `skills/idea/assets/IDEA.md` |
-| Another project type | One section each in `skills/idea/references/project-types.md` and `skills/spec/references/project-types.md` |
-| Form of requirements and test levels | Step 2 of `skills/spec/SKILL.md`, `skills/spec/assets/REQUIREMENTS.md`, `agents/spec-reviewer.md` |
-| Phases and success criteria | Step 4 of `skills/spec/SKILL.md`, `skills/spec/assets/ROADMAP.md` |
+| Fixed conversation language | Best in your own `~/.claude/CLAUDE.md`. In the plugin: "Language" in `skills/project/SKILL.md` and "Language and documents" in `project-CLAUDE.md` |
+| Different document language | The language rule in both skills and in `project-CLAUDE.md`, templates in `assets/`, return language in `agents/*.md`, and every key term (see "Language") |
+| The loop, the modes, how questions are asked | `skills/project/SKILL.md` |
+| What Problem asks | `references/problem.md`, `assets/IDEA.md` |
+| What the draft in Design shows; form of requirements, test levels, phases | `references/design.md`, `assets/REQUIREMENTS.md`, `assets/ROADMAP.md`, `agents/spec-reviewer.md` |
+| Checks and approval | `references/elaboration.md`; the mechanical ones in `lib/wcc/check.py` |
+| Machine checks | Step 1 of `references/prepare.md` |
+| How a phase is started and reported | `references/build.md` |
+| Rules while a phase is built (what is allowed, stop conditions) | "During a phase" in `project-CLAUDE.md`; "Plans that cannot be finished" in `skills/phase/SKILL.md` |
+| What a phase assumes and what it leaves to the user | "Prepare" in `skills/phase/SKILL.md`, step 1 of `agents/planner.md` |
 | Plans, tasks, waves, size limits | Step 2 of `agents/planner.md` |
-| Parallelism, order of the run | Steps 7 to 9 of `skills/phase/SKILL.md`; the number of agents is the option `Parallel agents:` |
-| Options and their defaults | "Options" above: `skills/options/SKILL.md`, `skills/phase/SKILL.md`, `skills/status/SKILL.md` |
+| Number of agents at the same time | "four" in steps 7 and 8 and in "Prepare" of `skills/phase/SKILL.md` |
 | How tests are planned and how many | Step 2 of `agents/planner.md` (test map), `agents/test-writer.md`, "Tests" in `project-CLAUDE.md` |
 | End-to-end rules, what runs when | `skills/phase/references/e2e.md`, "Tests" in `project-CLAUDE.md` |
 | Stricter or looser reviews | `agents/code-reviewer.md`, `agents/verifier.md`, `agents/spec-reviewer.md` |
-| What enters the backlog, how it is worked off | `skills/phase/references/backlog.md`, the reviewer and verifier, "Backlog" in `skills/change/SKILL.md`, template `BACKLOG.md` |
-| Manual checks and findings | `skills/report/SKILL.md`, `skills/phase/references/feedback.md`, "Manual requirements" in `skills/phase/SKILL.md` |
-| Open decisions | "Open decisions" in `skills/phase/SKILL.md`, the agents' categories, "Open decisions", "Asking" and "Clarification sessions" in `skills/change/SKILL.md`, template `STATUS.md` |
-| Clarification sessions | Step 2 in `skills/idea/SKILL.md` and "Clarification sessions" in `skills/change/SKILL.md`; change both |
+| What enters the backlog, how it is worked off | `skills/phase/references/backlog.md`, the reviewer and verifier, "Backlog" in `references/change.md`, template `BACKLOG.md` |
+| Manual checks and findings | `references/check.md`, `skills/phase/references/feedback.md`, "Manual requirements" in `skills/phase/SKILL.md` |
+| Open decisions | "Open decisions" in `skills/phase/SKILL.md` and in `references/change.md`, "Before the first phase" in `references/build.md`, template `STATUS.md` |
+| Clarification sessions, handover | `skills/project/SKILL.md` |
+| When the context reminder speaks | `WARN_TOKENS` and `HANDOVER_TOKENS` in `lib/wcc/hooks.py`, or the environment variables `WCC_CONTEXT_WARN_TOKENS` and `WCC_CONTEXT_HANDOVER_TOKENS` |
+| Status values and allowed changes | `lib/wcc/terms.py`, the status table above, `assets/STATUS.md` |
 | How plans are implemented | `agents/implementer.md`; its prompt in step 8 of `skills/phase/SKILL.md` |
-| What is read and how | "Reading" in `skills/phase/SKILL.md` and `agents/planner.md`, the opening paragraphs of the other agents |
-| Folder for the planning documents | "All planning documents live in …" in every `SKILL.md`, `project-CLAUDE.md`, the agents, README |
-| Documentation of projects | Interview question in `skills/idea/SKILL.md`, `project-types.md`, "Documentation" in the IDEA and SPEC templates, `DOC` in `REQUIREMENTS.md`, `agents/doc-writer.md`, `agents/verifier.md` |
-| Approval after the spec, stack criteria | Steps 7 and 1 in `skills/spec/SKILL.md` |
-| Machine checks | Step 1 in `skills/prepare/SKILL.md` |
-| Branch and tag names | `skills/phase/SKILL.md` |
+| Folder for the planning documents | "All planning documents live in …" in both skills, `project-CLAUDE.md`, the agents, `lib/wcc/terms.py`, README |
+| Documentation of projects | The topic in `references/problem.md`, "Documentation" in the IDEA and SPEC templates, `DOC` in `REQUIREMENTS.md`, `agents/doc-writer.md`, `agents/verifier.md` |
+| Branch and tag names | `skills/phase/SKILL.md`, `references/change.md`, `references/release.md` |
 | Model of an agent | `model` in the header of `agents/*.md` |
 
-A rule that appears in several places is changed in all of them; the
-project CLAUDE.md and the agents must agree.
+Paths starting with `references/` or `assets/` are in `skills/project/`. A
+rule that appears in several places is changed in all of them; the project
+CLAUDE.md and the agents must agree.
 
 ## Testing changes
 
 ```
+python3 -m unittest discover tests
+claude plugin validate .
 claude --plugin-dir .
 ```
 
-Check manifest and marketplace with `claude plugin validate .`, then try
-the skills in an empty test project; reload the plugins after editing a
-skill or agent. Two test cases cover most of it: a small project with fixed
-rules (a Tetris-like game) and a project that starts small with a large
-target vision (a re-implementation of an existing API with many resource
-types).
+The first covers the tool and the hooks. Then try `/wcc:project` in an
+empty test folder; reload the plugins after editing a skill or agent. With
+a second copy of the plugin installed under the same name, disable it
+first. Two test cases cover most of it: a small project with fixed rules
+(a Tetris-like game) and a project that starts small with a large target
+vision (a re-implementation of an existing API with many resource types).
 
 ## Conventions when editing
 
@@ -758,8 +853,10 @@ types).
   skill or agent: agents read every sentence as an instruction, and a
   growing list of special rules makes them do more, not better. Reasons and
   history belong in this file.
-- Keep every `SKILL.md` short; what applies only sometimes goes into
-  `references/` and is read when it applies.
+- Keep `skills/project/SKILL.md` short; what belongs to one mode goes into
+  `references/` and is read when the mode is entered.
+- What a rule can decide goes into the `wcc` tool with a test, not into a
+  skill as an instruction to count or compare.
 - Agents that only judge have read access (`tools: Read, Grep, Glob`); the
   `code-reviewer` also has `Bash` to read diffs and run tests and must not
   change files. The `feasibility-checker` writes only in
@@ -772,63 +869,51 @@ types).
 
 ## Decisions taken
 
-- **The approval after the spec stays**: the one fixed stop before
-  anything is built.
-- **Milestone, phase, plan, task, wave, requirement, success criteria** as
-  the words for the levels of work, each with one meaning (see "Words").
+- **The approval before anything is built stays**: the one fixed stop.
+- **One command.** Eleven skills became `/wcc:project` with modes and one
+  internal skill with 0.40.0; users found the line between the skills hard
+  to explain, and the loop needs them in one place.
+- **Milestone, phase, plan, task, wave, requirement, success criteria,
+  mode** as the words for the levels of work, each with one meaning (see
+  "Words").
 - **Planning documents are English**, so others can work on a project; the
   conversation follows the user.
 - **`.project/` as a hidden folder**, with a folder per phase.
-- **`/wcc:prepare` is a skill of its own**: machine check and scaffold in
-  one place, repeatable on new machines and checkouts.
-- **`.env` is protected by a deny rule**, not a hook, because a hook needs
-  a script for every operating system.
-- **Few options, the default lets a milestone run through.** There
-  were none at first: each former option had one sensible value in
-  practice. The user then asked for five that are a matter of how a
-  project is worked on (see "Options"), kept in the project and changed
-  by a skill, not by editing a file. Their defaults were the old
-  behaviour until 0.39.0; then the user chose assumptions accepted, four
-  agents, chained phases and manual checks at the end. What decides the result stays fixed:
-  end-to-end tests run in full at the end of a milestone, the backlog
-  runs when the user takes items in, and the agents keep their fixed
-  `model:`; a model profile per project was considered and left out.
+- **`.env` is protected by a deny rule**, not a hook: the rule needs no
+  script. The plugin has hooks and scripts since 0.40.0, for what a rule
+  cannot do.
+- **No options.** There were none at first, five from 0.33 on, none again
+  with 0.40.0 (see "Fixed behaviour"). What decides the result was always
+  fixed: end-to-end tests run in full at the end of a milestone, the
+  backlog runs when the user takes items in, and the agents keep their
+  fixed `model:`.
 - **Cheaper model** (assumption): `spec-reviewer` and `researcher` run with
   `model: sonnet`; all others inherit the session's model.
-- **No migration from versions before this one.** The vocabulary, the
-  folder and the documents changed completely; the only project, the API
-  test project, starts again from scratch. The migration catalogue starts
-  empty, and `/wcc:upgrade` handles changes from here on.
-- **No goal that chains phases** (such as `/goal`): the chain is the
-  skill's own, `Chain phases: yes`, which reads the files again for each
-  phase. The long session it brings is the user's choice, the default
-  since 0.39.0.
+- **The rebuild is developed on the branch `loop`** and reaches `main`
+  only after the user has tried it in a project; `main` stays at 0.39.1
+  until then.
 - **Postponed**: a short path for single fixes after `DONE`, and support for
   projects not started with wcc.
-- **Optional prototype** (assumption): `/wcc:prototype`, recommended in the
-  interview for games whose rules are unclear.
-- **The skill for manual checks and findings is `/wcc:report`**, not
-  `/wcc:feedback`: the slash menu of Claude Code Desktop hides a plugin
-  skill named exactly `feedback` (probes named `feedback-probe` and one
-  with the same description were shown), although it runs when typed.
-  The files and the feedback phases keep their names.
 
 ## Open points
 
-1. **Nothing of this version has run yet.** The plan is to build the API
-   test project again from scratch with it and compare against the previous
-   run: test code against product code, minutes per phase, backlog items
-   per phase, tokens per agent.
-2. **Session tools.** `/wcc:idea` and `/wcc:change` use
+1. **Nothing of 0.40.0 has run in a project.** Tried are the tool (unit
+   tests), the hooks (by hand, with sample input) and the start of a
+   process per phase (with a probe skill). Untried: the conversation in
+   its modes, a real phase in a headless process (permissions over hours,
+   the permission classifier without a user in view), the upgrade of a
+   0.39 project, a handover.
+2. **Windows.** The starter and the hooks need Git Bash and a Python on
+   the PATH; neither was run there.
+3. **The transcript format the context hook reads is not documented** and
+   may change; the hook then says nothing.
+4. **The thresholds of the context reminder (150k, 250k) are a guess.**
+5. **Session tools.** Clarification sessions and the handover use
    `mcp__ccd_session__start_session` (Claude Code Desktop). Whether the
-   child session starts at once or shows a card first is untested; the
-   skills cover both.
-3. **Not tried in tools:** whether `TaskStop` works in the `tools:` of a
-   plugin agent. `PowerShell` does.
-4. **Two ideas not built:** a script that lists tests without coverage of
+   session starts at once or shows a card first is untested; the skill
+   covers both, and the terminal gets the text to paste.
+6. **A manual check that does not fit** keeps its line under "Open manual
+   checks" until the fix is built; whether Check then asks it again
+   reliably has not been tried.
+7. **Two ideas not built:** a script that lists tests without coverage of
    their own, and mutation testing as a one-off quality check.
-5. **The options have not run in a project, and their defaults are the
-   untried values.** Untried: a chain over
-   several real phases (how the session behaves after compaction, and
-   whether it reads the files again as told), more than two agents at the
-   same time, and a milestone whose manual checks all wait at the end.

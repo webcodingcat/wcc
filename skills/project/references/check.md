@@ -109,8 +109,7 @@ Otherwise record directly:
   is wrong> (source: feedback)`. The backlog is a parking lot; the
   user takes items in as `change.md` says.
 - **wish**: work it into the documents by steps 2 to 5 of `change.md`, asking what the user has to decide,
-  then record where it is built: in the waiting phase as above, otherwise
-  as step 4 there schedules it. If the user wants to decide later, add it
+  then record where it is built, as step 4 there schedules it. If the user wants to decide later, add it
   to "Open decisions" in STATUS.md in the form the phase skill gives, with
   source `feedback`.
 

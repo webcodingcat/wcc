@@ -10,8 +10,8 @@ as they are. The milestone branch stays
 for later fixes; after a feedback phase Release runs again. A project
 whose base branch is `main` itself skips the merge.
 
-With `--check`, only report what would change, and write nothing. A
-version given as argument is the version to publish.
+If the user only asks what a release would do, report what would change
+and write nothing. A version the user names is the version to publish.
 
 ## 1. Preconditions
 
@@ -52,7 +52,7 @@ Find, without changing anything:
 8. **Release**: the section "Release" in SPEC.md. If it says `none` or is
    missing, nothing is published. Otherwise check what it names under
    "Tools" and "Remote" (a login, the remote and its URL), and propose the
-   version by its rule, or take the one given as argument. A version tag
+   version by its rule, or take the one the user named. A version tag
    that exists already is never reused. Draft the release notes in
    English, for people who use the project, not for its developers: what
    they can do now that they could not before, from the requirements of the
@@ -71,7 +71,7 @@ step that leaves this machine (the push of `main`, the tag, what the tag
 starts), and the release notes in full. Ask once whether to apply it,
 whether the version and the notes fit, and for
 each stray file whether to delete it; a file the user wants to keep stays
-untracked. With `--check`, stop after the list. If a tool or the remote
+untracked. If the user only asked what would happen, stop after the list. If a tool or the remote
 the release needs is missing, say how to set it up and leave the release
 out of this run.
 
