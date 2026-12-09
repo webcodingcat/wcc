@@ -8,9 +8,9 @@ if [ "$1" = "hook" ]; then
   # project and start Python only once inside one.
   [ -f "${CLAUDE_PROJECT_DIR:-.}/.project/STATUS.md" ] || exit 0
   if [ "$2" = "context-budget" ]; then
-    # The context grows slowly: one look a minute is enough.
+    # The context grows slowly: one look a minute per project is enough.
     dir="${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}/wcc}"
-    stamp="$dir/budget-checked-$PPID"
+    stamp="$dir/budget-checked-$(printf %s "${CLAUDE_PROJECT_DIR:-$PWD}" | cksum | cut -d' ' -f1)"
     [ -n "$(find "$stamp" -mmin -1 2>/dev/null)" ] && exit 0
     mkdir -p "$dir" 2>/dev/null && : > "$stamp" 2>/dev/null
   fi
