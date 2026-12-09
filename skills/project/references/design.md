@@ -67,8 +67,11 @@ ROADMAP.md in their real form from the first draft on (rules below), and
 the stack and components as far as they are settled into SPEC.md and
 ARCHITECTURE.md. Record every answer in DECISIONS.md.
 
-When the user has no further objection, go on to Elaboration in the same
-session. The status stays `IDEA_DONE` until the documents are finished and
+An objection says nothing about the rest of the draft, and the user may
+have more: after working one in, say in one line what it changed and end
+the turn asking whether that was all. Only the user's answer that the draft
+fits ends the discussion; start no feasibility check or review before it.
+Then go on to Elaboration in the same session. The status stays `IDEA_DONE` until the documents are finished and
 checked there.
 
 ## Rules for the documents
