@@ -68,8 +68,10 @@ the stack and components as far as they are settled into SPEC.md and
 ARCHITECTURE.md. Record every answer in DECISIONS.md.
 
 An objection says nothing about the rest of the draft, and the user may
-have more: after working one in, say in one line what it changed and end
-the turn asking whether that was all. Only the user's answer that the draft
+have more: after working the objections of a turn in, show the whole
+draft again as it stands now, in the same form, with what changed marked,
+so the user reads one current draft instead of scrolling back, and end the
+turn asking whether it fits now. Only the user's answer that the draft
 fits ends the discussion; start no feasibility check or review before it.
 Then go on to Elaboration in the same session. The status stays `IDEA_DONE` until the documents are finished and
 checked there.

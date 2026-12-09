@@ -99,8 +99,9 @@ throwaway prototype:
    yourself that affects what they will experience: "This is how I would
    decide. Object where needed." End the turn with the list. A correction
    to one item confirms none of the others, and the user may have more:
-   work it in, say in one line what changed, and end the turn asking
-   whether that was all. Only an answer that the list fits confirms it.
+   work it in, then show the whole list again as it stands now, with the
+   changed lines marked, so the user reads one current list instead of
+   scrolling back, and end the turn asking whether it fits now. Only an answer that the list fits confirms it.
    Then record the confirmed assumptions in DECISIONS.md with `Type:
    assumption`.
 2. IDEA.md is complete when every section of the template has an answer or
