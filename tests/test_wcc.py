@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
-from wcc import check, cli, docs, hooks  # noqa: E402
+from wcc import check, cli, docs, hooks, progress  # noqa: E402
 
 STATUS = """STATUS: IN_PROGRESS
 
@@ -262,23 +262,42 @@ class ProgressTests(ProjectCase):
         code, out, _ = self.run_cli("progress", "--result")
         self.assertIn("still running", out)
 
-    def test_wait_returns_each_step_once(self):
-        self.write_run(self.RUNNING)
-        code, out, _ = self.run_cli("progress", "--wait")
-        self.assertIn("== planned, 2 plans in 1 wave", out)
-        self.assertIn("Plans: 0 of 2 done", out)
+    def test_wait_returns_the_result(self):
         self.write_run(self.ENDED)
         code, out, _ = self.run_cli("progress", "--wait")
-        self.assertNotIn("planned", out)
         self.assertIn("the process ended", out)
+        self.assertIn("PHASE 02: done", out)
+        self.assertIn("Session: s1", out)
 
     def test_wait_names_a_quiet_phase(self):
         path = self.write_run(self.RUNNING)
-        self.run_cli("progress", "--wait")
         old = time.time() - 30 * 60
         os.utime(path, (old, old))
         code, out, _ = self.run_cli("progress", "--wait")
         self.assertIn("it may hang", out)
+        self.assertIn("planned, 2 plans in 1 wave", out)
+
+    def test_start_wait_and_stop(self):
+        script = "import json,time;print(json.dumps({'type':'result','result':'PHASE 02: done','session_id':'s9'}),flush=True);time.sleep(%s)"
+        pid = progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", script % 0])
+        self.assertGreater(pid, 0)
+        code, out, _ = self.run_cli("progress", "02", "--wait")
+        self.assertIn("PHASE 02: done", out)
+        self.assertIn("Session: s9", out)
+        progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", script % 60])
+        with self.assertRaises(docs.WccError):
+            progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", script % 0])
+        code, out, _ = self.run_cli("phase-stop", "02")
+        self.assertIn("stopped", out)
+        deadline = time.time() + 5
+        while progress.alive(self.pdir, "02") and time.time() < deadline:
+            time.sleep(0.1)
+        self.assertFalse(progress.alive(self.pdir, "02"))
+
+    def test_process_that_dies_without_a_result(self):
+        progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", "print('{}')"])
+        code, out, _ = self.run_cli("progress", "02", "--wait")
+        self.assertIn("ended without a result", out)
 
     def test_no_run(self):
         code, _, err = self.run_cli("progress")

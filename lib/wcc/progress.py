@@ -9,7 +9,11 @@ result. Nothing here asks the running phase anything.
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
+import signal
+import subprocess
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -200,26 +204,87 @@ def follow(pdir: Path, phase: Optional[str], lines: int, poll: float = 2.0) -> N
             print(f"{_clock(quiet_said)} .. no activity for {_minutes(quiet_said - run.last_activity)}", flush=True)
 
 
+def start(pdir: Path, phase: str, model: str, permission_mode: str, resume: Optional[str] = None,
+          say: Optional[str] = None, command: Optional[List[str]] = None) -> int:
+    """Starts the process that builds one phase, detached, and returns its pid."""
+    folder = pdir / "phases"
+    folder.mkdir(exist_ok=True)
+    if alive(pdir, phase):
+        raise WccError(f"phase {phase} is already running (pid {_pid(pdir, phase)})")
+    if command is None:
+        claude = shutil.which("claude")
+        if not claude:
+            raise WccError("no `claude` command on the PATH: build the phase in this session")
+        plugin = Path(__file__).resolve().parents[2]
+        prompt = say or f"Build phase {phase} of this project with the wcc phase skill."
+        command = [claude, "-p", prompt, "--name", f"wcc-phase-{phase}", "--model", model,
+                   "--permission-mode", permission_mode, "--plugin-dir", str(plugin),
+                   "--output-format", "stream-json", "--verbose"]
+        if resume:
+            command += ["--resume", resume]
+    mode = "ab" if resume else "wb"
+    with open(folder / f"run-{phase}.jsonl", mode) as out, open(folder / f"run-{phase}.err", mode) as err:
+        process = subprocess.Popen(command, cwd=pdir.parent, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                                   start_new_session=True)
+    write(folder / f"run-{phase}.pid", f"{process.pid}\n")
+    (folder / f"run-{phase}.seen").unlink(missing_ok=True)
+    return process.pid
+
+
+def _pid(pdir: Path, phase: str) -> Optional[int]:
+    try:
+        return int(read(pdir / "phases" / f"run-{phase}.pid").strip())
+    except (OSError, ValueError):
+        return None
+
+
+def alive(pdir: Path, phase: str) -> bool:
+    pid = _pid(pdir, phase)
+    if not pid:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    try:  # our own child that has ended stays a zombie until it is collected
+        return os.waitpid(pid, os.WNOHANG) == (0, 0)
+    except ChildProcessError:
+        return True
+
+
+def stop(pdir: Path, phase: str) -> bool:
+    pid = _pid(pdir, phase)
+    if not pid or not alive(pdir, phase):
+        return False
+    try:
+        os.killpg(pid, signal.SIGTERM)
+    except (ProcessLookupError, PermissionError):
+        os.kill(pid, signal.SIGTERM)
+    return True
+
+
 def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, poll: float = 5.0) -> List[str]:
-    """Returns when the phase reached a new step, ended, or went quiet."""
+    """Returns when the phase's process ended, or when it went quiet."""
     path = run_file(pdir, phase)
     seen_path = path.with_suffix(".seen")
     try:
-        seen = json.loads(read(seen_path))
-    except (OSError, ValueError):
-        seen = {}
-    steps_seen, quiet_said = int(seen.get("steps", 0)), float(seen.get("quiet", 0))
+        quiet_said = float(json.loads(read(seen_path)).get("quiet", 0))
+    except (OSError, ValueError, AttributeError):
+        quiet_said = 0.0
     while True:
         run = load(path)
-        out = [line(e) for e in run.steps[steps_seen:]]
-        if run.result is not None:
-            out.append(f"Phase {run.phase}: the process ended" + (" with an error" if run.is_error else ""))
-        elif not out and time.time() - max(run.last_activity, quiet_said) >= quiet_minutes * 60:
-            quiet_said = time.time()
+        has_pid = _pid(pdir, run.phase) is not None
+        ended = not alive(pdir, run.phase) if has_pid else run.result is not None
+        if ended:
+            if run.result is None:
+                return [f"Phase {run.phase}: the process ended without a result"] + [line(e) for e in run.events[-5:]]
+            return [f"Phase {run.phase}: the process ended" + (" with an error" if run.is_error else ""),
+                    run.result.strip() or "(empty result)", f"Session: {run.session_id or 'unknown'}"]
+        if time.time() - max(run.last_activity, quiet_said) >= quiet_minutes * 60:
+            write(seen_path, json.dumps({"quiet": time.time()}) + "\n")
             out = summary(pdir, run)
             out[0] += " - it may hang"
-        if out:
-            write(seen_path, json.dumps({"steps": len(run.steps), "quiet": quiet_said}) + "\n")
-            done = plans(pdir, run.phase)
-            return out + ([f"Plans: {done}"] if done and run.result is None and "Plans:" not in "\n".join(out) else [])
+            return out + [line(e) for e in run.events[-3:]]
         time.sleep(poll)

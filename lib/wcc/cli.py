@@ -180,6 +180,19 @@ def cmd_progress(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_phase_start(args: argparse.Namespace) -> int:
+    pdir = docs.project_dir(args.project)
+    pid = progress.start(pdir, args.id, args.model, args.permission_mode, args.resume, args.say)
+    print(f"phase {args.id} started (pid {pid}); `wcc progress {args.id} --wait` returns when it ends")
+    return 0
+
+
+def cmd_phase_stop(args: argparse.Namespace) -> int:
+    stopped = progress.stop(docs.project_dir(args.project), args.id)
+    print(f"phase {args.id} stopped" if stopped else f"phase {args.id} is not running")
+    return 0
+
+
 def cmd_version(args: argparse.Namespace) -> int:
     print(plugin_version() or "unknown")
     return 0
@@ -231,11 +244,22 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("text")
     d.set_defaults(func=cmd_backlog_drop)
 
+    p = sub.add_parser("phase-start", help="start the process that builds one phase; returns at once")
+    p.add_argument("id")
+    p.add_argument("--model", required=True)
+    p.add_argument("--permission-mode", required=True)
+    p.add_argument("--resume", help="session ID of the phase's earlier process, to continue it")
+    p.add_argument("--say", help="what to tell the process instead of the standard order (with --resume)")
+    p.set_defaults(func=cmd_phase_start)
+    p = sub.add_parser("phase-stop", help="stop the process of a phase")
+    p.add_argument("id")
+    p.set_defaults(func=cmd_phase_stop)
+
     p = sub.add_parser("progress", help="what the phase that runs in a process of its own is doing")
     p.add_argument("phase", nargs="?", help="phase ID; default: the run written to last")
     p.add_argument("--lines", type=int, default=15, help="how many of the last lines to show")
     p.add_argument("--follow", "-f", action="store_true", help="stay and print new lines until the phase ends")
-    p.add_argument("--wait", action="store_true", help="return at the next step, at the end, or after 20 quiet minutes")
+    p.add_argument("--wait", action="store_true", help="return when the phase ended (with its result) or after 20 quiet minutes")
     p.add_argument("--result", action="store_true", help="the result of the ended phase and its session ID")
     p.set_defaults(func=cmd_progress)
 
