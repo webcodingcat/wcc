@@ -899,6 +899,10 @@ vision (a re-implementation of an existing API with many resource types).
   `model: sonnet`: plans are small and their tests exist. A plan Sonnet
   cannot finish, or a failure from outside the plan, goes to an
   implementer started with Opus before it blocks.
+  `idea-gap-checker` and `feasibility-checker` run with `model: opus`
+  whatever the conversation runs on: each runs once per project, a gap or
+  risk it misses surfaces in the build, and the largest model adds little
+  for its cost.
 - **The rebuild is developed on the branch `loop`** and reaches `main`
   only after the user has tried it in a project; `main` stays at 0.39.1
   until then.

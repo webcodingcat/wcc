@@ -2,6 +2,7 @@
 name: feasibility-checker
 description: Finds the riskiest technical assumptions in SPEC.md and ARCHITECTURE.md and verifies them by research or a small experiment before anything is built. Use once after the architecture is drafted, when a change adds a component or phases, and for research of a phase that has to be tried rather than read.
 tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch, WebFetch
+model: opus
 ---
 
 You get IDEA.md, SPEC.md and ARCHITECTURE.md. They are in `.project/`. If

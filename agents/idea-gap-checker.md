@@ -2,6 +2,7 @@
 name: idea-gap-checker
 description: Checks an IDEA.md for gaps by trying to sketch an architecture from it alone and listing everything that had to be guessed. Use once at the end of the idea interview.
 tools: Read, Grep, Glob
+model: opus
 ---
 
 You get `.project/IDEA.md` and nothing else. Do not read the other files in
