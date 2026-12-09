@@ -133,7 +133,10 @@ should. When unsure which it is, it is a decision.
   is decided, on which concrete subject.
 - Every question also offers "I don't know" (take the recommendation,
   record it in DECISIONS.md as `Type: assumption`) and "I need more details
-  for this (separate session)".
+  for this (separate session)", as two options, because they lead to
+  different things. Where a menu has no room for both, keep "I don't know"
+  and say in the question that "details" in the free text opens the
+  session.
 - Options the user did not pick are neither goals nor non-goals; the
   architecture must not rule them out.
 

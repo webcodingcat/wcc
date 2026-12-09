@@ -97,8 +97,12 @@ throwaway prototype:
 
 1. Show the user the list of everything you assumed or would decide
    yourself that affects what they will experience: "This is how I would
-   decide. Object where needed." Apply corrections and record the confirmed
-   assumptions in DECISIONS.md with `Type: assumption`.
+   decide. Object where needed." End the turn with the list. A correction
+   to one item confirms none of the others, and the user may have more:
+   work it in, say in one line what changed, and end the turn asking
+   whether that was all. Only an answer that the list fits confirms it.
+   Then record the confirmed assumptions in DECISIONS.md with `Type:
+   assumption`.
 2. IDEA.md is complete when every section of the template has an answer or
    a marked assumption, no question is in clarification any more, and the
    success criterion is checkable.
