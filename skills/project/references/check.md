@@ -20,9 +20,8 @@ to the queue (step 5).
 
 ## 2. Guided checks
 
-Walk through the open manual checks one at a time: those of a phase
-waiting in `MANUAL_CHECK` first, then the others under "Open manual checks"
-in STATUS.md, each with its guide from `phases/<id>/CHECKS.md`. If no
+Walk through the open manual checks one at a time, as "Open manual checks"
+in STATUS.md lists them, each with its guide from `phases/<id>/CHECKS.md`. If no
 check is open, say so and that the user can say what they noticed at any
 time.
 
@@ -80,10 +79,7 @@ missing points in one question.
   (`change.md`); go on with it there.
 
 Present all findings as one question, one line each with class, reason and
-destination, and let the user correct them. A finding about what a phase
-waiting in `MANUAL_CHECK` built goes into that phase, whatever its class;
-offer the feedback phase or the backlog for its minor findings as
-alternatives. Otherwise a minor finding is parked in the backlog; offer
+destination, and let the user correct them. A minor finding is parked in the backlog; offer
 once, for all of them, to fix chosen ones **soon** in the feedback phase
 instead.
 
@@ -97,14 +93,10 @@ Otherwise record directly:
 
 - **check ok**: `Result: fits` in its `CHECKS.md`, and remove its line from
   "Open manual checks".
-- **finding about what a phase waiting in `MANUAL_CHECK` built**: add it
-  to `phases/<id>/PLAN.md` under "Findings from manual testing" as
-  `- <bug|minor|change> (<date>, check): <the finding>`, with the
-  details named for an `F` phase below; a wish is worked into the documents
-  first (below) and entered as `change`, naming the sections it changed. If
-  it concerns a check, set `Result: does not fit, see plan` in `CHECKS.md`.
-  Build then builds it on that branch, and the check is asked again.
-- **other bugs, and minor findings wanted soon**: an `F` entry in
+- **check does not fit**: `Result: does not fit, see plan` in its
+  `CHECKS.md`, and a finding on its requirement as below. Its line stays
+  under "Open manual checks" until the fix is built and the check fits.
+- **bugs, and minor findings wanted soon**: an `F` entry in
   ROADMAP.md. Add to an unchecked `F` phase whose `PLAN.md` has no plans yet;
   otherwise `wcc insert-phase F "Feedback fixes"` inserts one before the
   first phase of the current milestone that has not started and prints its

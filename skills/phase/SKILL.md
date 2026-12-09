@@ -174,7 +174,7 @@ else is built.
    with the phase folder, its test files and the existing test group to
    follow where one exists (from the file names, with Glob); it reads its
    rows in `TESTS.md`, "Interfaces" in `PLAN.md` and the `Reads:` sections
-   of their plans. At most as many as `Parallel agents` says run at the
+   of their plans. At most four run at the
    same time, each owning its
    test files (a shared helper or harness belongs to one of them; the
    others report what they need there); parts of one component run one
@@ -182,9 +182,9 @@ else is built.
    or wrong they report, and you decide. They run only their fast tests and
    compile the end-to-end tests.
 
-   Then check coverage: for every row, find its test name in the test files
-   (Grep). A row without its test goes back to the writer; finding no test
-   at all is a failure, never a pass. Run the new end-to-end tests once with
+   Then check coverage with `wcc tests <id>`, which looks for the test of
+   every row in the code. A row without its test goes back to the writer;
+   no rows at all is a failure, never a pass. Run the new end-to-end tests once with
    the filter of their IDs, and hand a test that fails for the wrong reason
    back. Add the tests the writers listed as only using something removed
    or renamed under `Adjusts:`. Commit all tests together: a worktree
@@ -194,7 +194,7 @@ else is built.
    branch; it reads its entry in `PLAN.md`, its rows of `TESTS.md`, the
    `Reads:` sections, `CONTEXT.md` and `RESEARCH.md` itself, and takes the
    check commands from the project CLAUDE.md.
-   At most as many agents as `Parallel agents` says run at the same time,
+   At most four agents run at the same time,
    counting implementers and reviewers; plans of one wave running together each get their own
    worktree. Two plans with end-to-end tests never run at the same time:
    their runs collide in the real environment. Fixes of blockers and of
@@ -240,20 +240,16 @@ else is built.
     interface or rule, fix it like a blocker; where it is unclear, write an
     open decision. Handle the `manual` requirements (see below). Merge the
     branch into the base branch and delete it. Read ROADMAP.md and
-    STATUS.md again before you change them: `/wcc:change` may have changed
-    them while the phase ran. In ROADMAP.md, replace the phase's full entry,
-    up to the next line starting with `- [`, with one line: `- [x]
-    03 <title> (<requirement IDs>)`. Mark its requirements
-    done in "Coverage" of REQUIREMENTS.md. Update STATUS.md; the next
+    STATUS.md again before you change them: another session may have changed
+    them while the phase ran. `wcc phase-done <id>`
+    replaces the phase's full entry in ROADMAP.md, as it reads now, with
+    one line and marks its requirements done in "Coverage" of
+    REQUIREMENTS.md. Update STATUS.md; the next
     phase is the first open one in ROADMAP.md as it reads now. If
     "Repository" in SPEC.md names a host, push the base branch to it, and
-    nothing else: `main` gets only what `/wcc:release` merges. Do not wait
+    nothing else: `main` gets only what Release merges. Do not wait
     for the CI; the next phase reads its result.
-11. **Report**, at most ten lines: what runs now, decisions taken (titles),
-    the manual checks waiting, with the hint that `/wcc:report` walks the
-    user through them, the new open decisions (ID and question) and how many
-    are open with `/wcc:change` taking the answers, the backlog hint, and
-    the next command.
+11. **Return** the result in the form "After the phase" gives.
 
 ## Plans that cannot be finished
 
@@ -270,7 +266,7 @@ Only this session writes DECISIONS.md, BACKLOG.md, STATUS.md, ROADMAP.md,
 REQUIREMENTS.md and the phase folder. The `planner` writes `PLAN.md` and
 `TESTS.md` first, the `researcher` writes `RESEARCH.md`; after that you
 keep them (check marks, `Adjusts:`, plans for findings). The phase folder
-is never committed, and `/wcc:release` deletes it: what has to outlast the
+is never committed, and Release deletes it: what has to outlast the
 milestone goes into DECISIONS.md, ARCHITECTURE.md or the documentation,
 and no committed file names a path inside it. Implementation agents do not edit the
 documents under "Documentation" in SPEC.md either. Agents return decisions
@@ -329,10 +325,10 @@ decisions" in STATUS.md, never to the backlog, one question per entry:
   - Affects: <requirement IDs, ARCHITECTURE.md sections>
 ```
 
-Numbers continue from the highest `Q` used, in STATUS.md and DECISIONS.md.
-A line `  - In clarification: decisions/<topic>.md` from `/wcc:change` stays
-as it is. The entry waits for the next "Discuss" or for `/wcc:change`; until
-then the planning blocks every plan that depends on it.
+The number comes from `wcc next-id Q`. A line `  - In clarification:
+decisions/<topic>.md` stays as it is. The entry waits for the user's
+answer in `/wcc:project`; until then the planning blocks every plan that
+depends on it.
 
 ## After the phase
 

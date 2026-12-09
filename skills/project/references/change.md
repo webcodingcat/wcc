@@ -101,11 +101,7 @@ here. When the user asks for the backlog, or names items:
    in one sentence each. Entries the change revokes or changes are deleted,
    as the header of DECISIONS.md says.
 4. State the cost honestly before applying it if code already exists:
-   - additions are cheap and are scheduled as a new phase or plan; a
-     change to what a phase waiting in `MANUAL_CHECK` built goes into that
-     phase, as an entry `change` under "Findings from manual testing" in
-     its `PLAN.md` (the form is in section 5 of `check.md`), built
-     before its checks are asked again
+   - additions are cheap and are scheduled as a new phase or plan
    - a stack change means rewriting existing code; name the affected
      phases and schedule the rebuild as its own phase
    - a target vision item the architecture cannot absorb needs a rebuild phase

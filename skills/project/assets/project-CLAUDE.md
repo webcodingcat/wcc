@@ -1,8 +1,9 @@
 # Project rules (wcc)
 
-wcc version: <set by /wcc:idea>
+wcc version: <set by /wcc:project>
 
-These rules come from the wcc plugin; `/wcc:upgrade` updates them.
+These rules come from the wcc plugin; `/wcc:project` brings them up to date
+when the plugin is newer.
 
 ## Language and documents
 
@@ -29,13 +30,12 @@ These rules come from the wcc plugin; `/wcc:upgrade` updates them.
   only where the user acts on them.
 - Choices only a developer would weigh (internal structure, interfaces
   between components, storage layout) are left out of the list and
-  recorded where the list is recorded. Only if `.project/OPTIONS.md` says
-  `Hide technical choices: no` do they follow in a short block of their
-  own, marked as technical and safe to skip.
+  recorded where the list is recorded. They follow only when the user asks
+  for them, in a short block of their own, marked as technical.
 
 ## During a phase
 
-Nobody watches a `/wcc:phase` run after its start. In a normal
+Nobody watches a phase while it is built, and nobody can be asked. In a normal
 conversation, ask when something is unclear.
 
 - Ask no questions. Decide with the simplest solution that fits the
@@ -124,4 +124,4 @@ conversation, ask when something is unclear.
 
 ## Build and test commands
 
-<filled in by /wcc:prepare>
+<filled in by the setup of /wcc:project>

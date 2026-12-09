@@ -16,7 +16,8 @@ STATUS: IDEA
 
 <!-- Requirements verified as "manual" that the user still has to look at,
      one line each: "- UI-04 (03): <requirement>". The guide is in
-     phases/<id>/CHECKS.md. /wcc:report walks through them. -->
+     phases/<id>/CHECKS.md. /wcc:project walks through them at the end of the
+     milestone. -->
 
 - none
 
@@ -25,8 +26,8 @@ STATUS: IDEA
 <!-- Questions only the user can answer: findings that would change
      REQUIREMENTS.md, SPEC.md or ARCHITECTURE.md, and wishes not yet taken
      up. One question each, with context, options and a recommendation.
-     /wcc:phase asks those of its phase at its start, /wcc:change takes
-     answers any time. -->
+     /wcc:project asks them before it builds and takes answers any
+     time. -->
 
 - none
 

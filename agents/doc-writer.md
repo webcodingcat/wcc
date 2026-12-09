@@ -42,7 +42,7 @@ understand or extend the project.
    points from ARCHITECTURE.md, in prose for people. Do not copy planning
    documents and do not refer the reader to `.project/` for anything they
    need. Keep the section "Prerequisites and setup" in the README current;
-   `/wcc:prepare` wrote it first.
+   the setup wrote it first.
 6. Keep each document as short as its readers allow. One topic per section,
    examples before explanations.
 

@@ -4,9 +4,7 @@
 
 <The idea in two or three sentences, close to the user's own words.>
 
-## Project type
 
-<API/infrastructure | web app | game | CLI/library | other>
 
 ## Problem
 

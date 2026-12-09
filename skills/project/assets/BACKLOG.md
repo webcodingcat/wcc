@@ -1,7 +1,7 @@
 # BACKLOG
 
 A parking lot: work worth a plan that no phase asked for. Nothing here
-is scheduled by itself; `/wcc:change` takes chosen items into a backlog
+is scheduled by itself; `/wcc:project` takes chosen items into a backlog
 phase. Every item states what goes wrong for whom and has a severity:
 `security`, `data`, `bug`, `later` (a named later phase needs it) or
 `minor` (a cosmetic finding the user wants to keep). Cleanups, rare cases

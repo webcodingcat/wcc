@@ -2,12 +2,12 @@
 
 BACKLOG.md is a parking lot: work worth a plan that no phase asked for.
 Nothing in it is scheduled automatically. The user sees how many items wait,
-grouped by severity, at the start of every phase and in `/wcc:status`, and
-takes items into work with `/wcc:change`.
+grouped by severity, in `wcc status`, and takes items
+into work in `/wcc:project`.
 
 ## Taking items in
 
-Reviewers, the verifier, agents and `/wcc:report` report candidates. Write
+Reviewers, the verifier, agents and the user's findings are candidates. Write
 one to BACKLOG.md only if it states what goes wrong for whom and has one of
 these severities:
 
@@ -17,7 +17,7 @@ these severities:
   plan
 - `later`: something a named later phase will need
 - `minor`: a cosmetic finding the user reported and wants to keep (only
-  from `/wcc:report`)
+  from the user's findings)
 
 Drop the rest without writing it down: cases that need conditions the
 software never creates, internal cleanups, matters of taste, and missing
@@ -32,17 +32,16 @@ Format, newest last:
 - [ ] <severity>: <component>: <what goes wrong for whom> (source: <phase> <plan> review)
 ```
 
-## The hint
+## The count
 
-Count the open items per severity and show one line, most severe first, for
-example `Backlog: 1 security, 2 bug, 3 later - /wcc:change takes items in`.
-Show nothing if the backlog is empty.
+`wcc status` prints the open items per severity in one line, most severe
+first, for example `Backlog: 1 security, 2 bug, 3 later`.
 
 ## Backlog phases
 
-`/wcc:change` turns the items the user chose into a phase `- [ ] B<n>
+`/wcc:project` turns the items the user chose into a phase `- [ ] B<n>
 Backlog: <short title>` in ROADMAP.md, with the items in
-`phases/B<n>/PLAN.md` under "Items". `/wcc:phase` picks it like any other
+`phases/B<n>/PLAN.md` under "Items". It is built like any other
 phase:
 
 1. Group the items by component into plans of a few items each, within the

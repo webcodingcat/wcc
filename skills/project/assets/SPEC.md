@@ -36,7 +36,7 @@ appear here, only names.
 ## Repository
 
 Where the code lives, from "Repository and publication" in IDEA.md.
-`/wcc:prepare` creates the remote and the CI; `none` keeps the project on
+The setup creates the remote and the CI; `none` keeps the project on
 this machine.
 
 - Host: <none | URL of the repository>, <private | public>; the user makes
@@ -50,7 +50,7 @@ this machine.
 
 ## Release
 
-How a finished milestone is published; `/wcc:release` follows these lines
+How a finished milestone is published; Release follows these lines
 after it merged the milestone into `main`. `none` if the project publishes
 nothing.
 
@@ -63,7 +63,7 @@ nothing.
 - The tag starts: <e.g. the workflow `release.yml`, which builds and
   uploads the artifacts>
 - Notes: <where the release takes its notes from: the message of the
-  annotated tag, which `/wcc:release` writes; e.g. `gh release create
+  annotated tag, which Release writes; e.g. `gh release create
   --notes-from-tag`>
 - Done when: <check, e.g. `gh release view <tag>` lists the artifacts>
 - none

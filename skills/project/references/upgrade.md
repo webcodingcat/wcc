@@ -55,7 +55,7 @@ describes:
     a deliberate project rule: do not decide; put it in the list for the
     user in step 4.
 - **Planning documents** against the templates in `../assets/`: compare the section headings and the key terms (`Type`,
-  `Cost of change`, `Stops for: manual check`, `Wave:`, `Size:` and the
+  `Cost of change`, `Wave:`, `Size:` and the
   like). A heading or key that the template has under a new
   name is renamed. A section that is missing and needs no content is added
   with the template's placeholder. A section that is missing and needs
