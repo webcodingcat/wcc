@@ -201,7 +201,10 @@ else is built.
    failures at the close go to the `implementer` too. A plan stopped
    `outside the plan` goes to a new `implementer` with the plan ID, the
    same worktree and the reported failure as what to fix; the plan is done
-   once its tests pass after that fix.
+   once its tests pass after that fix. The `implementer` runs on a smaller
+   model than this session. Start that new one, and the one for a plan
+   whose repair attempts are used up, with `model: opus`; the plan counts
+   as one that cannot be finished only when that run fails too.
 9. **Done means green, then reviewed.** A plan is done when its own tests,
    the other tests of the packages it changed, the linter on those and the
    build pass (the narrower commands of the project CLAUDE.md). Its

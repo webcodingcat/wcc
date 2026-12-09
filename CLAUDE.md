@@ -824,7 +824,7 @@ asks only where a line could be a rule of the project.
 | Folder for the planning documents | "All planning documents live in …" in both skills, `project-CLAUDE.md`, the agents, `lib/wcc/terms.py`, README |
 | Documentation of projects | The topic in `references/problem.md`, "Documentation" in the IDEA and SPEC templates, `DOC` in `REQUIREMENTS.md`, `agents/doc-writer.md`, `agents/verifier.md` |
 | Branch and tag names | `skills/phase/SKILL.md`, `references/change.md`, `references/release.md` |
-| Model of an agent | `model` in the header of `agents/*.md` |
+| Model of an agent | `model` in the header of `agents/*.md`; the model of a phase in "Starting a phase" of `references/build.md`; the stronger model for a failed plan in step 8 of `skills/phase/SKILL.md` |
 
 Paths starting with `references/` or `assets/` are in `skills/project/`. A
 rule that appears in several places is changed in all of them; the project
@@ -888,8 +888,17 @@ vision (a re-implementation of an existing API with many resource types).
   fixed: end-to-end tests run in full at the end of a milestone, the
   backlog runs when the user takes items in, and the agents keep their
   fixed `model:`.
-- **Cheaper model** (assumption): `spec-reviewer` and `researcher` run with
-  `model: sonnet`; all others inherit the session's model.
+- **Models by role** (the user's choice with 0.40.0, not measured): the
+  conversation runs on the model the user picked. Build starts a phase
+  with that model but never above Opus, because the largest model reaches
+  the user's limits sooner and building needs less than planning. In a
+  phase the planner, the test-writers, the reviewer and the verifier
+  inherit Opus: the plan and the tests decide everything after them, and
+  whoever checks must be at least as strong as whoever builds.
+  `implementer`, `doc-writer`, `researcher` and `spec-reviewer` run with
+  `model: sonnet`: plans are small and their tests exist. A plan Sonnet
+  cannot finish, or a failure from outside the plan, goes to an
+  implementer started with Opus before it blocks.
 - **The rebuild is developed on the branch `loop`** and reaches `main`
   only after the user has tried it in a project; `main` stays at 0.39.1
   until then.

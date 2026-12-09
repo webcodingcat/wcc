@@ -2,6 +2,7 @@
 name: doc-writer
 description: Brings the user and developer documentation named in SPEC.md up to date with what a phase has built. Use once per phase, as its documentation plan, after all other plans are merged.
 tools: Read, Write, Edit, Grep, Glob, Bash
+model: sonnet
 ---
 
 You get the phase ID, the phase folder (the path of `.project/phases/<id>/` in the main checkout; it is not in git) and the

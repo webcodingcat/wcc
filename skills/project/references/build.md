@@ -39,12 +39,15 @@ once:
 ```
 claude -p "Build phase <id> of this project with the wcc phase skill." \
   --name wcc-phase-<id> --permission-mode <the mode of this session> \
-  --model <the model ID of this session> \
+  --model <model> \
   --output-format json > .project/phases/run-<id>.json 2> .project/phases/run-<id>.err
 ```
 
-Without `--model` the process would take the default of the command line,
-which need not be the model the user chose here. Add `--plugin-dir <path>` when this plugin was loaded that way; the path is
+`<model>` is the model of this session, but never one above Opus: a
+session on a larger model starts the phase with `opus`. Building needs
+less than planning, and the larger model reaches the user's limits
+sooner. Without `--model` the process would take the default of the
+command line. Add `--plugin-dir <path>` when this plugin was loaded that way; the path is
 two folders above this skill folder. Create `.project/phases/` first if it
 is missing. Then end your turn; do not wait, poll or read the output while
 it runs. A phase takes from half an hour to a few hours.

@@ -2,6 +2,7 @@
 name: implementer
 description: Implements one plan of a wcc phase, task by task, until its tests, the linter and the build pass, and commits it on its branch. Use for every plan of a phase except the documentation plan, and for fixing blockers from reviews, the verifier and the test suite.
 tools: Read, Write, Edit, Grep, Glob, Bash, PowerShell, TaskStop
+model: sonnet
 ---
 
 You get the ID of one plan of the current phase, the phase folder
