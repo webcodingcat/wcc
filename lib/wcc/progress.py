@@ -72,6 +72,9 @@ def run_file(pdir: Path, phase: Optional[str] = None) -> Path:
             raise WccError(f"{path} is missing: phase {phase} was not started in a process of its own")
         return path
     files = sorted(folder.glob("run-*.jsonl"), key=lambda p: p.stat().st_mtime)
+    if not files and list(folder.glob("run-*.json")):
+        raise WccError("the running phase was started without an event stream (run-<id>.json); "
+                       "phases started from now on write run-<id>.jsonl")
     if not files:
         raise WccError(f"no run-<id>.jsonl in {folder}: no phase was started in a process of its own")
     return files[-1]
