@@ -1,12 +1,12 @@
-# Idea: one skill, a client and a team lead
+# Idea: three skills, a client and a team lead
 
 Status: discussed on 2026-12-08 and 2026-12-09, every point settled,
-nothing built. The new skill is to be built later in a folder of its own
-(`C:\dev\WebCodingCat\project`), not in this repository.
+nothing built. The new skills are to be built later in a folder of their
+own (`C:\dev\WebCodingCat\project`), not in this repository.
 
 ## Origin
 
-A colleague plans spec-based work with Claude in one interactive skill
+A colleague plans spec-based work with Claude in one interactive loop
 instead of skills run from top to bottom. wcc today separates
 `/wcc:idea`, `/wcc:spec`, `/wcc:prepare`, `/wcc:phase`, `/wcc:report`,
 `/wcc:change`, `/wcc:status`, `/wcc:release`, `/wcc:upgrade`,
@@ -18,7 +18,10 @@ His set of skills (`improvement:plan`, `breakout`, `finalize-plan`,
 `implement`, `proposal`, an orchestrator) plans one improvement of
 existing code. It is cut by who is present and which context is needed,
 not by step: planning is one interactive loop, implementation runs in a
-fresh context with a cheaper model and reads only the plan file.
+fresh context with a cheaper model and reads only the plan file. The cut
+follows what a skill fixes in its header and a session cannot switch:
+the model (`model:`), the tools (`allowed-tools:`), hooks that hold only
+while the skill runs (`hooks:`) and who starts it.
 
 ## Goal
 
@@ -35,10 +38,29 @@ judged against this split:
   test-writer, implementer, code-reviewer, doc-writer, verifier,
   feasibility-checker.
 
-## One skill, one loop
+## Three skills, one loop
 
-The client knows one command. The skill reads the project state at its
-start and goes to the mode where the work is.
+Decided on 2026-12-09, after first planning a single skill: three
+skills, cut by who is present and which context is needed, as the
+colleague's are. One skill would carry Build's instructions through the
+whole conversation and the conversation's through Build, with the same
+model, tools and hooks in both, although Build must not ask and may run
+on a cheaper model, and the conversation needs the team lead's write
+guard.
+
+| Skill | Content | Started by |
+|-------|---------|------------|
+| Conversation | Problem, Design, Elaboration, Check, Delivery; handover; the agreements kept in OPTIONS.md | the client; the one command of everyday work |
+| Build | the whole milestone without questions, in a worktree of its own, without `AskUserQuestion` | the client in a new session after the approval; the conversation names the command |
+| Clarification | one topic from a brief, ends with the result file | the client in a clarification session; the brief names the command |
+
+Check and Delivery stay in the conversation: the client is there, and a
+finding goes straight back to Problem or Design. No skill of its own
+closes the planning (the colleague's `finalize-plan`); the approval at
+the end of Elaboration is that step.
+
+The conversation skill reads the project state at its start and goes to
+the mode where the work is.
 
 ```
 Problem <-> Design <-> Elaboration -> Build -> Check -> Delivery
@@ -67,7 +89,8 @@ Problem <-> Design <-> Elaboration -> Build -> Check -> Delivery
   decision against the stated context). A finding sends the loop back to
   Problem, not to a question of its own.
 - Elaboration ends with the client's approval, the one fixed stop before
-  anything is built. The approval starts Build.
+  anything is built. The approval ends the turn with the command that
+  starts Build in a new session.
 - Build runs the whole milestone without questions, in a fresh context
   that reads only the files; phases are not started one by one. The
   "Discuss" step at the start of each phase disappears: what the client
@@ -115,11 +138,11 @@ are the client's.
 
 | Today | In the loop |
 |-------|-------------|
-| `/wcc:idea`, `/wcc:spec`, `/wcc:change` | Problem, Design, Elaboration |
+| `/wcc:idea`, `/wcc:spec`, `/wcc:change` | Problem, Design, Elaboration in the conversation skill |
 | `/wcc:prepare` | Part of the step from approval into Build |
-| `/wcc:phase` | Build |
+| `/wcc:phase` | The Build skill |
 | `/wcc:report` | Check |
-| `/wcc:status` | The start of the skill, which reads the state |
+| `/wcc:status` | The start of each skill, which reads the state |
 | `/wcc:release` | Delivery after Check. Tidying is the team's job; the client reads and approves the version and the release notes, since a published tag cannot be taken back |
 | `/wcc:options` | Two agreements made in conversation and kept in OPTIONS.md: how many agents run at once (costs the client's usage limit) and whether manual checks wait until the end of a milestone. `Accept assumptions`, `Hide technical choices` and `Chain phases` disappear |
 | `/wcc:prototype` | A tool of the team lead in Problem or Design when the client cannot answer without seeing the thing |
@@ -155,13 +178,14 @@ project.
   threads in flight, what the client said that is not a decision yet)
   lives in the project state at all times, not in a `handover.md` of its
   own. A handover is then nothing special: the new session starts the
-  skill and reads the state as after any break.
+  conversation skill and reads the state as after any break.
 - A hook measures the context. Start with the colleague's values (a
   warning at about 250k tokens, a handover at about 300k) and measure
   later. The handover happens at the end of a turn, on a decision for the
   client, never in the middle of a step.
 - The team lead tells the client and the client starts the new session
-  with the skill's command; the skill does not start it itself. Starting
+  with the conversation skill's command; the skill does not start it
+  itself. Starting
   a child session from Claude Desktop is untested in wcc, the old session
   is woken at every turn of the child, and the client would have to
   switch to it anyway.
@@ -181,7 +205,8 @@ taken over; clarification sessions stay, as the user uses them.
   inside. This should make a switch only to understand a question rare.
 - Every question offers, next to its options, "I want to clarify this in
   depth". Choosing it makes the team lead write a brief (the question,
-  its background, the options) and start a clarification session with it.
+  its background, the options) and name the command of the clarification
+  skill with it; the client starts the session, as with a handover.
 - Several may run at the same time. Each has its own brief and result
   file; the question is marked `In clarification` in the project state.
   The main conversation goes on with everything that does not depend on
@@ -203,8 +228,9 @@ worktree of its own, while the colleague plans the next one. Taken over
 (decided 2026-12-09): the client may go on talking to the team lead
 (the next milestone, a wish, a finding) while the team builds.
 
-- Build runs in a session of its own, started at the approval. The
-  conversation with the client stays in the other.
+- Build runs in a session of its own, which the client starts with the
+  Build skill after the approval. The conversation with the client stays
+  in the other.
 - Two sessions now write the shared documents. Ownership is split: the
   conversation writes what is planned (requirements, spec, architecture,
   roadmap entries that are not being built); Build writes the state of
@@ -231,7 +257,7 @@ Decided on 2026-12-09: Python for scripts and hooks.
   distribution. Go and Node were weighed: Go needs built programs per
   OS, Node and Python share the version problem, which a low minimum
   version and the standard library contain.
-- Scripts are called by the skill itself, which knows the OS and calls
+- Scripts are called by the skills themselves, which know the OS and call
   `python` or `python3`. Candidates in order of need: the state script
   (mode, pending decision, Build state, arrived clarification results,
   waiting checks), the document check before Elaboration, git mechanics,
@@ -249,8 +275,13 @@ Decided on 2026-12-09: Python for scripts and hooks.
   and writes the hooks with its full path, in exec form, into the
   project's `.claude/settings.local.json`, which holds for this machine
   only and is not committed. The team lead checks them at the start of
-  the skill and writes them again after a plugin update, as it does
+  each skill and writes them again after a plugin update, as it does
   upgrades.
+- Hooks in a skill's header (`hooks:`) would hold only for that skill,
+  as the conversation's write guard should, but have the same fixed
+  command string. To try when building: whether they can call the
+  Python that setup found; otherwise the guard goes into
+  `settings.local.json` with the others.
 - To try when building: that hooks in `settings.local.json` fire (the
   folder must be trusted), that exec form starts the full Python path on
   every OS, and that the transcript measure holds in a session with
@@ -275,7 +306,7 @@ with free modes one value is not enough. Decided on 2026-12-09:
   Both use `Key: value` lines in Markdown: the client can read them, the
   script parses them with the standard library. A stale heartbeat means
   interrupted, not running.
-- The start of the skill shows, in this order: Build stopped on a
+- The start of the conversation skill shows, in this order: Build stopped on a
   question; arrived clarification results, which it works in; a pending
   decision; Build done with checks waiting (Check); otherwise the stored
   `Mode:`. Mode plus approval replace the old values (`IDEA`,
