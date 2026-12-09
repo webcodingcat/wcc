@@ -5,10 +5,10 @@ project. Every entry says how to detect that it is still needed, so it can be
 checked on any project, whatever version it claims. Entries only for
 versions that need nothing in a project are left out.
 
-Changes to rules in the project CLAUDE.md need no entry here: `/wcc:upgrade`
+Changes to rules in the project CLAUDE.md need no entry here: the upgrade
 compares the project CLAUDE.md with the current template anyway. An entry is
 needed when a planning document needs a new section, a renamed key, content
-in a new form, or a follow-up with another skill.
+in a new form, or a follow-up with the user.
 
 Format:
 
@@ -16,11 +16,32 @@ Format:
 ## <version> <short title>
 
 - Detect: <what in the project shows that the entry is still needed>
-- Do: <what /wcc:upgrade changes now>
-- Follow-up: <skill the user runs afterwards, and why; omit if none>
+- Do: <what the upgrade changes now>
+- Follow-up: <what is put to the user afterwards, and why; omit if none>
 ```
 
 Newest entries first.
+
+## 0.40.0 One command, no options
+
+- Detect: a file in `.project/` or the project `CLAUDE.md` names
+  `/wcc:idea`, `/wcc:spec`, `/wcc:change`, `/wcc:report`, `/wcc:feedback`,
+  `/wcc:phase`, `/wcc:prepare`, `/wcc:status`, `/wcc:release`,
+  `/wcc:options`, `/wcc:upgrade` or `/wcc:prototype`; or
+  `.project/OPTIONS.md` exists; or ROADMAP.md holds a line `Stops for:
+  manual check`.
+- Do: in the comments and headers of STATUS.md, ROADMAP.md, BACKLOG.md and
+  FEEDBACK.md, take the wording of the templates in `../assets/`; in
+  lines the project wrote itself ("Next:" in STATUS.md, entries of
+  DECISIONS.md), replace the command with `/wcc:project`. Leave every
+  other "feedback" as it is (FEEDBACK.md, feedback phases, `source:
+  feedback`). Delete OPTIONS.md (`git rm` where it is tracked): its
+  options are fixed now. Remove the lines `Stops for: manual check` from
+  ROADMAP.md; manual checks wait for the end of the milestone.
+- Follow-up: if OPTIONS.md set `Accept assumptions: no`, `Chain phases:
+  no` or `Manual checks: wait`, tell the user in one line that phases now
+  take their assumptions without showing them, follow each other, and
+  collect manual checks for the end of the milestone.
 
 ## 0.39.0 No files for finished work
 
@@ -54,19 +75,11 @@ Newest entries first.
 - Detect: the header of `.project/DECISIONS.md` has no `Replaces:` line in
   its format.
 - Do: take the format and the paragraph on replaced entries from the header
-  of `skills/idea/assets/DECISIONS.md` into the header of DECISIONS.md.
+  of `../assets/DECISIONS.md` into the header of DECISIONS.md.
   Delete every entry
   that a later entry plainly revokes or changes, and add
   `Replaces:` to that later entry; where it is not plain whether an entry
   still holds, leave it.
-
-## 0.32.13 `/wcc:feedback` is now `/wcc:report`
-
-- Detect: a file in `.project/` or the project `CLAUDE.md` names
-  `/wcc:feedback`.
-- Do: replace `/wcc:feedback` with `/wcc:report` in those files. Leave
-  every other "feedback" as it is (FEEDBACK.md, feedback phases, the
-  `feedback/` image folders, `source: feedback`).
 
 ## 0.32.10 Auto mode entry for agent access
 
@@ -74,7 +87,7 @@ Newest entries first.
   use against a running instance through a tool's login, and
   `claude auto-mode config` lists no environment entry for that context.
 - Do: show the user the `autoMode.environment` entry as step 3 of
-  `skills/prepare/SKILL.md` describes it, for their own
+  `prepare.md` describes it, for their own
   `~/.claude/settings.json`; do not write that file.
 
 ## 0.32.9 Permission rule for agent access
@@ -83,13 +96,13 @@ Newest entries first.
   use against a running instance through a tool's login (a named context
   of a CLI), and `permissions.allow` in `.claude/settings.json` has no
   rule for that tool and context.
-- Do: add the rule as step 3 of `skills/prepare/SKILL.md` describes it,
+- Do: add the rule as step 3 of `prepare.md` describes it,
   for that context only.
 
 ## 0.32.7 References in SPEC.md
 
 - Detect: `.project/SPEC.md` has no heading `## References`.
-- Do: add the section `## References` from `skills/spec/assets/SPEC.md`
+- Do: add the section `## References` from `../assets/SPEC.md`
   before "Accounts and secrets". Fill it with the external descriptions
   SPEC.md, ARCHITECTURE.md or DECISIONS.md already say the project must
   match (an API it re-implements, a file format, a protocol), each with

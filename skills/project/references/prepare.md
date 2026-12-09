@@ -1,31 +1,14 @@
----
-name: prepare
-description: Check that the machine has everything a wcc project needs and set the project up so the phases can run - git repository, stack tools, accounts and secrets, dependencies, project scaffold, working build and test commands. Use this after the spec is approved, on a fresh checkout or a new machine, or whenever the user says "prepare the project", "check my system" or "set up the project".
----
+# Setup: check the machine and set up the project
 
-# prepare: check the machine and set up the project
-
-A phase must not fail halfway because a tool is missing. This
-skill finds that out while the user is present. It is repeatable: whatever
+A phase must not fail halfway because a tool is missing. The setup
+finds that out while the user is present. It is repeatable: whatever
 already exists is only checked, so it also serves a fresh checkout or a newly
 installed machine.
 
-All planning documents live in `.project/`; file names below are relative to it.
-
 ## Preconditions
 
-SPEC.md exists and STATUS.md says `READY` or a later value. Otherwise point to
-`/wcc:spec` and stop. This skill does not change STATUS.md.
-
-## Language
-
-Talk to the user in the language they have configured (the `language`
-setting or their own CLAUDE.md), otherwise in the language they write in. A
-call without text carries no language: then use the configured one, or the
-language of the conversation so far, never the language of the documents or
-of this skill, which are English. Everything written to the repository is
-English: code, configuration, README, commit messages and the planning
-documents.
+SPEC.md exists and the status is `READY` or later; before that there is
+nothing to set up. The setup does not change the status.
 
 The project folder and SPEC.md are the only sources. Other folders on the
 machine, such as an older copy or a sibling project, hold decisions nobody
@@ -48,6 +31,17 @@ elevated rights: do not try to obtain them. Tell the user that the
 phases need Claude Code started as administrator, what for, and that
 every agent of the run then has those rights; then stop.
 
+Check two things wcc itself needs, and name what is missing without
+stopping for it:
+
+- `wcc version` prints a version: Python 3.9 or newer is on the PATH.
+  Without it no `wcc` command works; stop and give the install hint.
+- `claude auth status` reports a login: Build then runs every phase in a
+  process of its own. Without the `claude` command or its login, Build
+  builds the phases in this session one after another, which works and
+  makes the session grow. Say which of the two holds, and that
+  `claude` and then `/login` in a terminal brings the first.
+
 ## Step 2: repository
 
 If the folder is not a git repository, first check the project name. The
@@ -61,7 +55,8 @@ recommendation, if either holds:
 The options are "Rename the folder first" and "Keep it as it is". For a
 rename: if there is no name yet, agree on one, update the headings of the
 planning documents in `.project/`, and tell the user to close this session,
-rename the folder and run `/wcc:prepare` again from a new session there;
+rename the folder and type `/wcc:project` in a new session there, which
+runs the setup again;
 then stop. If the user keeps it, record that in DECISIONS.md and continue.
 Do not ask again when the folder is already a git repository.
 
@@ -78,7 +73,7 @@ milestones. If the status is `READY` and
 STATUS.md names no base branch (`Base branch: -`), create
 `wcc/milestone-<n>` for the current milestone from `main` (or the default
 branch), check it out, and write it as `Base branch` into STATUS.md. Later
-commits of this skill go to that branch.
+commits of the setup go to that branch.
 
 If "Repository" in SPEC.md names a host, check the login of its tool with a
 read-only call. If the remote does not exist yet, show the user what will be
@@ -100,7 +95,7 @@ Read "Accounts and secrets" in SPEC.md. For an environment variable:
 For the login of a tool, check it with a read-only call through the tool
 itself, in the context SPEC.md names; never read the tool's credential
 file. The tools under "Release" in SPEC.md count too, but only as a
-report: they are needed by `/wcc:release`, not by the phases.
+report: they are needed by Release, not by the phases.
 
 Where it can be done without side effects, check that a credential works,
 for example with a read-only call. An optional entry that is missing is
@@ -138,7 +133,7 @@ it is in effect.
   that passes. Use the versions named in SPEC.md. Add no feature code; that
   belongs to the phases.
 - Add `.project/research/experiments/` to `.gitignore`. It is the scratch folder of
-  the feasibility check; `/wcc:spec` deletes it, and if an interrupted run
+  the feasibility check; Elaboration deletes it, and if an interrupted run
   left it behind, it must not be committed or built.
 - Scaffold exists: install the dependencies.
 - Every reference under "References" in SPEC.md is readable at the path
@@ -157,7 +152,7 @@ Run build, linter and tests. All three must succeed. Then:
   project CLAUDE.md. If some tests need the real environment or a browser
   and take long (end-to-end tests), give them a command of their own, separate
   from the fast tests, logging each test as it starts and ends, with a time
-  limit of about twice the expected run, and say so in the line; `/wcc:phase` uses it to
+  limit of about twice the expected run, and say so in the line; a phase uses it to
   choose which end-to-end tests run. Name in the line
   how to append a filter by test name to it (for example `-run <regexp>`).
   For the fast tests and the linter, also name how to run them on one
@@ -172,10 +167,11 @@ Run build, linter and tests. All three must succeed. Then:
 - commit
 - with a remote: push `main` and the base branch, wait for the CI run of
   the base branch's pushed commit inside your turn, with a time limit, and fix what fails
-  on the hosted runner without changing what a test checks; this skill is
+  on the hosted runner without changing what a test checks; the setup is
   done when it is green
 
 ## Step 6: report
 
 Tell the user in at most five lines what was checked, what was created, and
-that the next step is `/wcc:phase`.
+whether Build can start in separate processes (below). Then offer to
+start Build.

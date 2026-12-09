@@ -1,30 +1,13 @@
----
-name: release
-description: Finish a wcc milestone - delete the folders of its phases, which are not in git, merge the milestone branch into main, tidy branches, worktrees and stray files, and, if SPEC.md describes a release, push and publish the version - so the next milestone starts from a lean repository, or the finished project is left tidy. Use this whenever the user says "release", "publish the milestone", "merge the milestone", "clean up the project", "tidy the repository" or "remove the old phases", or when /wcc:status recommends it.
-argument-hint: "[--check] [version]"
----
-
 # release: bring a finished milestone into main and publish it
 
-Arguments: $ARGUMENTS
-
-All planning documents live in `.project/`; file names below are relative
-to it.
-
-Talk to the user in the language they have configured (the `language`
-setting or their own CLAUDE.md), otherwise in the language they write in;
-this skill does not set one. A call without text carries no language: then
-use the configured one, or the language of the conversation so far, never
-the language of the documents or of this skill, which are English.
-
 A milestone is built on its own branch `wcc/milestone-<n>`, the base branch
-of its phases. `main` gets it only through this skill. The phase folders are not in
-git; this skill deletes them, because no skill reads them any more and
+of its phases. `main` gets it only here. The phase folders are not in
+git; Release deletes them, because no skill reads them any more and
 their plans and assumptions are out of date. What still
 holds lives in DECISIONS.md, ARCHITECTURE.md, `research/EXPERIMENTS.md`,
-`decisions/` and the documentation; this skill leaves those
+`decisions/` and the documentation; those stay
 as they are. The milestone branch stays
-for later fixes; after a feedback phase this skill runs again. A project
+for later fixes; after a feedback phase Release runs again. A project
 whose base branch is `main` itself skips the merge.
 
 With `--check`, only report what would change, and write nothing. A
@@ -35,14 +18,14 @@ version given as argument is the version to publish.
 Stop and say why if one does not hold:
 
 - `.project/STATUS.md` exists and its first line is `STATUS: DONE`. Any
-  other value means a phase or a manual check is still open; name the
-  command `/wcc:status` gives instead.
+  other value means a phase or a manual check is still open; say
+  what `wcc status` shows instead.
 - The project is a git repository, the base branch named in STATUS.md is
   checked out, and the working tree has no uncommitted changes to tracked
   files. If it has, show them and stop.
 - The finished milestone has its tag `wcc-milestone-<n>` (`git tag
-  --list`). A missing tag is set by `/wcc:phase` at its close; do not set
-  it here.
+  --list`). A missing tag is set by the close of the last phase; do not
+  set it here.
 
 ## 2. Collect
 
@@ -54,7 +37,7 @@ Find, without changing anything:
    stays; name it. If git tracks files in `phases/` (`git ls-files
    .project/phases`), or a tracked file names a path inside one of the
    folders (`git grep -n "phases/<id>/"` per folder), the project is from
-   an older version: point to `/wcc:upgrade` and stop.
+   an older version: run the upgrade (`upgrade.md`) first.
 2. **Roadmap**: the section of the finished milestone in ROADMAP.md.
 3. **Branches**: local branches `wcc/phase-*` and plan branches that are
    merged into the base branch (`git branch --merged`). Unmerged ones are
@@ -100,7 +83,7 @@ out of this run.
    leave only its
    heading with one line below it: `Done: phases <lowest>–<highest>,
    <B and F phases, each as a range>; tag wcc-milestone-<n>` and the
-   version, if one is published. `/wcc:change` numbers new phases on from
+   version, if one is published. `wcc next-id` numbers new phases on from
    that line.
 3. Delete `research/experiments/` and the stray files the user agreed to.
 4. Remove each worktree with `git worktree remove <path>`, never with
@@ -141,5 +124,5 @@ it there.
 
 At most five lines: what was removed, whether `main` holds the milestone, the version published and
 where, what was kept and why. The status stays `DONE`. Next comes
-`/wcc:change` for the next milestone; if the project is finished, there is
+the next milestone (`change.md`), if the user wants one; if the project is finished, there is
 nothing more to do.

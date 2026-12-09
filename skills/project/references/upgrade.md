@@ -1,40 +1,17 @@
----
-name: upgrade
-description: Bring an existing wcc project up to date with the installed version of the wcc plugin - the project CLAUDE.md, the planning documents in .project/ and their keys - so the skills of the newer version find what they look for. Use this whenever the user says "upgrade the project", "update to the new wcc version", "migrate the project", after updating the plugin, or when /wcc:status reports that the project was written by an older wcc version.
-argument-hint: "[--check]"
----
-
-# upgrade: bring a project up to the installed wcc version
-
-Arguments: $ARGUMENTS
-
-All planning documents live in `.project/`; file names below are relative
-to it. Only the project CLAUDE.md sits in the project root.
-
-Talk to the user in the language they have configured (the `language`
-setting or their own CLAUDE.md), otherwise in the language they write in;
-this skill does not set one. A call without text carries no language: then
-use the configured one, or the language of the conversation so far, never
-the language of the documents or of this skill, which are English. The
-options quoted below are given in English: offer them in the user's
-language. Everything written to the repository is English.
+# Upgrade: bring a project up to the installed wcc version
 
 The skills of a newer wcc version search the project files for keys,
 sections and rules that an older version did not write. A plugin cannot ship
 a CLAUDE.md that is always loaded, so the project CLAUDE.md is a copy of a
-template and never changes when the plugin does. This skill closes that gap.
-It changes the form of the project files, never their decisions: what the
-user decided stays decided, and what needs a new decision goes to the skill
-that asks for it.
-
-With `--check`, only report what would change, and write nothing.
+template and never changes when the plugin does. The upgrade closes that gap,
+by itself at the start of a call, when `wcc status` prints a line
+`Upgrade:`. It changes the form of the project files, never their decisions: what the
+user decided stays decided, and what needs a new decision is put to the user
+afterwards, as a change (`change.md`).
 
 ## 1. Versions
 
-- If `.project/STATUS.md` does not exist, say that this is not a wcc
-  project, that `/wcc:idea` starts one, and stop.
-- The installed version is `version` in `.claude-plugin/plugin.json`, two
-  folders above this skill folder.
+- The installed version is the output of `wcc version`.
 - The project version is the line `wcc version: <x.y.z>` near the top of
   the project CLAUDE.md.
 - If the project version is newer than the installed one, say that the
@@ -43,12 +20,12 @@ With `--check`, only report what would change, and write nothing.
 
 ## 2. Is a run going?
 
-This skill edits STATUS.md, ROADMAP.md and the project CLAUDE.md, which a
+The upgrade edits STATUS.md, ROADMAP.md and the project CLAUDE.md, which a
 phase reads and writes. If the status is `IN_PROGRESS`, ask whether
 a run is going in another session right now. If so, say to run the upgrade
 after it ends, and stop.
 
-If the project is a git repository, check that the files this skill will
+If the project is a git repository, check that the files the upgrade will
 touch have no uncommitted changes. If they have, show them and ask whether
 to commit them first, include them, or stop. Work on the branch that is
 checked out. On a phase branch `wcc/phase-<id>`, say that the upgrade
@@ -56,7 +33,7 @@ reaches the base branch with the merge of that phase.
 
 ## 3. Collect
 
-Read `references/migrations.md` in this skill folder. Check every entry, not
+Read `migrations.md` next to this file. Check every entry, not
 only the ones newer than the project version: each entry says how to detect
 that it is still needed, and a project may have been upgraded by hand or
 only in part. Collect each entry whose check finds something to do.
@@ -64,28 +41,27 @@ only in part. Collect each entry whose check finds something to do.
 Then compare the project with the current templates, to catch what no entry
 describes:
 
-- **Project CLAUDE.md** against `../idea/assets/project-CLAUDE.md`. If the
+- **Project CLAUDE.md** against `../assets/project-CLAUDE.md`. If the
   project had a CLAUDE.md before wcc, the rules sit under `## wcc rules`;
   compare only that part. Go section by section:
   - a rule of the template that is missing or worded differently in the
     project: take the template wording.
   - the section "Build and test commands": keep the project's content; it
-    was written by `/wcc:prepare` for this project.
+    was written by the setup for this project.
   - lines that name something of this project (a path, a command, a tool, a
     service, a requirement) or that no template would contain: they were
     added for this project. Keep them in the section they are in.
   - a line where you cannot tell whether it is an outdated template rule or
     a deliberate project rule: do not decide; put it in the list for the
     user in step 4.
-- **Planning documents** against the templates in `../idea/assets/` and
-  `../spec/assets/`: compare the section headings and the key terms (`Type`,
+- **Planning documents** against the templates in `../assets/`: compare the section headings and the key terms (`Type`,
   `Cost of change`, `Stops for: manual check`, `Wave:`, `Size:` and the
   like). A heading or key that the template has under a new
   name is renamed. A section that is missing and needs no content is added
   with the template's placeholder. A section that is missing and needs
   content, decided by the user or derived from IDEA.md, is not invented: it
-  becomes a follow-up for the skill that writes it (`/wcc:change` for IDEA,
-  REQUIREMENTS, SPEC, ARCHITECTURE and ROADMAP, `/wcc:prepare` for build and test
+  becomes a follow-up (a change as `change.md` says for IDEA,
+  REQUIREMENTS, SPEC, ARCHITECTURE and ROADMAP, the setup for build and test
   commands).
 
 Leave alone: the code, the content of entries (requirements, decisions,
@@ -93,25 +69,15 @@ backlog items, experiments), the folders of finished phases, and
 `decisions/`. Their form may be older, but nothing reads them by key any
 more, and rewriting them would change the history of the project.
 
-## 4. Confirm
+## 4. Decide what needs the user
 
-Show one list, at most about fifteen lines, grouped:
-
-- **Changes now:** each change in one line, with the version that brought it
-  where known (for example "STATUS.md: add the section <name> of the
-  template (<version>)").
-- **Follow-ups:** what needs a skill that asks the user, with the command
-  (for example "SPEC.md lacks a section a new skill reads: `/wcc:change`
-  <what to add> (<version>)").
-- **Your call:** the lines from step 3 that could be an old rule or a
-  project rule, each with your recommendation.
-
-With `--check`, stop here. Otherwise ask once, with the options "apply",
-"show the changes to the project CLAUDE.md first" and "cancel". The second
-shows those changes as before and after, then asks again.
+What the catalogue and the templates prescribe is applied without asking:
+it changes the form of the files, not what was decided. Only lines from
+step 3 that could be an old rule or a rule of this project are the user's
+call: ask them in one question, each with your recommendation.
 
 If nothing is to be done, set the version line if it is missing or older
-(step 5), say that the project is up to date, and stop.
+(step 5) and go on with what the user called for.
 
 ## 5. Apply
 
@@ -137,6 +103,6 @@ If nothing is to be done, set the version line if it is missing or older
 
 ## 6. Report
 
-At most ten lines: from which version to which, what changed, the
-follow-ups with their commands in the order to run them, and then the next
-command for the status (as `/wcc:status` would name it).
+One or two lines: from which version to which and what changed. Put each
+follow-up to the user as a change once the call they made is served. Then
+go on with what the user called for.
