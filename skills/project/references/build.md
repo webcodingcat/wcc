@@ -58,9 +58,11 @@ reads it, you never do. Right after the phase, start `wcc progress <id>
 the phase reached its next step, when it ended, or when nothing happened
 for twenty minutes. Each time it returns, tell the user its lines in one
 or two sentences in their language, and start it again unless the phase
-ended; a phase that "may hang" is the user's to stop or leave. Tell the
-user once that `wcc progress --follow` in a terminal shows the same live,
-line by line. If the user finds the messages too many, stop starting it;
+ended; a phase that "may hang" is the user's to stop or leave. Tell
+the user once how to watch it live in a terminal of their own, with the
+full command to paste: `wcc` is on the path only inside Claude Code, so
+give `<plugin folder>/bin/wcc --project <project folder> progress
+--follow` with both paths filled in. If the user finds the messages too many, stop starting it;
 the end of the phase still wakes you.
 
 **In this session**, when there is no `claude` command or no login: build
