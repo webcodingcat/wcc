@@ -122,7 +122,7 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc insert-phase F\|B "<title>"` | inserts before the first phase not started |
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
 | `wcc phase-start <id>`, `wcc phase-stop <id>` | starts the `claude -p` process of a phase detached, its event stream going to `phases/run-<id>.jsonl`; stops it |
-| `wcc progress [id]` | what that process is doing: step, plans done, agents running, last activity; `--follow` stays and prints, `--wait` returns at its end with the result or after twenty quiet minutes |
+| `wcc progress [id]` | what that process is doing: step, plans done, agents running, last activity; `--follow` stays and prints, `--wait` prints the same and returns at its end with the result or after twenty quiet minutes |
 | `wcc hook <name>` | the hooks |
 
 Every command reads the files when it runs, so it sees what another
@@ -244,9 +244,13 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   built this way the user could not tell whether the first phase was
   working or hanging: the process wrote what it did only into its own
   transcript. So the tool starts the process (`wcc phase-start`) with its
-  event stream going to `phases/run-<id>.jsonl`, and `wcc progress
-  --follow` shows it live in a terminal: the lines the phase says, the
+  event stream going to `phases/run-<id>.jsonl`, and `wcc progress` shows it live: the lines the phase says, the
   steps it marks with `STEP:`, agents starting and ending, plans done.
+  The user wanted it at the conversation and not in a terminal; tried on
+  2026-12-10, the desktop app shows the output of a running background
+  command line by line, so the command the session waits with (`--wait`)
+  prints these lines while it waits, and `--follow` does the same in a
+  terminal.
   Passing each step on through the coordinating session was built first
   and dropped the same day: every wake sends that session's whole context
   again to repeat what a script already prints. The session is woken once

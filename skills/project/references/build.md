@@ -43,20 +43,23 @@ session, but never one above Opus: a session on a larger model starts the
 phase with `opus`. Building needs less than planning, and the larger model
 reaches the user's limits sooner.
 
-Then start `wcc progress <id> --wait` as a background command and end your
-turn. It returns once: when the phase ended, with its fixed result and the
-session ID of its process, or when nothing happened for twenty minutes,
-which may be a hang. Do not wait, poll or read files while it runs: every
-turn of yours sends this whole conversation again, so the user follows the
-phase without you. A phase takes from half an hour to a few hours.
+Then start `wcc progress <id> --wait` as a background command, with a
+description in the user's language that names the phase ("Phase 01:
+progress"), and end your turn. While it runs it prints each step of the
+phase, each agent that starts and ends, and the plans done; the app shows
+the output of a running background command, so the user reads along there
+without you. Say once where to look: the running command under your
+message, or the list of background tasks. It returns once: when the phase
+ended, with its fixed result and the session ID of its process after the
+line `--`, or when nothing happened for twenty minutes, which may be a
+hang. Do not wait, poll or read files while it runs: every turn of yours
+sends this whole conversation again. A phase takes from half an hour to a
+few hours.
 
-The user watches it in a terminal, where `wcc progress --follow` prints
-each step, each agent that starts and ends, and the plans done, live. If
-you have a tool that runs a command in a terminal tab the user sees, start
-it there for every phase. Otherwise give the user the command to paste,
-once: `wcc` is on the path only inside Claude Code, so it is `<plugin
+In a terminal the same lines come from `wcc progress --follow`. `wcc` is on
+the path only inside Claude Code; a user who asks for it gets `<plugin
 folder>/bin/wcc --project <project folder> progress --follow` with both
-paths filled in; the plugin folder is two folders above this skill folder.
+paths filled in (the plugin folder is two folders above this skill folder).
 
 **In this session**, when there is no `claude` command or no login: build
 the phase yourself with the `phase` skill, then the next. This works and
@@ -65,8 +68,9 @@ makes this session grow; say so once, with how to change it (`claude`, then
 
 ## When a phase ends
 
-The lines `wcc progress <id> --wait` returned hold the fixed result of the
-phase skill and the session ID of its process; run `wcc status`. Report to the user in two or three
+The last lines `wcc progress <id> --wait` printed, after `--`, hold the
+fixed result of the phase skill and the session ID of its process; read
+only those, and run `wcc status`. Report to the user in two or three
 lines, in their language: what runs now, and what waits for them. Then:
 
 - `IN_PROGRESS`: start the next phase.

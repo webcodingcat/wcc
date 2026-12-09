@@ -169,7 +169,8 @@ def cmd_progress(args: argparse.Namespace) -> int:
     if args.result:
         print("\n".join(progress.result(pdir, args.phase)))
     elif args.wait:
-        print("\n".join(progress.wait(pdir, args.phase, poll=2.0)))
+        out = progress.wait(pdir, args.phase, poll=2.0, echo=lambda text: print(text, flush=True))
+        print("\n".join(["--"] + out))
     elif args.follow:
         try:
             progress.follow(pdir, args.phase, args.lines)
@@ -259,7 +260,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("phase", nargs="?", help="phase ID; default: the run written to last")
     p.add_argument("--lines", type=int, default=15, help="how many of the last lines to show")
     p.add_argument("--follow", "-f", action="store_true", help="stay and print new lines until the phase ends")
-    p.add_argument("--wait", action="store_true", help="return when the phase ended (with its result) or after 20 quiet minutes")
+    p.add_argument("--wait", action="store_true", help="print each line as it happens; return when the phase ended (with its result) or after 20 quiet minutes")
     p.add_argument("--result", action="store_true", help="the result of the ended phase and its session ID")
     p.set_defaults(func=cmd_progress)
 

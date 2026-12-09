@@ -265,16 +265,26 @@ def stop(pdir: Path, phase: str) -> bool:
     return True
 
 
-def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, poll: float = 5.0) -> List[str]:
-    """Returns when the phase's process ended, or when it went quiet."""
+def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, poll: float = 5.0,
+         echo=None) -> List[str]:
+    """Returns when the phase's process ended, or when it went quiet.
+
+    `echo` gets every new line as it happens: the app shows the output of a
+    running background command, so the user reads along without a turn."""
     path = run_file(pdir, phase)
     seen_path = path.with_suffix(".seen")
     try:
-        quiet_said = float(json.loads(read(seen_path)).get("quiet", 0))
-    except (OSError, ValueError, AttributeError):
-        quiet_said = 0.0
+        seen = json.loads(read(seen_path))
+        shown, quiet_said = int(seen.get("shown", 0)), float(seen.get("quiet", 0))
+    except (OSError, ValueError, AttributeError, TypeError):
+        shown, quiet_said = 0, 0.0
     while True:
         run = load(path)
+        if echo:
+            for event in run.events[shown:]:
+                done = plans(pdir, run.phase) if event.kind == "step" else None
+                echo(line(event) + (f" [plans: {done}]" if done else ""))
+        shown = len(run.events)
         has_pid = _pid(pdir, run.phase) is not None
         ended = not alive(pdir, run.phase) if has_pid else run.result is not None
         if ended:
@@ -283,7 +293,7 @@ def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, p
             return [f"Phase {run.phase}: the process ended" + (" with an error" if run.is_error else ""),
                     run.result.strip() or "(empty result)", f"Session: {run.session_id or 'unknown'}"]
         if time.time() - max(run.last_activity, quiet_said) >= quiet_minutes * 60:
-            write(seen_path, json.dumps({"quiet": time.time()}) + "\n")
+            write(seen_path, json.dumps({"quiet": time.time(), "shown": shown}) + "\n")
             out = summary(pdir, run)
             out[0] += " - it may hang"
             return out + [line(e) for e in run.events[-3:]]

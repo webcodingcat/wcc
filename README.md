@@ -161,8 +161,9 @@ asks once before it does.
 Your session starts each phase and reports in two or three lines when one
 is done; in between it costs nothing. Meanwhile you can:
 
-- watch the phase work, line by line, in a terminal: the desktop app opens
-  a tab for it, elsewhere Build gives you the command to paste
+- watch the phase work, line by line: the running background command
+  under the session's message prints each step, each agent and the plans
+  done; `wcc progress --follow` shows the same in a terminal
 - ask how far it is
 - say what you noticed in what is already built; the next phase picks it
   up
