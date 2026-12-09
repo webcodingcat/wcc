@@ -39,10 +39,12 @@ once:
 ```
 claude -p "Build phase <id> of this project with the wcc phase skill." \
   --name wcc-phase-<id> --permission-mode <the mode of this session> \
+  --model <the model ID of this session> \
   --output-format json > .project/phases/run-<id>.json 2> .project/phases/run-<id>.err
 ```
 
-Add `--plugin-dir <path>` when this plugin was loaded that way; the path is
+Without `--model` the process would take the default of the command line,
+which need not be the model the user chose here. Add `--plugin-dir <path>` when this plugin was loaded that way; the path is
 two folders above this skill folder. Create `.project/phases/` first if it
 is missing. Then end your turn; do not wait, poll or read the output while
 it runs. A phase takes from half an hour to a few hours.
