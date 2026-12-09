@@ -88,7 +88,8 @@ out of this run.
 3. Delete `research/experiments/` and the stray files the user agreed to.
 4. Remove each worktree with `git worktree remove <path>`, never with
    `--force`. A worktree git refuses because of changes is named and kept.
-   Then `git worktree prune`.
+   Then `git worktree prune`, and delete the folder `<project
+   folder>-worktrees` next to the project if it is empty.
 5. Delete the merged branches with `git branch -d`, never `-D`.
 6. Commit the changed files, staged by name, with
    the message `Clean up after milestone <n>`, on the base branch.

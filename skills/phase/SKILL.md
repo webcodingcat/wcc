@@ -34,8 +34,10 @@ editing by hand. Words used here:
   of a phase, in ROADMAP.md.
 
 Everything written to the repository is English, and so is the result this
-skill returns; the session that started it reports to the user in their
-language.
+skill returns at its end: only the session that started the run reads it,
+and it reports to the user in their language. The lines you say while you
+work are different: the user reads them as they appear, so they are in the
+language the user has configured, and English without one.
 
 Read a reference file of this skill only when it applies:
 `references/e2e.md` if the project CLAUDE.md has a separate end-to-end
@@ -147,10 +149,11 @@ else is built.
 ## Per phase
 
 Whoever started this run follows it through the lines you say. When a
-step below is done, and after every wave, say one line that starts with
-`STEP:` and names in plain English what is finished and what comes next,
-with the numbers that show progress (`STEP: planned - 6 plans in 3 waves;
-writing the tests now`). Say nothing else for the reader.
+step below is done, and after every wave, say one line that starts with `STEP:` and names in plain words, in the
+user's language, what is finished and what comes next, with the numbers
+that show progress (`STEP: planned - 6 plans in 3 waves; writing the tests
+now`). Between the steps, one short line when something happens that the
+user would want to know is enough.
 
 
 1. **Pick** the first unchecked phase of the current milestone in
@@ -203,7 +206,10 @@ writing the tests now`). Say nothing else for the reader.
    check commands from the project CLAUDE.md.
    At most four agents run at the same time,
    counting implementers and reviewers; plans of one wave running together each get their own
-   worktree. Two plans with end-to-end tests never run at the same time:
+   worktree, in one folder next to the project: `<project
+   folder>-worktrees/<plan ID>`. There the tools of the main checkout do
+   not find a second copy of the code, and the user's folder gets one
+   entry, not one per plan. Two plans with end-to-end tests never run at the same time:
    their runs collide in the real environment. Fixes of blockers and of
    failures at the close go to the `implementer` too. A plan stopped
    `outside the plan` goes to a new `implementer` with the plan ID, the
@@ -295,8 +301,9 @@ with `git worktree remove <path>` and `git branch -d <branch>`, never with
 `--force` or `-D`. If the worktree is refused as modified although `git
 diff` there shows nothing (a stale index entry after a line-ending
 change), stage the files it names with `git add` there and try again;
-when they still refuse, leave them and name them in the report. Keep the worktree of a plan marked `[!]`. At the start, remove the
-same way the worktrees of earlier runs whose branches are merged.
+when they still refuse, leave them and name them in the report. Keep the worktree of a plan marked `[!]`. At the start, remove
+the same way the worktrees of earlier runs whose branches are merged. At
+the close, delete the folder `<project folder>-worktrees` if it is empty.
 
 ## Manual requirements
 
@@ -352,8 +359,9 @@ Set the status before returning:
   `MANUAL_CHECK` if manual checks are open.
 - a plan could not be finished: `wcc set-status BLOCKED`.
 
-Never start the next phase or an item of "Later". End with this result
-and nothing after it:
+Never start the next phase or an item of "Later". Your last
+message is this result and nothing else, no summary before it and nothing
+after it: the session that reads it writes the summary for the user.
 
 ```
 PHASE <id>: done | blocked | nothing to build

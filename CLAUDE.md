@@ -258,6 +258,21 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   minutes. The tool starts the process, not a shell line in the skill:
   the first run had passed `--plugin-dir` for an installed plugin and
   left stdin open.
+- **Plan worktrees live in one folder next to the project**,
+  `<project folder>-worktrees/<plan ID>`. The skill named no place; the
+  first phase process put each worktree next to the project under its own
+  name, which filled the user's folder. Inside `.project/phases/` was
+  considered and left out: linters, formatters and test runners of the
+  main checkout would find a second copy of the code there, and in the
+  same project the formatter had already rewritten `.project/` at the
+  setup.
+- **What a phase says while it works is for the user, what it returns is
+  for the session.** The first phase process wrote three paragraphs in the
+  user's language before its fixed result, which the coordinating session
+  read and rephrased. Now the last message is the result alone, in
+  English; the lines in between, which `wcc progress` shows, are in the
+  user's configured language, which the process loads with the user's own
+  CLAUDE.md.
 - **The coordinating session reads only `wcc status` and the fixed result of the phase.** Everything else it would read is sent again at every
   wake.
 - **A phase asks nobody.** "Discuss" became "Prepare": the planner's
