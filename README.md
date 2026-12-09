@@ -158,12 +158,12 @@ asks once before it does.
 
 ## While it builds
 
-Your session starts each phase, passes on each step it reaches (planned,
-tests written, a wave of plans done) and reports in two or three lines
-when it is done. Meanwhile you can:
+Your session starts each phase and reports in two or three lines when one
+is done; in between it costs nothing. Meanwhile you can:
 
-- ask how far it is, or watch the phase work line by line in a terminal of your
-  own; Build gives you the command to paste
+- watch the phase work, line by line, in a terminal: the desktop app opens
+  a tab for it, elsewhere Build gives you the command to paste
+- ask how far it is
 - say what you noticed in what is already built; the next phase picks it
   up
 - tell the running phase something, or stop it; it resumes where its plan

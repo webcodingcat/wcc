@@ -169,7 +169,7 @@ def cmd_progress(args: argparse.Namespace) -> int:
     if args.result:
         print("\n".join(progress.result(pdir, args.phase)))
     elif args.wait:
-        print("\n".join(progress.wait(pdir, args.phase)))
+        print("\n".join(progress.wait(pdir, args.phase, poll=2.0)))
     elif args.follow:
         try:
             progress.follow(pdir, args.phase, args.lines)

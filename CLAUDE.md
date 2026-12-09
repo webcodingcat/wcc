@@ -121,7 +121,8 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage |
 | `wcc insert-phase F\|B "<title>"` | inserts before the first phase not started |
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
-| `wcc progress [id]` | what the phase in its own process is doing: step, plans done, agents running, last activity; `--follow` stays and prints, `--wait` returns at the next step, the end or after twenty quiet minutes, `--result` prints the result and the session ID |
+| `wcc phase-start <id>`, `wcc phase-stop <id>` | starts the `claude -p` process of a phase detached, its event stream going to `phases/run-<id>.jsonl`; stops it |
+| `wcc progress [id]` | what that process is doing: step, plans done, agents running, last activity; `--follow` stays and prints, `--wait` returns at its end with the result or after twenty quiet minutes |
 | `wcc hook <name>` | the hooks |
 
 Every command reads the files when it runs, so it sees what another
@@ -227,8 +228,7 @@ own. Read them as the modes and steps of `/wcc:project` they became.
 
 ### One process per phase
 
-- **Build starts every phase with `claude -p`** as a background command
-  and is woken once, when it ends. Tried on 2026-12-09 before it was
+- **Build starts every phase with `claude -p`**, detached, and is woken once, when it ends. Tried on 2026-12-09 before it was
   built: a headless run loads a plugin skill marked `user-invocable:
   false`, starts agents and writes files under `acceptEdits`; `--resume`
   continues it with its context; while it runs it is listed as a peer
@@ -240,16 +240,20 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   terminal, where there are no tabs; child sessions of the desktop app had
   failed before (below). Without the `claude` command or its login, Build
   builds the phases in its own session.
-- **The user sees a phase work.** In the first project built this way the
-  user could not tell whether the first phase was working or hanging: the
-  process wrote what it did only into its own transcript. So Build starts
-  it with `--output-format stream-json`, the stream goes to
-  `phases/run-<id>.jsonl`, and `wcc progress` reads it: for the user in a
-  terminal (`--follow`), and for the coordinating session, which waits
-  with `--wait` and passes each step on. A step is a line the phase skill
-  says with `STEP:`; each one wakes the coordinating session once, which
-  costs one turn on its context, so there are few of them. Twenty minutes
-  without a line in the stream are reported as a possible hang.
+- **The user sees a phase work, without the model.** In the first project
+  built this way the user could not tell whether the first phase was
+  working or hanging: the process wrote what it did only into its own
+  transcript. So the tool starts the process (`wcc phase-start`) with its
+  event stream going to `phases/run-<id>.jsonl`, and `wcc progress
+  --follow` shows it live in a terminal: the lines the phase says, the
+  steps it marks with `STEP:`, agents starting and ending, plans done.
+  Passing each step on through the coordinating session was built first
+  and dropped the same day: every wake sends that session's whole context
+  again to repeat what a script already prints. The session is woken once
+  per phase, by `wcc progress --wait`, at the end or after twenty quiet
+  minutes. The tool starts the process, not a shell line in the skill:
+  the first run had passed `--plugin-dir` for an installed plugin and
+  left stdin open.
 - **The coordinating session reads only `wcc status` and the fixed result of the phase.** Everything else it would read is sent again at every
   wake.
 - **A phase asks nobody.** "Discuss" became "Prepare": the planner's
