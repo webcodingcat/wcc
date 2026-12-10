@@ -86,6 +86,7 @@ def run_file(pdir: Path, phase: Optional[str] = None) -> Path:
 
 def load(path: Path) -> Run:
     run = Run(phase=path.stem[len("run-") :], path=path)
+    seen = set()
     for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
         try:
             row = json.loads(raw)
@@ -107,8 +108,13 @@ def load(path: Path) -> Run:
                 if isinstance(block, dict) and block.get("type") == "text" and block.get("text", "").strip():
                     _say(run, at, block["text"])
         elif kind == "system" and sub == "task_started" and row.get("subagent_type"):
-            event = Event(at, "agent", f"{row['subagent_type']}: {_one_line(row.get('description') or '', 80)}")
-            run.running[row.get("task_id") or ""] = event
+            task, what = row.get("task_id") or "", row.get("description") or ""
+            if task in seen:
+                # an agent that is continued keeps its first description: show what it was sent
+                what = "continued - " + (row.get("prompt") or "").split(". ")[0].strip().rstrip(".")
+            seen.add(task)
+            event = Event(at, "agent", f"{row['subagent_type']}: {_one_line(what, 80)}")
+            run.running[task] = event
             run.events.append(Event(at, "agent", "> " + event.text))
         elif kind == "system" and sub == "task_notification":
             event = run.running.pop(row.get("task_id") or "", None)

@@ -257,6 +257,20 @@ class ProgressTests(ProjectCase):
         self.assertIn("Phase 02: the process ended", out)
         self.assertNotIn("Agents running", out)
 
+    def test_a_continued_agent_shows_what_it_was_sent(self):
+        rows = [
+            {"type": "system", "subtype": "task_started", "task_id": "t1", "subagent_type": "wcc:planner",
+             "description": "Prepare phase 02 (step 1)", "prompt": "Step 1 for phase 02 of the project."},
+            {"type": "system", "subtype": "task_notification", "task_id": "t1", "status": "completed"},
+            {"type": "system", "subtype": "task_started", "task_id": "t1", "subagent_type": "wcc:planner",
+             "description": "Prepare phase 02 (step 1)", "prompt": "Step 2 for phase 02. Write PLAN.md and TESTS.md."},
+        ]
+        self.write_run(rows)
+        code, out, _ = self.run_cli("progress")
+        self.assertIn("> wcc:planner: Prepare phase 02 (step 1)", out)
+        self.assertIn("> wcc:planner: continued - Step 2 for phase 02", out)
+        self.assertEqual(out.count("> wcc:planner: Prepare phase 02 (step 1)"), 1)
+
     def test_result_while_running(self):
         self.write_run(self.RUNNING)
         code, out, _ = self.run_cli("progress", "--result")
