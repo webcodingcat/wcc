@@ -56,8 +56,7 @@ command (arrow down, then Enter). It returns once: when the phase
 ended, with its fixed result and the session ID of its process after the
 line `--`, or when nothing happened for twenty minutes, which may be a
 hang. Do not wait, poll or read files while it runs: every turn of yours
-sends this whole conversation again. A phase takes from half an hour to a
-few hours.
+sends this whole conversation again.
 
 In a second terminal the same lines come from `wcc progress --follow`. `wcc` is on
 the path only inside Claude Code; a user who asks for it gets `<plugin
