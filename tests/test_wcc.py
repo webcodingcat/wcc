@@ -361,11 +361,29 @@ class StatusTests(ProjectCase):
         self.assertIn("STATUS: none", out.getvalue())
 
     def test_set_status_allowed(self):
-        code, out, _ = self.run_cli("set-status", "DONE")
+        code, out, _ = self.run_cli("set-status", "MANUAL_CHECK")
+        self.assertEqual(code, 0)
+        self.assertEqual(docs.status_value(self.pdir), "MANUAL_CHECK")
+        self.assertTrue((self.pdir / "STATUS.md").read_text().startswith("STATUS: MANUAL_CHECK\n"))
+        self.assertIn("## Open decisions", (self.pdir / "STATUS.md").read_text())
+
+    def test_done_waits_for_the_manual_checks(self):
+        code, _, err = self.run_cli("set-status", "DONE")
+        self.assertEqual(code, 2)
+        self.assertIn("manual check(s) are open", err)
+        self.assertEqual(docs.status_value(self.pdir), "IN_PROGRESS")
+        path = self.pdir / "STATUS.md"
+        lines = path.read_text().splitlines()
+        start, end = docs.section(lines, "## Open manual checks")
+        kept = [l for i, l in enumerate(lines) if not (start <= i < end and l.startswith("- "))]
+        path.write_text("\n".join(kept) + "\n")
+        code, _, _ = self.run_cli("set-status", "DONE")
         self.assertEqual(code, 0)
         self.assertEqual(docs.status_value(self.pdir), "DONE")
-        self.assertTrue((self.pdir / "STATUS.md").read_text().startswith("STATUS: DONE\n"))
-        self.assertIn("## Open decisions", (self.pdir / "STATUS.md").read_text())
+
+    def test_done_with_open_checks_on_the_users_word(self):
+        code, _, _ = self.run_cli("set-status", "DONE", "--force")
+        self.assertEqual(code, 0)
 
     def test_set_status_refuses_a_jump(self):
         code, _, err = self.run_cli("set-status", "IDEA")

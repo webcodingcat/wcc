@@ -19,7 +19,8 @@ Stop and say why if one does not hold:
 
 - `.project/STATUS.md` exists and its first line is `STATUS: DONE`. Any
   other value means a phase or a manual check is still open; say
-  what `wcc status` shows instead.
+  what `wcc status` shows instead. A user who wants to publish while a
+  check is open is asked that check first: one answer settles it.
 - The project is a git repository, the base branch named in STATUS.md is
   checked out, and the working tree has no uncommitted changes to tracked
   files. If it has, show them and stop.

@@ -114,7 +114,7 @@ skills and agents call it instead of reading, counting or editing.
 |---------|------|
 | `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version |
 | `wcc init` | creates the project CLAUDE.md and the first files in `.project/`; keeps what exists |
-| `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py` (`--force` otherwise) |
+| `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py`, and `DONE` only with no manual check open (`--force` otherwise) |
 | `wcc next-id phase\|F\|B\|Q` | next free number, counting the `Done:` lines |
 | `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present |
 | `wcc tests <phase>` | looks for every test of TESTS.md in the code |
@@ -874,6 +874,13 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   milestone branch and did not say that they were released. The note
   now goes into the clean-up commit, and is corrected only if the
   publication fails.
+- **`DONE` waits for the manual checks.** In the third project the user
+  wrote "publish it as soon as F1 is done" while the check of F1 was
+  asked. The session set `DONE`, published, recorded that the check was
+  open and left the phase folders, because the release question had been
+  skipped: a published milestone with the status `DONE` and one open
+  check. The tool now refuses `DONE` while "Open manual checks" has a
+  line, so the session asks the check first.
 - **`/wcc:upgrade` brings projects along.** It knows no project, only the
   migration catalogue and the current templates, changes the form of the
   files, never their decisions, and asks once.

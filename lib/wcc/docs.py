@@ -95,6 +95,13 @@ def set_status(pdir: Path, value: str, force: bool = False) -> Optional[str]:
             f"{old} -> {value} is no allowed change (from {old}: {', '.join(allowed) or 'none'}); "
             "pass --force if it is meant"
         )
+    if value == "DONE" and not force:
+        waiting = status_list(pdir, terms.OPEN_CHECKS_HEADING)
+        if waiting:
+            raise WccError(
+                f"{len(waiting)} manual check(s) are open: {'; '.join(w[:60] for w in waiting)}. "
+                "A milestone is done when the user has answered them; pass --force only on the user's word"
+            )
     lines = read(path).splitlines()
     for i, line in enumerate(lines):
         if line.startswith(terms.STATUS_PREFIX):

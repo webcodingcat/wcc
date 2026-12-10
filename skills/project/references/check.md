@@ -92,7 +92,9 @@ user answers it as `change.md` says.
 Otherwise record directly:
 
 - **check ok**: `Result: fits` in its `CHECKS.md`, and remove its line from
-  "Open manual checks".
+  "Open manual checks". When no line is left there and no phase of the
+  milestone is open, `wcc set-status DONE`; the tool refuses it while a
+  check is open.
 - **check does not fit**: `Result: does not fit, see plan` in its
   `CHECKS.md`, and a finding on its requirement as below. Its line stays
   under "Open manual checks" until the fix is built and the check fits.
