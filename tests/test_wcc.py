@@ -294,6 +294,18 @@ class ProgressTests(ProjectCase):
             time.sleep(0.1)
         self.assertFalse(progress.alive(self.pdir, "02"))
 
+    def test_wait_stops_a_process_that_lingers_after_its_result(self):
+        script = "import json,time;print(json.dumps({'type':'result','result':'PHASE 02: done','session_id':'s9'}),flush=True);time.sleep(60)"
+        progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", script])
+        began = time.time()
+        out = progress.wait(self.pdir, "02", poll=0.1, settle=0.5)
+        self.assertLess(time.time() - began, 10)
+        self.assertIn("PHASE 02: done", out[1])
+        deadline = time.time() + 5
+        while progress.alive(self.pdir, "02") and time.time() < deadline:
+            time.sleep(0.1)
+        self.assertFalse(progress.alive(self.pdir, "02"))
+
     def test_process_that_dies_without_a_result(self):
         progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", "print('{}')"])
         code, out, _ = self.run_cli("progress", "02", "--wait")

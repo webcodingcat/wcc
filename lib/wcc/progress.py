@@ -268,8 +268,12 @@ def stop(pdir: Path, phase: str) -> bool:
 
 
 def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, poll: float = 5.0,
-         echo=None) -> List[str]:
+         echo=None, settle: float = 60.0) -> List[str]:
     """Returns when the phase's process ended, or when it went quiet.
+
+    A process that has given its fixed result and says nothing for `settle`
+    seconds is only waiting for something it left behind (a wake-up it
+    scheduled); it is stopped, so the result stands and nobody waits for it.
 
     `echo` gets every new line as it happens: the app shows the output of a
     running background command, so the user reads along without a turn."""
@@ -289,6 +293,10 @@ def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, p
         shown = len(run.events)
         has_pid = _pid(pdir, run.phase) is not None
         ended = not alive(pdir, run.phase) if has_pid else run.result is not None
+        if (not ended and run.result is not None and run.result.lstrip().startswith("PHASE ")
+                and time.time() - run.last_activity >= settle):
+            stop(pdir, run.phase)
+            ended = True
         if ended:
             if run.result is None:
                 return [f"Phase {run.phase}: the process ended without a result"] + [line(e) for e in run.events[-5:]]

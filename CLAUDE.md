@@ -122,7 +122,7 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc insert-phase F\|B "<title>"` | inserts before the first phase not started |
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
 | `wcc phase-start <id>`, `wcc phase-stop <id>` | starts the `claude -p` process of a phase detached, its event stream going to `phases/run-<id>.jsonl`; stops it |
-| `wcc progress [id]` | what that process is doing: step, plans done, agents running, last activity; `--follow` stays and prints, `--wait` prints the same and returns at its end with the result or after twenty quiet minutes |
+| `wcc progress [id]` | what that process is doing: step, plans done, agents running, last activity; `--follow` stays and prints, `--wait` prints the same and returns at its end with the result, stopping a process that lingers after it, or after twenty quiet minutes |
 | `wcc hook <name>` | the hooks |
 
 Every command reads the files when it runs, so it sees what another
@@ -268,6 +268,16 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   minutes. The tool starts the process, not a shell line in the skill:
   the first run had passed `--plugin-dir` for an installed plugin and
   left stdin open.
+- **A phase's process is stopped once its result stands.** In the second
+  project the third phase had scheduled a wake-up for itself while it
+  waited for agents. It gave its result, the process stayed alive for
+  seventeen minutes until the wake-up fired, and the phase then wrote a
+  second result, "nothing new was built", which replaced the first; the
+  coordinating session had no test state to report. So the phase skill
+  forbids wake-ups, and `wcc progress --wait` stops a process that has
+  said `PHASE <id>:` and nothing for a minute. A result in the middle of
+  the stream, after which a background task wakes the process, does not
+  start with that line.
 - **Plan worktrees live in one folder next to the project**,
   `<project folder>-worktrees/<plan ID>`. The skill named no place; the
   first phase process put each worktree next to the project under its own

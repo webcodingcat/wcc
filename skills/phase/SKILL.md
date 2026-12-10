@@ -84,7 +84,9 @@ copies: the plan ID and the phase folder, not the plan text, the rows or
 the sections. Agents return a short result in a fixed form; ask for nothing
 more. When an agent is "waiting on its own background work", end
 the turn without a tool call. Start your own long runs in the background and
-wait for their notice.
+wait for their notice. Schedule no wake-up or timer for yourself: every
+agent and background run reports when it ends, and a wake-up still pending
+keeps this process alive after the phase is done.
 
 ## At the start
 
@@ -152,7 +154,8 @@ Whoever started this run follows it through the lines you say. When a
 step below is done, and after every wave, say one line that starts with `STEP:` and names in plain words, in that language, what is finished and what comes next, with the numbers
 that show progress (`STEP: planned - 6 plans in 3 waves; writing the tests
 now`). Between the steps, one short line when something happens that the
-user would want to know is enough.
+user would want to know is enough. That you are waiting is no such line:
+the agents that run are shown to the user already.
 
 
 1. **Pick** the first unchecked phase of the current milestone in
