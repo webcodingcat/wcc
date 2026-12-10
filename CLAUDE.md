@@ -326,6 +326,12 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   the roadmap as it reads then. In the same project Check searched the
   plugin folder for the form in which a feedback phase reads its
   findings, so `check.md` names the file's form.
+- **`wcc check` was written against small projects.** Run on the
+  reference project before its upgrade, it reported a requirement without
+  a test level, because a note followed the level on the line, and fifteen
+  placeholders that were command lines in code blocks, a code span over
+  two lines and window titles in quotes. The level may now be followed by
+  a note, and code and quoted texts are no placeholders.
 - **Python is a prerequisite.** wcc had none before, because a script has
   to run on every operating system. `bin/wcc` is an `sh` starter, which on
   Windows runs in Git Bash, and looks for `python3`, `python` or `py -3`.
