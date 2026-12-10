@@ -34,7 +34,8 @@ Stop and say why if one does not hold:
 
 Find, without changing anything:
 
-1. **Phase folders**: each folder in `phases/` whose phase is a checked
+1. **Phase folders**: the files `phases/run-*` the phase processes left,
+   and each folder in `phases/` whose phase is a checked
    line in the section of a tagged milestone in ROADMAP.md. A folder of an
    unchecked phase, or one that "Open manual checks" in STATUS.md names,
    stays; name it. If git tracks files in `phases/` (`git ls-files
