@@ -35,7 +35,8 @@ setup found:
 **In a process of its own**, when `claude auth status` reports a login:
 
 ```
-wcc phase-start <id> --model <model> --permission-mode <the mode of this session>
+wcc phase-start <id> --model <model> --permission-mode <the mode of this session> \
+  --language <the language you talk to the user in>
 ```
 
 It starts the process and returns at once. `<model>` is the model of this

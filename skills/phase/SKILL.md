@@ -36,8 +36,8 @@ editing by hand. Words used here:
 Everything written to the repository is English, and so is the result this
 skill returns at its end: only the session that started the run reads it,
 and it reports to the user in their language. The lines you say while you
-work are different: the user reads them as they appear, so they are in the
-language the user has configured, and English without one.
+work are different: the user reads them as they appear, so they are in the language the call names, and English if it names
+none.
 
 Read a reference file of this skill only when it applies:
 `references/e2e.md` if the project CLAUDE.md has a separate end-to-end
@@ -149,8 +149,7 @@ else is built.
 ## Per phase
 
 Whoever started this run follows it through the lines you say. When a
-step below is done, and after every wave, say one line that starts with `STEP:` and names in plain words, in the
-user's language, what is finished and what comes next, with the numbers
+step below is done, and after every wave, say one line that starts with `STEP:` and names in plain words, in that language, what is finished and what comes next, with the numbers
 that show progress (`STEP: planned - 6 plans in 3 waves; writing the tests
 now`). Between the steps, one short line when something happens that the
 user would want to know is enough.

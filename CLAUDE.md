@@ -280,9 +280,11 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   for the session.** The first phase process wrote three paragraphs in the
   user's language before its fixed result, which the coordinating session
   read and rephrased. Now the last message is the result alone, in
-  English; the lines in between, which `wcc progress` shows, are in the
-  user's configured language, which the process loads with the user's own
-  CLAUDE.md.
+  English; the lines in between, which `wcc progress` shows, are in
+  the language Build passes with `--language`. "The configured language"
+  was the rule for a day: the user had none configured, the conversation
+  ran in German because they wrote German, and the first phase of the
+  second project spoke English.
 - **The coordinating session reads only `wcc status` and the fixed result of the phase.** Everything else it would read is sent again at every
   wake.
 - **A phase asks nobody.** "Discuss" became "Prepare": the planner's

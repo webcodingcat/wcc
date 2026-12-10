@@ -205,7 +205,7 @@ def follow(pdir: Path, phase: Optional[str], lines: int, poll: float = 2.0) -> N
 
 
 def start(pdir: Path, phase: str, model: str, permission_mode: str, resume: Optional[str] = None,
-          say: Optional[str] = None, command: Optional[List[str]] = None) -> int:
+          say: Optional[str] = None, command: Optional[List[str]] = None, language: Optional[str] = None) -> int:
     """Starts the process that builds one phase, detached, and returns its pid."""
     folder = pdir / "phases"
     folder.mkdir(exist_ok=True)
@@ -217,6 +217,8 @@ def start(pdir: Path, phase: str, model: str, permission_mode: str, resume: Opti
             raise WccError("no `claude` command on the PATH: build the phase in this session")
         plugin = Path(__file__).resolve().parents[2]
         prompt = say or f"Build phase {phase} of this project with the wcc phase skill."
+        if language:
+            prompt += f" The user reads the lines you say while you work: write them in {language}."
         command = [claude, "-p", prompt, "--name", f"wcc-phase-{phase}", "--model", model,
                    "--permission-mode", permission_mode, "--plugin-dir", str(plugin),
                    "--output-format", "stream-json", "--verbose"]

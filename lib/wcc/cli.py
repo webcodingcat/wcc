@@ -183,7 +183,8 @@ def cmd_progress(args: argparse.Namespace) -> int:
 
 def cmd_phase_start(args: argparse.Namespace) -> int:
     pdir = docs.project_dir(args.project)
-    pid = progress.start(pdir, args.id, args.model, args.permission_mode, args.resume, args.say)
+    pid = progress.start(pdir, args.id, args.model, args.permission_mode, args.resume, args.say,
+                         language=args.language)
     print(f"phase {args.id} started (pid {pid}); `wcc progress {args.id} --wait` returns when it ends")
     return 0
 
@@ -251,6 +252,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--permission-mode", required=True)
     p.add_argument("--resume", help="session ID of the phase's earlier process, to continue it")
     p.add_argument("--say", help="what to tell the process instead of the standard order (with --resume)")
+    p.add_argument("--language", help="the language the user reads the progress lines in, e.g. German")
     p.set_defaults(func=cmd_phase_start)
     p = sub.add_parser("phase-stop", help="stop the process of a phase")
     p.add_argument("id")
