@@ -1025,9 +1025,11 @@ vision (a re-implementation of an existing API with many resource types).
    26 to 31 dollars per project, nine tenths of it Opus; no plan blocked
    and none that Sonnet could not finish. The plugin changed while they
    ran, so no project ran under one version. Untried: a blocked phase and
-   its `--resume`, the upgrade of a 0.39 project, clarification sessions,
+   its `--resume`, clarification sessions,
    the handover in the terminal, and `wcc progress --wait` stopping a
-   process that lingers.
+   process that lingers. The upgrade ran once, on the reference
+   project from 0.36.0: one minute, no question, one commit, the
+   project's own section of CLAUDE.md untouched.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH; neither was run there.
 3. **The transcript format the context hook reads is not documented** and

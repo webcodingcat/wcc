@@ -24,7 +24,8 @@ Newest entries first.
 
 ## 0.40.0 One command, no options
 
-- Detect: a file in `.project/` or the project `CLAUDE.md` names
+- Detect: a file in `.project/`, other than those in `decisions/`, or
+  the project `CLAUDE.md` names
   `/wcc:idea`, `/wcc:spec`, `/wcc:change`, `/wcc:report`, `/wcc:feedback`,
   `/wcc:phase`, `/wcc:prepare`, `/wcc:status`, `/wcc:release`,
   `/wcc:options`, `/wcc:upgrade` or `/wcc:prototype`; or
@@ -35,7 +36,8 @@ Newest entries first.
   lines the project wrote itself ("Next:" in STATUS.md, entries of
   DECISIONS.md), replace the command with `/wcc:project`. Leave every
   other "feedback" as it is (FEEDBACK.md, feedback phases, `source:
-  feedback`). Delete OPTIONS.md (`git rm` where it is tracked): its
+  feedback`), and the records in `decisions/`, which keep the commands
+  of their time. Delete OPTIONS.md (`git rm` where it is tracked): its
   options are fixed now. Remove the lines `Stops for: manual check` from
   ROADMAP.md; manual checks wait for the end of the milestone.
 - Follow-up: if OPTIONS.md set `Accept assumptions: no`, `Chain phases:
