@@ -697,6 +697,13 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   each other and with the implementers.
 - **Implementation runs in its own agent**, the `implementer`, with only the
   tools it needs and its fixed rules, so the prompt holds only the plan ID.
+- **The implementer reports after its commit, not with it.** In the
+  third project three of twelve Sonnet implementers sent their commit
+  command and the hand-back of their report in one step, and because the
+  commit hash was not known yet the report read "placeholder". The phase
+  noticed, looked at the branch itself and ran the checks again, which
+  cost its turns. The agent now writes the result only after its last
+  command has returned.
 - **Agents wait for their own commands inside their turn**, with a
   foreground loop for long ones; a command still running when an agent
   returns wakes the main session again and again.

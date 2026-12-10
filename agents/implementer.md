@@ -76,7 +76,9 @@ you return wakes the main session again and again.
 Your last message is this result, filled in, in English and nothing else,
 at most about fifteen lines; one sentence per item, details are in the
 commit. Without it the main session has to search your worktree for what
-you did:
+you did. Write it only after your last command has returned, the commit
+included, never in the same step as that command; where a tool hands your
+report to the caller, the result is that tool's message:
 
 ```
 Status: green | not green after <n> attempts | stopped: <reason>
