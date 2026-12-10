@@ -229,8 +229,9 @@ user would want to know is enough.
    group), the phase folder and the commits, fixes of failures outside the
    plan included. Fix blockers, write
    decisions to "Open decisions", and take backlog items in as
-   `references/backlog.md` says: most reviews add none. Then mark the plan
-   and its tasks `[x]`. No second review round.
+   `references/backlog.md` says: most reviews add none. Then `wcc plan
+   tick <plan ID>` marks the plan and its tasks `[x]`. No second review
+   round.
 10. **Close.** Merge the plan worktrees. Run the documentation plan: give
     the `doc-writer` the phase ID, the phase folder and the changed files; it
     runs first because the verifier and the `DOC` tests check what it

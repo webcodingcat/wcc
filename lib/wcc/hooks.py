@@ -16,8 +16,8 @@ from typing import List, Optional
 from . import terms
 
 TAIL_BYTES = 256 * 1024
-WARN_TOKENS = 150_000
-HANDOVER_TOKENS = 250_000
+WARN_TOKENS = 200_000
+HANDOVER_TOKENS = 300_000
 
 WARN_TEXT = (
     "wcc: this session's context is at about {size}k tokens. Make sure everything "

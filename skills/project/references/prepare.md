@@ -131,7 +131,10 @@ it is in effect.
 - No project scaffold yet: create it as SPEC.md and ARCHITECTURE.md describe
   it: package manifest, test framework, linter, build, and one trivial test
   that passes. Use the versions named in SPEC.md. Add no feature code; that
-  belongs to the phases.
+  belongs to the phases. Configure the linter and the formatter so that
+  they leave `.project/` and the project CLAUDE.md alone: the `wcc` tool
+  reads those files by their line structure, and a formatter that reflows
+  them breaks it. Run `wcc check` after the first format run.
 - Add `.project/research/experiments/` to `.gitignore`. It is the scratch folder of
   the feasibility check; Elaboration deletes it, and if an interrupted run
   left it behind, it must not be committed or built.
@@ -166,9 +169,12 @@ Run build, linter and tests. All three must succeed. Then:
   `main` and `wcc/milestone-*` and on pull requests
 - commit
 - with a remote: push `main` and the base branch, wait for the CI run of
-  the base branch's pushed commit inside your turn, with a time limit, and fix what fails
+  the base branch's pushed commit inside your turn and fix what fails
   on the hosted runner without changing what a test checks; the setup is
-  done when it is green
+  done when it is green. A host may start no run for the first push into
+  a repository it has just created: if none shows after two minutes, push
+  one empty commit and wait two more; if there is still none, record it
+  under "Next" in STATUS.md, tell the user where to look, and go on
 
 ## Step 6: report
 

@@ -547,32 +547,32 @@ class HookTests(ProjectCase):
         return hooks.context_budget(data)
 
     def test_reads_the_last_main_turn(self):
-        self.write_transcript(160_000)
-        self.assertEqual(hooks.context_tokens(self.transcript), 160_000)
+        self.write_transcript(210_000)
+        self.assertEqual(hooks.context_tokens(self.transcript), 210_000)
 
     def test_below_the_threshold_says_nothing(self):
         self.write_transcript(90_000)
         self.assertIsNone(self.call())
 
     def test_warns_once_then_hands_over_once(self):
-        self.write_transcript(160_000)
+        self.write_transcript(210_000)
         first = self.call()
-        self.assertIn("about 160k tokens", first["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("about 210k tokens", first["hookSpecificOutput"]["additionalContext"])
         self.assertEqual(first["hookSpecificOutput"]["hookEventName"], "PostToolUse")
         self.assertIsNone(self.call())
-        self.write_transcript(260_000)
+        self.write_transcript(310_000)
         second = self.call()
         self.assertIn("hand over", second["hookSpecificOutput"]["additionalContext"])
         self.assertIsNone(self.call())
 
     def test_handover_level_also_settles_the_warning(self):
-        self.write_transcript(260_000)
+        self.write_transcript(310_000)
         self.assertIsNotNone(self.call())
-        self.write_transcript(160_000)
+        self.write_transcript(210_000)
         self.assertIsNone(self.call())
 
     def test_compaction_resets_the_levels(self):
-        self.write_transcript(160_000)
+        self.write_transcript(210_000)
         self.assertIsNotNone(self.call())
         result = hooks.after_compact({"session_id": "s-1", "cwd": str(self.root)})
         self.assertEqual(result["hookSpecificOutput"]["hookEventName"], "SessionStart")
@@ -580,7 +580,7 @@ class HookTests(ProjectCase):
         self.assertIsNotNone(self.call())
 
     def test_subagents_and_other_projects_are_skipped(self):
-        self.write_transcript(260_000)
+        self.write_transcript(310_000)
         self.assertIsNone(self.call(agent_id="a-1"))
         with tempfile.TemporaryDirectory() as other:
             os.environ["CLAUDE_PROJECT_DIR"] = other

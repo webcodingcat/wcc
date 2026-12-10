@@ -212,9 +212,15 @@ own. Read them as the modes and steps of `/wcc:project` they became.
 - **Every round is recorded before the turn ends.** The files are what a
   compaction or a new session keeps.
 - **A long conversation hands over.** The hook names two levels of context
-  size (150k and 250k tokens, the assumption of the first version; the
-  colleague uses 250k and 300k); at the upper one the conversation writes
-  HANDOVER.md and starts a fresh session. Build only gets the reminder:
+  size, 200k and 300k tokens (the colleague uses 250k and 300k); at the
+  upper one the conversation writes HANDOVER.md and starts a fresh
+  session. The first version had 150k and 250k. In the first project a
+  session of the desktop app started at 80k before anything was said, the
+  lower level came in the middle of Elaboration, and the conversation up
+  to the approval and the setup took 200k. The handover itself worked: the
+  next session started at 81k and went on from the note. The user had
+  missed its announcement, the last of five points of a report, so it is
+  the first paragraph now, with the size and the reason. Build only gets the reminder:
   the user chose that it goes on.
 - **No plan mode.** Claude Code's plan mode allows writing only a plan
   file outside the project, and the conversation has to record every round
@@ -812,6 +818,11 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   and the next milestone, because it deletes and publishes and asks once
   first. It needs no migration: a project without the section publishes
   nothing.
+- **Formatters keep off the planning documents.** In the first project
+  under 0.40.0 the setup's formatter reflowed `.project/` and joined the
+  success criteria of every phase into one line; `wcc check` found it at
+  the next step. The setup now excludes `.project/` and the project
+  CLAUDE.md when it configures linter and formatter.
 - **The milestone tag follows the milestone.** The close of the last
   phase set `wcc-milestone-<n>` "unless the tag exists". In the first
   project under 0.40.0 the user's wishes at the manual checks became a
@@ -950,17 +961,22 @@ vision (a re-implementation of an existing API with many resource types).
 
 ## Open points
 
-1. **Nothing of 0.40.0 has run in a project.** Tried are the tool (unit
-   tests), the hooks (by hand, with sample input) and the start of a
-   process per phase (with a probe skill). Untried: the conversation in
-   its modes, a real phase in a headless process (permissions over hours,
-   the permission classifier without a user in view), the upgrade of a
-   0.39 project, a handover.
+1. **One project has run under 0.40.0**, in the desktop app, on
+   2026-12-09 and -10: a small browser game from the idea to its release,
+   five phases in processes of their own (13 to 23 minutes and 2.70 to
+   7.60 dollars each, about 26 dollars together, nine tenths of it Opus),
+   no permission refused, no plan blocked, no plan that Sonnet could not
+   finish. The plugin changed while it ran, so no part of it ran under one
+   version. Untried: `wcc init`, `wcc phase-start` and the progress lines
+   at the conversation in a real Build, a blocked phase and its
+   `--resume`, the upgrade of a 0.39 project, clarification sessions, and
+   all of it in the terminal.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH; neither was run there.
 3. **The transcript format the context hook reads is not documented** and
    may change; the hook then says nothing.
-4. **The thresholds of the context reminder (150k, 250k) are a guess.**
+4. **The thresholds of the context reminder (200k, 300k)** rest on one
+   project.
 5. **Session tools.** Clarification sessions and the handover use
    `mcp__ccd_session__start_session` (Claude Code Desktop). Whether the
    session starts at once or shows a card first is untested; the skill

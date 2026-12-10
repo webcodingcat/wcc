@@ -190,7 +190,12 @@ upper level, or the user asks for a fresh session:
 3. Start a new session in this folder with `/wcc:project` as its first
    message (`mcp__ccd_session__start_session`, fresh context,
    `use_worktree: false`); without a session tool, ask the user to open one
-   and type `/wcc:project`. Then stop here.
+   and type `/wcc:project`.
+4. Tell the user, as the first paragraph of your message and not as one
+   point among others: that this conversation has grown to about <size>
+   tokens, that every further turn sends all of it again, that everything
+   is written down, and what happens now (the new session opens by itself,
+   or what they open and type). Then stop here.
 
 Before entering Build, hand over first if the reminder has already named
 the lower level: the session that coordinates a milestone is woken after

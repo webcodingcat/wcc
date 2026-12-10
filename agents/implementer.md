@@ -73,8 +73,10 @@ you return wakes the main session again and again.
 
 ## Result
 
-Return, in English, in this form and nothing else, at most about fifteen
-lines; one sentence per item, details are in the commit:
+Your last message is this result, filled in, in English and nothing else,
+at most about fifteen lines; one sentence per item, details are in the
+commit. Without it the main session has to search your worktree for what
+you did:
 
 ```
 Status: green | not green after <n> attempts | stopped: <reason>
