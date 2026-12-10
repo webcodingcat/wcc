@@ -299,7 +299,7 @@ def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, p
         shown = len(run.events)
         has_pid = _pid(pdir, run.phase) is not None
         ended = not alive(pdir, run.phase) if has_pid else run.result is not None
-        if (not ended and run.result is not None and run.result.lstrip().startswith("PHASE ")
+        if (not ended and run.result is not None and re.search(r"^PHASE \S+:", run.result, re.M)
                 and time.time() - run.last_activity >= settle):
             stop(pdir, run.phase)
             ended = True
