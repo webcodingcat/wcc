@@ -366,7 +366,10 @@ def load_requirements(pdir: Path) -> Tuple[List[Requirement], List[CoverageRow]]
                 while j < len(lines) and lines[j].startswith("  ") and lines[j].strip():
                     text += " " + lines[j].strip()
                     j += 1
-                level = re.search(r"\[([a-z0-9 |]+)\]\s*$", text)
+                # the level ends the line; a note may follow it
+                level = re.search(r"\[([a-z0-9 |]+)\]\s*$", text) or re.search(
+                    r"\[(" + "|".join(terms.TEST_LEVELS) + r")\]", text
+                )
                 reqs.append(
                     Requirement(
                         m.group(1),

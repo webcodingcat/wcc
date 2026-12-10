@@ -15,6 +15,19 @@ from typing import List, Tuple
 from . import docs, terms
 
 PLACEHOLDER_RE = re.compile(r"<(?:[a-z][^<>\n|]*|\.\.\.)>")
+FENCE_RE = re.compile(r"^[ \t]*```.*?^[ \t]*```[ \t]*$", re.S | re.M)
+SPAN_RE = re.compile(r"`[^`]{0,400}`")
+QUOTE_RE = re.compile(r'"[^"\n]*"')
+
+
+def _without_code(text: str) -> str:
+    """Drop fenced blocks, code spans and quoted texts, keeping the line
+    count: what stands there is an example or a text of the product, not a
+    gap in the document."""
+    blank = lambda m: "\n" * m.group(0).count("\n")
+    return QUOTE_RE.sub("", SPAN_RE.sub(blank, FENCE_RE.sub(blank, text)))
+
+
 SKIP_DIRS = {".git", "node_modules", ".project", "vendor", "dist", "build", "target", ".venv", "__pycache__"}
 
 # Documents that must exist once the project has reached a status.
@@ -46,7 +59,7 @@ def check_documents(pdir: Path) -> Tuple[List[str], List[str]]:
     for name in ("IDEA.md", "REQUIREMENTS.md", "SPEC.md", "ARCHITECTURE.md", "ROADMAP.md", "UI-SPEC.md"):
         path = pdir / name
         if path.exists():
-            text = re.sub(r"`[^`\n]*`", "", docs.strip_comments(docs.read(path)))
+            text = _without_code(docs.strip_comments(docs.read(path)))
             for number, line in enumerate(text.splitlines(), 1):
                 found = PLACEHOLDER_RE.findall(line)
                 if found:

@@ -326,6 +326,12 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   the roadmap as it reads then. In the same project Check searched the
   plugin folder for the form in which a feedback phase reads its
   findings, so `check.md` names the file's form.
+- **`wcc check` was written against small projects.** Run on the
+  reference project before its upgrade, it reported a requirement without
+  a test level, because a note followed the level on the line, and fifteen
+  placeholders that were command lines in code blocks, a code span over
+  two lines and window titles in quotes. The level may now be followed by
+  a note, and code and quoted texts are no placeholders.
 - **Python is a prerequisite.** wcc had none before, because a script has
   to run on every operating system. `bin/wcc` is an `sh` starter, which on
   Windows runs in Git Bash, and looks for `python3`, `python` or `py -3`.
@@ -881,6 +887,12 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   skipped: a published milestone with the status `DONE` and one open
   check. The tool now refuses `DONE` while "Open manual checks" has a
   line, so the session asks the check first.
+- **A project rule older than a default is asked about once.** The
+  reference project had decided "phases do not push" before the plugin
+  let every phase push its milestone branch, and its CI ran only on
+  `main`. The upgrade to 0.40.0 kept the rule, as it keeps every rule of
+  a project, and said nothing; the user wanted the project to follow the
+  plugin. A migration entry now detects the old rule and asks.
 - **`/wcc:upgrade` brings projects along.** It knows no project, only the
   migration catalogue and the current templates, changes the form of the
   files, never their decisions, and asks once.
@@ -1019,9 +1031,11 @@ vision (a re-implementation of an existing API with many resource types).
    26 to 31 dollars per project, nine tenths of it Opus; no plan blocked
    and none that Sonnet could not finish. The plugin changed while they
    ran, so no project ran under one version. Untried: a blocked phase and
-   its `--resume`, the upgrade of a 0.39 project, clarification sessions,
+   its `--resume`, clarification sessions,
    the handover in the terminal, and `wcc progress --wait` stopping a
-   process that lingers.
+   process that lingers. The upgrade ran once, on the reference
+   project from 0.36.0: one minute, no question, one commit, the
+   project's own section of CLAUDE.md untouched.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH; neither was run there.
 3. **The transcript format the context hook reads is not documented** and

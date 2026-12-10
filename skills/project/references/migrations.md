@@ -24,7 +24,8 @@ Newest entries first.
 
 ## 0.40.0 One command, no options
 
-- Detect: a file in `.project/` or the project `CLAUDE.md` names
+- Detect: a file in `.project/`, other than those in `decisions/`, or
+  the project `CLAUDE.md` names
   `/wcc:idea`, `/wcc:spec`, `/wcc:change`, `/wcc:report`, `/wcc:feedback`,
   `/wcc:phase`, `/wcc:prepare`, `/wcc:status`, `/wcc:release`,
   `/wcc:options`, `/wcc:upgrade` or `/wcc:prototype`; or
@@ -35,7 +36,8 @@ Newest entries first.
   lines the project wrote itself ("Next:" in STATUS.md, entries of
   DECISIONS.md), replace the command with `/wcc:project`. Leave every
   other "feedback" as it is (FEEDBACK.md, feedback phases, `source:
-  feedback`). Delete OPTIONS.md (`git rm` where it is tracked): its
+  feedback`), and the records in `decisions/`, which keep the commands
+  of their time. Delete OPTIONS.md (`git rm` where it is tracked): its
   options are fixed now. Remove the lines `Stops for: manual check` from
   ROADMAP.md; manual checks wait for the end of the milestone.
 - Follow-up: if OPTIONS.md set `Accept assumptions: no`, `Chain phases:
@@ -69,6 +71,20 @@ Newest entries first.
   changed.
   Tell the user that the folders now exist only in this checkout and that
   earlier milestone tags still hold those committed before.
+
+## 0.35.0 Phases push the milestone branch
+
+- Detect: "Repository" in SPEC.md names a host, and SPEC.md or the
+  project `CLAUDE.md` says that phases do not push, or the CI workflow
+  SPEC.md names does not run on pushes to `wcc/milestone-*`.
+- Do: nothing; the project decided this.
+- Follow-up: ask once whether the project takes the behaviour of the
+  plugin: every phase pushes its milestone branch, the CI runs on it, and
+  the next phase reads that result at its start; `main` still gets only
+  what Release merges. On a yes, change it as `change.md` says: "Repository"
+  in SPEC.md, the project's rule in `CLAUDE.md`, the entry in DECISIONS.md,
+  the triggers of the workflow and what the developer documentation says
+  about them.
 
 ## 0.32.14 Revoked decisions leave DECISIONS.md
 

@@ -86,7 +86,7 @@ REQUIREMENTS = """# REQUIREMENTS: demo
 
 ### Documentation (`DOC`)
 
-- DOC-01 every command is described [unit]
+- DOC-01 every command is described [unit]; that the text reads well is checked by hand
 
 ## Later
 
@@ -524,7 +524,10 @@ class CheckTests(ProjectCase):
         self.edit("REQUIREMENTS.md", "| AUTH-02 | 02 | |\n", "| AUTH-02 | 03 | |\n| GONE-01 | 02 | |\n")
         self.edit("ROADMAP.md", "      2. the name can be changed\n", "")
         self.edit("DECISIONS.md", "- What: sessions", "- Replaces: 2026-12-01 Sessions in a cookie\n- What: sessions")
-        (self.pdir / "SPEC.md").write_text("# SPEC\n\n- Language: <language and version>\n- path `phases/<id>/` is fine\n")
+        (self.pdir / "SPEC.md").write_text(
+            "# SPEC\n\n- Language: <language and version>\n- path `phases/<id>/` is fine\n"
+            "- a span over two lines `tool --range\n  <public range>` is fine\n- a window titled \"Console: <server>\"\n\n```\ntool create <name>\n```\n"
+        )
         code, out, _ = self.run_cli("check")
         self.assertEqual(code, 1)
         for expected in (
@@ -541,6 +544,9 @@ class CheckTests(ProjectCase):
         ):
             self.assertIn(expected, out)
         self.assertNotIn("SPEC.md:4", out)
+        self.assertNotIn("<public range>", out)
+        self.assertNotIn("placeholder <name>", out)
+        self.assertNotIn("<server>", out)
         self.assertNotIn("DOC-01 has 0 rows", out)
 
     def test_missing_documents(self):
