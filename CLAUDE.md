@@ -852,6 +852,13 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   fifth phase of the same milestone, and its close left the tag on the
   fourth. The tag is local and never pushed, so the close and Release
   move it to the head of the milestone branch.
+- **The release is noted before the merge.** Release wrote the line
+  about the published version into STATUS.md as its last step. In the
+  second project under 0.40.0 that commit came after the merge and the
+  tags, so `main` and `wcc-milestone-1` lay one commit behind the
+  milestone branch and did not say that they were released. The note
+  now goes into the clean-up commit, and is corrected only if the
+  publication fails.
 - **`/wcc:upgrade` brings projects along.** It knows no project, only the
   migration catalogue and the current templates, changes the form of the
   files, never their decisions, and asks once.

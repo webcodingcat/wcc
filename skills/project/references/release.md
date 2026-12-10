@@ -95,9 +95,13 @@ out of this run.
    Then `git worktree prune`, and delete the folder `<project
    folder>-worktrees` next to the project if it is empty.
 5. Delete the merged branches with `git branch -d`, never `-D`.
-6. Commit the changed files, staged by name, with
-   the message `Clean up after milestone <n>`, on the base branch.
-7. If the merge is due, check out `main` and merge the milestone branch
+6. Note in STATUS.md under "Current state" that the milestone reaches
+   `main`, and the version if one is published: the note has to be in
+   the commit that is merged and tagged.
+7. Commit the changed files, staged by name, with
+   the message `Clean up after milestone <n>`, on the base branch, and
+   move the milestone tag to it with `git tag -f`.
+8. If the merge is due, check out `main` and merge the milestone branch
    with `git merge --no-ff wcc/milestone-<n>`, message `Milestone <n>`. On
    a conflict, abort the merge, name the files and stop.
 
@@ -121,9 +125,8 @@ user. Follow the steps of the section "Release" in SPEC.md, from `main`:
    A tag that was pushed is never moved or deleted; if the release failed,
    report what is missing, and a repaired release takes the next version.
 
-Check out the base branch again at the end. Note in STATUS.md under
-"Current state" what reached `main` and the version published, and commit
-it there.
+Check out the base branch again at the end. If the version was not
+published after all, correct the note in STATUS.md and commit that.
 
 ## 6. Report
 
