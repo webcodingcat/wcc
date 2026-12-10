@@ -220,7 +220,11 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   to the approval and the setup took 200k. The handover itself worked: the
   next session started at 81k and went on from the note. The user had
   missed its announcement, the last of five points of a report, so it is
-  the first paragraph now, with the size and the reason. Build only gets the reminder:
+  the first paragraph now, with the size and the reason. In the second
+  project the old session started the new one itself and was then woken
+  by its first turn end, with 210k tokens, to repeat what the new session
+  had said; it would have been woken after every phase. So the old
+  session detaches the new one, which ends these reports. Build only gets the reminder:
   the user chose that it goes on.
 - **No plan mode.** Claude Code's plan mode allows writing only a plan
   file outside the project, and the conversation has to record every round

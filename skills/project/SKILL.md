@@ -190,7 +190,10 @@ upper level, or the user asks for a fresh session:
 3. Start a new session in this folder with `/wcc:project` as its first
    message (`mcp__ccd_session__start_session`, fresh context,
    `use_worktree: false`); without a session tool, ask the user to open one
-   and type `/wcc:project`.
+   and type `/wcc:project`. A session you started reports to you whenever
+   one of its turns ends, and each report would send this whole
+   conversation again: detach it right away
+   (`mcp__ccd_session_mgmt__detach_session`), so it stands on its own.
 4. Tell the user, as the first paragraph of your message and not as one
    point among others: that this conversation has grown to about <size>
    tokens, that every further turn sends all of it again, that everything
