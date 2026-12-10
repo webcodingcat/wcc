@@ -1005,24 +1005,23 @@ vision (a re-implementation of an existing API with many resource types).
   whatever the conversation runs on: each runs once per project, a gap or
   risk it misses surfaces in the build, and the largest model adds little
   for its cost.
-- **The rebuild is developed on the branch `loop`** and reaches `main`
-  only after the user has tried it in a project; `main` stays at 0.39.1
-  until then.
+- **The rebuild was developed on the branch `loop`** and merged into
+  `main` on 2026-12-10, after the user had run three projects with it.
 - **Postponed**: a short path for single fixes after `DONE`, and support for
   projects not started with wcc.
 
 ## Open points
 
-1. **One project has run under 0.40.0**, in the desktop app, on
-   2026-12-09 and -10: a small browser game from the idea to its release,
-   five phases in processes of their own (13 to 23 minutes and 2.70 to
-   7.60 dollars each, about 26 dollars together, nine tenths of it Opus),
-   no permission refused, no plan blocked, no plan that Sonnet could not
-   finish. The plugin changed while it ran, so no part of it ran under one
-   version. Untried: `wcc init`, `wcc phase-start` and the progress lines
-   at the conversation in a real Build, a blocked phase and its
-   `--resume`, the upgrade of a 0.39 project, clarification sessions, and
-   all of it in the terminal.
+1. **Three projects have run under 0.40.0**, on 2026-12-09 and -10, each
+   a small browser game from the idea to its release: two in the desktop
+   app and one in Claude Code in the terminal. Their phases ran in
+   processes of their own, 3 to 37 minutes and 1.60 to 8.10 dollars each,
+   26 to 31 dollars per project, nine tenths of it Opus; no plan blocked
+   and none that Sonnet could not finish. The plugin changed while they
+   ran, so no project ran under one version. Untried: a blocked phase and
+   its `--resume`, the upgrade of a 0.39 project, clarification sessions,
+   the handover in the terminal, and `wcc progress --wait` stopping a
+   process that lingers.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH; neither was run there.
 3. **The transcript format the context hook reads is not documented** and
