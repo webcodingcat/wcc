@@ -354,8 +354,9 @@ Set the status before returning:
 - phases of the milestone still open: stays `IN_PROGRESS`; write the next
   phase under "Next" in STATUS.md.
 - the milestone is complete: run all end-to-end tests if they did not run
-  at this close (`references/e2e.md`), tag the base branch
-  `wcc-milestone-<n>` unless the tag exists, and `wcc set-status DONE`, or
+  at this close (`references/e2e.md`), tag the head of the base branch
+  `wcc-milestone-<n>` (`git tag -f`: a phase added after an earlier close
+  of the milestone moves the tag along; it is never pushed), and `wcc set-status DONE`, or
   `MANUAL_CHECK` if manual checks are open.
 - a plan could not be finished: `wcc set-status BLOCKED`.
 

@@ -812,6 +812,12 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   and the next milestone, because it deletes and publishes and asks once
   first. It needs no migration: a project without the section publishes
   nothing.
+- **The milestone tag follows the milestone.** The close of the last
+  phase set `wcc-milestone-<n>` "unless the tag exists". In the first
+  project under 0.40.0 the user's wishes at the manual checks became a
+  fifth phase of the same milestone, and its close left the tag on the
+  fourth. The tag is local and never pushed, so the close and Release
+  move it to the head of the milestone branch.
 - **`/wcc:upgrade` brings projects along.** It knows no project, only the
   migration catalogue and the current templates, changes the form of the
   files, never their decisions, and asks once.

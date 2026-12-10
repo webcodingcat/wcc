@@ -24,8 +24,11 @@ Stop and say why if one does not hold:
   checked out, and the working tree has no uncommitted changes to tracked
   files. If it has, show them and stop.
 - The finished milestone has its tag `wcc-milestone-<n>` (`git tag
-  --list`). A missing tag is set by the close of the last phase; do not
-  set it here.
+  --list`). It is set by the close of the last
+  phase and never pushed. If it is missing, or the milestone branch has
+  commits after it (a manual check recorded, a phase added after the
+  first close), set it to the head of the milestone branch with `git tag
+  -f` and say so in the list.
 
 ## 2. Collect
 
