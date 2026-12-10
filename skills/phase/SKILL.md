@@ -260,11 +260,12 @@ the agents that run are shown to the user already.
     open decision. Handle the `manual` requirements (see below). Merge the
     branch into the base branch and delete it. Read ROADMAP.md and
     STATUS.md again before you change them: another session may have changed
-    them while the phase ran. `wcc phase-done <id>`
+    them while the phase ran. `wcc phase-done <id> --did "<what the user
+    can see or do now, one or two sentences>"`
     replaces the phase's full entry in ROADMAP.md, as it reads now, with
-    one line and marks its requirements done in "Coverage" of
-    REQUIREMENTS.md. Update STATUS.md; the next
-    phase is the first open one in ROADMAP.md as it reads now. If
+    one line, marks its requirements done in "Coverage" of
+    REQUIREMENTS.md and sets "Last done" and "Next" in STATUS.md; the
+    rest of STATUS.md you update yourself. If
     "Repository" in SPEC.md names a host, push the base branch to it, and
     nothing else: `main` gets only what Release merges. Do not wait
     for the CI; the next phase reads its result.

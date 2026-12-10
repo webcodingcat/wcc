@@ -110,7 +110,7 @@ def cmd_tests(args: argparse.Namespace) -> int:
 
 
 def cmd_phase_done(args: argparse.Namespace) -> int:
-    print(docs.phase_done(docs.project_dir(args.project), args.phase, args.text))
+    print(docs.phase_done(docs.project_dir(args.project), args.phase, args.text, args.did))
     return 0
 
 
@@ -227,6 +227,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("phase-done", help="shrink a finished phase to one line in ROADMAP.md")
     p.add_argument("phase")
     p.add_argument("text", nargs="?", help="'<title> (<requirement IDs>)'; default: from the entry")
+    p.add_argument("--did", help="what the phase built, a sentence or two: sets 'Last done' and 'Next' in STATUS.md")
     p.set_defaults(func=cmd_phase_done)
 
     p = sub.add_parser("insert-phase", help="insert a feedback or backlog phase into ROADMAP.md")

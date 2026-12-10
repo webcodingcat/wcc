@@ -406,6 +406,14 @@ class RoadmapTests(ProjectCase):
         self.assertIn("| AUTH-02 | 02 | x |", reqs)
         self.assertIn("| UI-01 | 03 | |", reqs)
 
+    def test_phase_done_sets_the_status_lines(self):
+        self.run_cli("phase-done", "02", "--did", "Users can sign up and log in.")
+        text = (self.pdir / "STATUS.md").read_text()
+        self.assertIn("- Last done: 02 Users can sign up and log in.", text)
+        self.assertIn("- Next: 03 Profile", text)
+        self.assertNotIn("- Next: 02 Login", text)
+        self.assertTrue(text.startswith("STATUS: "))
+
     def test_phase_done_sees_a_phase_inserted_meanwhile(self):
         # Another session inserts a phase after this one was read.
         self.edit("ROADMAP.md", "- [ ] 03 Profile", "- [ ] 23 Inserted. Requirements: UI-01.\n- [ ] 03 Profile")

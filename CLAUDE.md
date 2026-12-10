@@ -118,7 +118,7 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc next-id phase\|F\|B\|Q` | next free number, counting the `Done:` lines |
 | `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present |
 | `wcc tests <phase>` | looks for every test of TESTS.md in the code |
-| `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage |
+| `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage; with `--did` sets "Last done" and "Next" in STATUS.md |
 | `wcc insert-phase F\|B "<title>"` | inserts before the first phase not started |
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
 | `wcc phase-start <id>`, `wcc phase-stop <id>` | starts the `claude -p` process of a phase detached, its event stream going to `phases/run-<id>.jsonl`; stops it |
@@ -311,6 +311,13 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   Python scripts with tests; wcc has `bin/wcc` since 0.40.0. His code was
   not taken over: it is bound to his document format, to markers per
   process and to worktrees.
+- **The close's status lines come from the tool.** In the second project
+  the feedback phase rewrote "Last done" and "Next" with a script of its
+  own that changed nothing, noticed it and needed a second commit. `wcc
+  phase-done --did` sets both; the next phase is the first open one of
+  the roadmap as it reads then. In the same project Check searched the
+  plugin folder for the form in which a feedback phase reads its
+  findings, so `check.md` names the file's form.
 - **Python is a prerequisite.** wcc had none before, because a script has
   to run on every operating system. `bin/wcc` is an `sh` starter, which on
   Windows runs in Git Bash, and looks for `python3`, `python` or `py -3`.

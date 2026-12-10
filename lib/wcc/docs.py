@@ -247,11 +247,25 @@ def next_id(pdir: Path, kind: str) -> str:
     raise WccError("next-id takes phase, F, B or Q")
 
 
-def phase_done(pdir: Path, phase_id: str, text: Optional[str] = None) -> str:
+def _status_lines(pdir: Path, values: dict) -> None:
+    """Set `- <name>: <value>` lines of STATUS.md that exist."""
+    path = pdir / "STATUS.md"
+    lines = read(path).splitlines()
+    for i, raw in enumerate(lines):
+        for name, value in values.items():
+            if raw.startswith(f"- {name}:"):
+                lines[i] = f"- {name}: {value}"
+    write(path, "\n".join(lines) + "\n")
+
+
+def phase_done(pdir: Path, phase_id: str, text: Optional[str] = None, did: Optional[str] = None) -> str:
     """Replace the full entry of one phase with one checked line and mark its
-    requirements done in "Coverage". Returns the new line."""
+    requirements done in "Coverage". With `did`, what the phase built in a
+    sentence or two, also set "Last done" and "Next" in STATUS.md. Returns
+    the new line."""
     roadmap = load_roadmap(pdir)
     phase = roadmap.find(phase_id)
+    milestone = phase.milestone
     if text is None:
         ids = f" ({', '.join(phase.requirements)})" if phase.requirements else ""
         text = f"{phase.title}{ids}"
@@ -259,6 +273,10 @@ def phase_done(pdir: Path, phase_id: str, text: Optional[str] = None) -> str:
     lines = roadmap.lines[: phase.start] + [line] + roadmap.lines[phase.end :]
     write(pdir / "ROADMAP.md", "\n".join(lines) + "\n")
     _coverage_done(pdir, phase_id)
+    if did:
+        after = next((p for p in load_roadmap(pdir).phases if p.milestone == milestone and not p.done), None)
+        following = f"{after.id} {after.title}" if after else f"all phases of milestone {milestone} are built"
+        _status_lines(pdir, {"Last done": f"{phase.id} {did.strip()}", "Next": following})
     return line
 
 

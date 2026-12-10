@@ -101,10 +101,13 @@ Otherwise record directly:
   otherwise `wcc insert-phase F "Feedback fixes"` inserts one before the
   first phase of the current milestone that has not started and prints its
   ID. Write each finding into
-  `phases/F<n>/PLAN.md` under "Findings", marked `bug` or `minor`, with
-  what the user did, what happened, what the requirement expects, its ID,
-  the description of any image and the path of any copied file. If the status
-  is `DONE`, `wcc set-status READY`.
+  `phases/F<n>/PLAN.md`, a file with the heading `# Phase F<n>: Feedback
+  fixes` and the section `## Findings`, as `- bug: <component>: <the
+  finding> (<requirement ID>)` or `- minor: ...`, with indented lines for
+  what the user did, what happened, what the requirement expects, the
+  description of any image and the path of any file copied to
+  `phases/F<n>/feedback/`. The phase reads nothing else about the
+  finding. If the status is `DONE`, `wcc set-status READY`.
 - **other minor findings**: BACKLOG.md, `- [ ] minor: <component>: <what
   is wrong> (source: feedback)`. The backlog is a parking lot; the
   user takes items in as `change.md` says.
