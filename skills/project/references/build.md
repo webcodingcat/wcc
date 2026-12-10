@@ -49,15 +49,17 @@ description in the user's language that names the phase ("Phase 01:
 progress"), and end your turn. While it runs it prints each step of the
 phase, each agent that starts and ends, and the plans done; the app shows
 the output of a running background command, so the user reads along there
-without you. Say once where to look: the running command under your
-message, or the list of background tasks. It returns once: when the phase
+without you. Say once where to look: in the desktop app the running
+command under your message; in a terminal, where the output does not show
+by itself, the list of background tasks, in which the user selects the
+command (arrow down, then Enter). It returns once: when the phase
 ended, with its fixed result and the session ID of its process after the
 line `--`, or when nothing happened for twenty minutes, which may be a
 hang. Do not wait, poll or read files while it runs: every turn of yours
 sends this whole conversation again. A phase takes from half an hour to a
 few hours.
 
-In a terminal the same lines come from `wcc progress --follow`. `wcc` is on
+In a second terminal the same lines come from `wcc progress --follow`. `wcc` is on
 the path only inside Claude Code; a user who asks for it gets `<plugin
 folder>/bin/wcc --project <project folder> progress --follow` with both
 paths filled in (the plugin folder is two folders above this skill folder).

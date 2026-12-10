@@ -261,6 +261,11 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   command line by line, so the command the session waits with (`--wait`)
   prints these lines while it waits, and `--follow` does the same in a
   terminal.
+  In Claude Code in the terminal, tried on 2026-12-10 in the third
+  project, the same output is one step away: the user selects the
+  running command in the list of background tasks. The session there
+  said "under this message or in the list of background tasks", and the
+  user had to find out how to open it; Build now says it.
   Passing each step on through the coordinating session was built first
   and dropped the same day: every wake sends that session's whole context
   again to repeat what a script already prints. The session is woken once
