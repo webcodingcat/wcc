@@ -1,0 +1,653 @@
+"""Tests of the `wcc` tool. Run with: python3 -m unittest discover tests"""
+
+import io
+import time
+import json
+import os
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+
+from wcc import check, cli, docs, hooks, progress  # noqa: E402
+
+STATUS = """STATUS: IN_PROGRESS
+
+<!-- Allowed values: IDEA, IDEA_DONE -->
+
+## Current state
+
+- Milestone: 1
+- Phase: 02
+- Base branch: wcc/milestone-1
+- Last done: 01 Skeleton
+- Next: 02 Login
+
+## Open manual checks
+
+<!-- one line each: "- UI-04 (03): <requirement>" -->
+
+- UI-01 (01): the start page looks tidy
+
+## Open decisions
+
+- Q3 Which hash for passwords?
+  - Context: two libraries fit
+  - Options: argon2 | bcrypt
+  - Recommendation: argon2
+
+## If BLOCKED
+
+- Reason: -
+"""
+
+ROADMAP = """# ROADMAP: demo
+
+<!-- - [ ] 99 a commented entry that must not count -->
+
+## Milestone 1: first version
+
+- [x] 01 Skeleton (CORE-01)
+- [ ] 02 Login. Requirements: AUTH-01, AUTH-02. Depends on: 01.
+      Success criteria:
+      1. a user can sign up
+      2. a user can log in
+- [ ] 03 Profile: the user's own page.
+      Requirements: UI-01.
+      Success criteria:
+      1. the profile shows the name
+      2. the name can be changed
+
+## Later
+
+- teams
+"""
+
+REQUIREMENTS = """# REQUIREMENTS: demo
+
+## Milestone 1
+
+### Core (`CORE`)
+
+- CORE-01 the program starts (goal 1) [none]
+
+### Authentication (`AUTH`)
+
+- AUTH-01 user can sign up with email and password
+  and gets a confirmation (goal 1) [unit]
+- AUTH-02 user can log in (goal 1) [e2e]
+
+### Interface (`UI`)
+
+- UI-01 the start page looks tidy (goal 2) [manual]
+
+### Documentation (`DOC`)
+
+- DOC-01 every command is described [unit]
+
+## Later
+
+- TEAM-01 users can form teams
+
+## Coverage
+
+| Requirement | Phase | Done |
+|-------------|-------|------|
+| CORE-01 | 01 | x |
+| AUTH-01 | 02 | |
+| AUTH-02 | 02 | |
+| UI-01 | 03 | |
+"""
+
+BACKLOG = """# BACKLOG
+
+- [ ] bug: api: a long name breaks the list for every user (source: 01 01-02 review)
+- [ ] minor: ui: the button is two pixels off
+  (source: feedback)
+- [ ] security: auth: tokens are logged in debug mode (source: 01 verifier)
+"""
+
+DECISIONS = """# DECISIONS
+
+## 2026-12-01 Sessions in a cookie
+
+- Type: decision
+- What: sessions live in a signed cookie
+"""
+
+PLAN = """# PLAN 02
+
+- [ ] 02-01 Sign up
+  - Wave: 1 | Depends on: - | Review: alone
+  - [ ] store the user
+  - [ ] send the mail
+- [!] 02-02 Log in - waits for Q3
+  - [ ] check the password
+"""
+
+TESTS = """| Requirement | Behaviour | Level | Test | Plan |
+|-------------|-----------|-------|------|------|
+| AUTH-01 | sign up stores the user | unit | src/auth_test.go: TestSignup/AUTH_01_Stores | 02-01 |
+| AUTH-02 | log in works | e2e | TestLogin_AUTH_02 | 02-02 |
+"""
+
+
+class ProjectCase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.pdir = self.root / ".project"
+        (self.pdir / "phases" / "02").mkdir(parents=True)
+        files = {
+            "STATUS.md": STATUS,
+            "ROADMAP.md": ROADMAP,
+            "REQUIREMENTS.md": REQUIREMENTS,
+            "BACKLOG.md": BACKLOG,
+            "DECISIONS.md": DECISIONS,
+            "IDEA.md": "# IDEA: demo\n",
+            "SPEC.md": "# SPEC\n",
+            "ARCHITECTURE.md": "# ARCHITECTURE\n",
+            "phases/02/PLAN.md": PLAN,
+            "phases/02/TESTS.md": TESTS,
+        }
+        for name, text in files.items():
+            (self.pdir / name).write_text(text, encoding="utf-8")
+        (self.root / "CLAUDE.md").write_text("# demo\n\nwcc version: 0.1.0\n", encoding="utf-8")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def run_cli(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cli.main(["--project", str(self.root), *argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def edit(self, name, old, new):
+        path = self.pdir / name
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+class InitTests(unittest.TestCase):
+    def run_init(self, root):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = cli.main(["--project", str(root), "init"])
+        return code, out.getvalue()
+
+    def test_init_creates_the_scaffold(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            code, out = self.run_init(root)
+            self.assertEqual(code, 0)
+            self.assertTrue((root / ".project" / "decisions").is_dir())
+            self.assertTrue((root / ".project" / "STATUS.md").read_text().startswith("STATUS: IDEA"))
+            self.assertIn(f"wcc version: {cli.plugin_version()}", (root / "CLAUDE.md").read_text())
+            self.assertEqual(cli.project_version(root / ".project"), cli.plugin_version())
+
+    def test_init_keeps_what_exists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "CLAUDE.md").write_text("# mine\n\nown rule\n", encoding="utf-8")
+            self.run_init(root)
+            text = (root / "CLAUDE.md").read_text()
+            self.assertTrue(text.startswith("# mine"))
+            self.assertIn("## wcc rules", text)
+            (root / ".project" / "STATUS.md").write_text("STATUS: READY\n", encoding="utf-8")
+            code, out = self.run_init(root)
+            self.assertIn("kept: CLAUDE.md", out)
+            self.assertEqual((root / ".project" / "STATUS.md").read_text(), "STATUS: READY\n")
+            self.assertEqual((root / "CLAUDE.md").read_text(), text)
+
+
+def _stream(*rows):
+    return "".join(json.dumps(r) + "\n" for r in rows)
+
+
+class ProgressTests(ProjectCase):
+    RUNNING = [
+        {"type": "system", "subtype": "init", "session_id": "s1", "written_at": "2026-12-09T23:19:00.000Z"},
+        {"type": "assistant", "parent_tool_use_id": None, "timestamp": "2026-12-09T23:19:05.000Z",
+         "message": {"content": [{"type": "text", "text": "I start the planner.\nmore"}]}},
+        {"type": "system", "subtype": "task_started", "task_id": "t1", "subagent_type": "wcc:planner",
+         "description": "Plan phase 02", "written_at": "2026-12-09T23:19:10.000Z"},
+        {"type": "assistant", "parent_tool_use_id": "toolu_1", "timestamp": "2026-12-09T23:19:20.000Z",
+         "message": {"content": [{"type": "text", "text": "inside the agent"}]}},
+        {"type": "system", "subtype": "task_notification", "task_id": "t1", "status": "completed",
+         "written_at": "2026-12-09T23:21:00.000Z"},
+        {"type": "assistant", "parent_tool_use_id": None, "timestamp": "2026-12-09T23:21:05.000Z",
+         "message": {"content": [{"type": "text", "text": "STEP: planned, 2 plans in 1 wave"}]}},
+        {"type": "system", "subtype": "task_started", "task_id": "t2", "subagent_type": "wcc:implementer",
+         "description": "Plan 02-01", "written_at": "2026-12-09T23:22:00.000Z"},
+    ]
+    ENDED = RUNNING + [
+        {"type": "result", "subtype": "success", "is_error": False, "session_id": "s1",
+         "result": "PHASE 02: done\nStatus: STATUS: IN_PROGRESS", "written_at": "2026-12-09T23:40:00.000Z"},
+    ]
+
+    def write_run(self, rows, tail=""):
+        path = self.pdir / "phases" / "run-02.jsonl"
+        path.write_text(_stream(*rows) + tail, encoding="utf-8")
+        return path
+
+    def test_running_phase(self):
+        self.write_run(self.RUNNING, tail='{"type": "assis')
+        code, out, _ = self.run_cli("progress")
+        self.assertEqual(code, 0)
+        self.assertIn("Phase 02: running since", out)
+        self.assertIn("Plans: 0 of 2 done, 1 blocked", out)
+        self.assertIn("Agents running: wcc:implementer: Plan 02-01", out)
+        self.assertIn("I start the planner.", out)
+        self.assertIn("== planned, 2 plans in 1 wave", out)
+        self.assertIn("< wcc:planner: Plan phase 02 (completed)", out)
+        self.assertNotIn("inside the agent", out)
+        self.assertNotIn("more", out)
+
+    def test_result_of_an_ended_phase(self):
+        self.write_run(self.ENDED)
+        code, out, _ = self.run_cli("progress", "02", "--result")
+        self.assertIn("PHASE 02: done", out)
+        self.assertIn("Session: s1", out)
+        code, out, _ = self.run_cli("progress")
+        self.assertIn("Phase 02: the process ended", out)
+        self.assertNotIn("Agents running", out)
+
+    def test_a_continued_agent_shows_what_it_was_sent(self):
+        rows = [
+            {"type": "system", "subtype": "task_started", "task_id": "t1", "subagent_type": "wcc:planner",
+             "description": "Prepare phase 02 (step 1)", "prompt": "Step 1 for phase 02 of the project."},
+            {"type": "system", "subtype": "task_notification", "task_id": "t1", "status": "completed"},
+            {"type": "system", "subtype": "task_started", "task_id": "t1", "subagent_type": "wcc:planner",
+             "description": "Prepare phase 02 (step 1)", "prompt": "Step 2 for phase 02. Write PLAN.md and TESTS.md."},
+        ]
+        self.write_run(rows)
+        code, out, _ = self.run_cli("progress")
+        self.assertIn("> wcc:planner: Prepare phase 02 (step 1)", out)
+        self.assertIn("> wcc:planner: continued - Step 2 for phase 02", out)
+        self.assertEqual(out.count("> wcc:planner: Prepare phase 02 (step 1)"), 1)
+
+    def test_result_while_running(self):
+        self.write_run(self.RUNNING)
+        code, out, _ = self.run_cli("progress", "--result")
+        self.assertIn("still running", out)
+
+    def test_wait_returns_the_result(self):
+        self.write_run(self.ENDED)
+        code, out, _ = self.run_cli("progress", "--wait")
+        self.assertIn("the process ended", out)
+        self.assertIn("PHASE 02: done", out)
+        self.assertIn("Session: s1", out)
+
+    def test_wait_names_a_quiet_phase(self):
+        path = self.write_run(self.RUNNING)
+        old = time.time() - 30 * 60
+        os.utime(path, (old, old))
+        code, out, _ = self.run_cli("progress", "--wait")
+        self.assertIn("it may hang", out)
+        self.assertIn("planned, 2 plans in 1 wave", out)
+
+    def test_start_wait_and_stop(self):
+        script = "import json,time;print(json.dumps({'type':'result','result':'PHASE 02: done','session_id':'s9'}),flush=True);time.sleep(%s)"
+        pid = progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", script % 0])
+        self.assertGreater(pid, 0)
+        code, out, _ = self.run_cli("progress", "02", "--wait")
+        self.assertIn("PHASE 02: done", out)
+        self.assertIn("Session: s9", out)
+        progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", script % 60])
+        with self.assertRaises(docs.WccError):
+            progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", script % 0])
+        code, out, _ = self.run_cli("phase-stop", "02")
+        self.assertIn("stopped", out)
+        deadline = time.time() + 5
+        while progress.alive(self.pdir, "02") and time.time() < deadline:
+            time.sleep(0.1)
+        self.assertFalse(progress.alive(self.pdir, "02"))
+
+    def test_wait_stops_a_process_that_lingers_after_its_result(self):
+        script = "import json,time;print(json.dumps({'type':'result','result':'STEP: closed.\\n\\nPHASE 02: done','session_id':'s9'}),flush=True);time.sleep(60)"
+        progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", script])
+        began = time.time()
+        out = progress.wait(self.pdir, "02", poll=0.1, settle=0.5)
+        self.assertLess(time.time() - began, 10)
+        self.assertIn("PHASE 02: done", out[1])
+        self.assertIn("STEP: closed.", out[1])
+        deadline = time.time() + 5
+        while progress.alive(self.pdir, "02") and time.time() < deadline:
+            time.sleep(0.1)
+        self.assertFalse(progress.alive(self.pdir, "02"))
+
+    def test_process_that_dies_without_a_result(self):
+        progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", "print('{}')"])
+        code, out, _ = self.run_cli("progress", "02", "--wait")
+        self.assertIn("ended without a result", out)
+
+    def test_no_run(self):
+        code, _, err = self.run_cli("progress")
+        self.assertEqual(code, 2)
+        self.assertIn("no phase was started", err)
+
+
+class StatusTests(ProjectCase):
+    def test_status_lists_the_state(self):
+        code, out, _ = self.run_cli("status")
+        self.assertEqual(code, 0)
+        self.assertIn("STATUS: IN_PROGRESS", out)
+        self.assertIn("Upgrade: project files are from wcc 0.1.0", out)
+        self.assertIn("Base branch: wcc/milestone-1", out)
+        self.assertIn("Next phase: 02 Login (started); 2 of 3 open in milestone 1", out)
+        self.assertIn("Open manual checks: 1", out)
+        self.assertIn("Open decisions: 1 (Q3)", out)
+        self.assertIn("Backlog: 1 security, 1 bug, 1 minor", out)
+        self.assertNotIn("Handover", out)
+
+    def test_status_names_handover_and_feedback(self):
+        (self.pdir / "HANDOVER.md").write_text("x")
+        (self.pdir / "FEEDBACK.md").write_text("x")
+        _, out, _ = self.run_cli("status")
+        self.assertIn("Handover: HANDOVER.md waits", out)
+        self.assertIn("Feedback: FEEDBACK.md waits", out)
+
+    def test_status_without_project(self):
+        with tempfile.TemporaryDirectory() as empty:
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = cli.main(["--project", empty, "status"])
+        self.assertEqual(code, 0)
+        self.assertIn("STATUS: none", out.getvalue())
+
+    def test_set_status_allowed(self):
+        code, out, _ = self.run_cli("set-status", "MANUAL_CHECK")
+        self.assertEqual(code, 0)
+        self.assertEqual(docs.status_value(self.pdir), "MANUAL_CHECK")
+        self.assertTrue((self.pdir / "STATUS.md").read_text().startswith("STATUS: MANUAL_CHECK\n"))
+        self.assertIn("## Open decisions", (self.pdir / "STATUS.md").read_text())
+
+    def test_done_waits_for_the_manual_checks(self):
+        code, _, err = self.run_cli("set-status", "DONE")
+        self.assertEqual(code, 2)
+        self.assertIn("manual check(s) are open", err)
+        self.assertEqual(docs.status_value(self.pdir), "IN_PROGRESS")
+        path = self.pdir / "STATUS.md"
+        lines = path.read_text().splitlines()
+        start, end = docs.section(lines, "## Open manual checks")
+        kept = [l for i, l in enumerate(lines) if not (start <= i < end and l.startswith("- "))]
+        path.write_text("\n".join(kept) + "\n")
+        code, _, _ = self.run_cli("set-status", "DONE")
+        self.assertEqual(code, 0)
+        self.assertEqual(docs.status_value(self.pdir), "DONE")
+
+    def test_done_with_open_checks_on_the_users_word(self):
+        code, _, _ = self.run_cli("set-status", "DONE", "--force")
+        self.assertEqual(code, 0)
+
+    def test_set_status_refuses_a_jump(self):
+        code, _, err = self.run_cli("set-status", "IDEA")
+        self.assertEqual(code, 2)
+        self.assertIn("no allowed change", err)
+        self.assertEqual(docs.status_value(self.pdir), "IN_PROGRESS")
+        code, _, _ = self.run_cli("set-status", "IDEA", "--force")
+        self.assertEqual(code, 0)
+
+    def test_set_status_unknown_value(self):
+        code, _, err = self.run_cli("set-status", "FINISHED")
+        self.assertEqual(code, 2)
+        self.assertIn("unknown status", err)
+
+
+class RoadmapTests(ProjectCase):
+    def test_parse(self):
+        roadmap = docs.load_roadmap(self.pdir)
+        self.assertEqual([p.id for p in roadmap.phases], ["01", "02", "03"])
+        self.assertEqual(roadmap.phases[0].requirements, ["CORE-01"])
+        self.assertEqual(roadmap.phases[1].requirements, ["AUTH-01", "AUTH-02"])
+        self.assertEqual(roadmap.phases[1].title, "Login")
+        self.assertEqual(roadmap.phases[2].title, "Profile")
+        self.assertEqual(roadmap.phases[2].criteria, 2)
+        self.assertEqual(roadmap.next_phase().id, "02")
+
+    def test_next_ids(self):
+        self.assertEqual(docs.next_id(self.pdir, "phase"), "04")
+        self.assertEqual(docs.next_id(self.pdir, "F"), "F1")
+        self.assertEqual(docs.next_id(self.pdir, "Q"), "Q4")
+
+    def test_next_ids_count_done_lines(self):
+        self.edit(
+            "ROADMAP.md",
+            "## Milestone 1: first version\n",
+            "## Milestone 1: first version\n\nDone: phases 01–33, B1–B2, F1–F4; tag wcc-milestone-1, version 1.2.0\n\n## Milestone 2: next\n",
+        )
+        self.assertEqual(docs.next_id(self.pdir, "phase"), "34")
+        self.assertEqual(docs.next_id(self.pdir, "F"), "F5")
+        self.assertEqual(docs.next_id(self.pdir, "B"), "B3")
+
+    def test_phase_done_cuts_only_its_entry(self):
+        code, out, _ = self.run_cli("phase-done", "02")
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "- [x] 02 Login (AUTH-01, AUTH-02)")
+        text = (self.pdir / "ROADMAP.md").read_text()
+        self.assertNotIn("a user can sign up", text)
+        self.assertIn("- [ ] 03 Profile: the user's own page.", text)
+        self.assertIn("2. the name can be changed", text)
+        self.assertIn("## Later", text)
+        reqs = (self.pdir / "REQUIREMENTS.md").read_text()
+        self.assertIn("| AUTH-01 | 02 | x |", reqs)
+        self.assertIn("| AUTH-02 | 02 | x |", reqs)
+        self.assertIn("| UI-01 | 03 | |", reqs)
+
+    def test_phase_done_sets_the_status_lines(self):
+        self.run_cli("phase-done", "02", "--did", "Users can sign up and log in.")
+        text = (self.pdir / "STATUS.md").read_text()
+        self.assertIn("- Last done: 02 Users can sign up and log in.", text)
+        self.assertIn("- Next: 03 Profile", text)
+        self.assertNotIn("- Next: 02 Login", text)
+        self.assertTrue(text.startswith("STATUS: "))
+
+    def test_phase_done_sees_a_phase_inserted_meanwhile(self):
+        # Another session inserts a phase after this one was read.
+        self.edit("ROADMAP.md", "- [ ] 03 Profile", "- [ ] 23 Inserted. Requirements: UI-01.\n- [ ] 03 Profile")
+        self.run_cli("phase-done", "02")
+        text = (self.pdir / "ROADMAP.md").read_text()
+        self.assertIn("- [ ] 23 Inserted", text)
+        self.assertEqual(docs.load_roadmap(self.pdir).next_phase().id, "23")
+
+    def test_insert_phase_goes_before_the_first_not_started(self):
+        code, out, _ = self.run_cli("insert-phase", "F", "Feedback fixes")
+        self.assertEqual((code, out.strip()), (0, "F1"))
+        ids = [p.id for p in docs.load_roadmap(self.pdir).phases]
+        self.assertEqual(ids, ["01", "02", "F1", "03"])  # 02 has a PLAN.md, so it has started
+
+    def test_insert_phase_after_the_last_when_all_are_done(self):
+        self.run_cli("phase-done", "02")
+        self.run_cli("phase-done", "03")
+        self.run_cli("insert-phase", "B", "Backlog: tokens")
+        roadmap = docs.load_roadmap(self.pdir)
+        self.assertEqual([p.id for p in roadmap.phases], ["01", "02", "03", "B1"])
+        self.assertIn("## Later", (self.pdir / "ROADMAP.md").read_text().split("B1")[1])
+
+    def test_unknown_phase(self):
+        code, _, err = self.run_cli("phase-done", "77")
+        self.assertEqual(code, 2)
+        self.assertIn("no phase 77", err)
+
+
+class PlanAndBacklogTests(ProjectCase):
+    def test_plan_tick(self):
+        code, out, _ = self.run_cli("plan", "tick", "02-01")
+        self.assertEqual(code, 0)
+        self.assertIn("3 boxes", out)
+        text = (self.pdir / "phases/02/PLAN.md").read_text()
+        self.assertIn("- [x] 02-01 Sign up", text)
+        self.assertIn("  - [x] send the mail", text)
+        self.assertIn("- [!] 02-02 Log in", text)
+        self.assertIn("  - [ ] check the password", text)
+        code, out, _ = self.run_cli("plan", "tick", "02-01")
+        self.assertIn("0 boxes", out)
+
+    def test_plan_tick_unknown(self):
+        code, _, err = self.run_cli("plan", "tick", "02-09")
+        self.assertEqual(code, 2)
+
+    def test_backlog_drop(self):
+        code, _, _ = self.run_cli("backlog", "drop", "two pixels")
+        self.assertEqual(code, 0)
+        text = (self.pdir / "BACKLOG.md").read_text()
+        self.assertNotIn("two pixels", text)
+        self.assertNotIn("(source: feedback)", text)
+        self.assertIn("tokens are logged", text)
+
+    def test_backlog_drop_needs_one_match(self):
+        code, _, err = self.run_cli("backlog", "drop", "source")
+        self.assertEqual(code, 2)
+        self.assertIn("matches 3", err)
+
+
+class CheckTests(ProjectCase):
+    def test_clean_project(self):
+        errors, warnings = check.check_documents(self.pdir)
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, [])
+
+    def test_requirement_parsing(self):
+        reqs, rows = docs.load_requirements(self.pdir)
+        by_id = {r.id: r for r in reqs}
+        self.assertEqual(by_id["AUTH-01"].level, "unit")  # level on the continuation line
+        self.assertIsNone(by_id["TEAM-01"].milestone)
+        self.assertEqual(len(rows), 4)
+
+    def test_finds_what_is_wrong(self):
+        self.edit("REQUIREMENTS.md", "- AUTH-02 user can log in (goal 1) [e2e]", "- AUTH-02 user can log in (goal 1)\n- AUTH-03 reset [fast]\n- CORE-01 again [unit]")
+        self.edit("REQUIREMENTS.md", "| AUTH-02 | 02 | |\n", "| AUTH-02 | 03 | |\n| GONE-01 | 02 | |\n")
+        self.edit("ROADMAP.md", "      2. the name can be changed\n", "")
+        self.edit("DECISIONS.md", "- What: sessions", "- Replaces: 2026-12-01 Sessions in a cookie\n- What: sessions")
+        (self.pdir / "SPEC.md").write_text("# SPEC\n\n- Language: <language and version>\n- path `phases/<id>/` is fine\n")
+        code, out, _ = self.run_cli("check")
+        self.assertEqual(code, 1)
+        for expected in (
+            "CORE-01 appears 2 times",
+            "AUTH-02 has no test level",
+            "AUTH-03 has test level [fast]",
+            "AUTH-03 has 0 rows in Coverage",
+            "AUTH-03 is named by 0 phases",
+            "Coverage names GONE-01",
+            "Coverage puts AUTH-02 in phase 03, ROADMAP.md in 02",
+            "phase 03 has 1 success criteria",
+            "replaced entry '2026-12-01 Sessions in a cookie' is still there",
+            "SPEC.md:3: placeholder <language and version>",
+        ):
+            self.assertIn(expected, out)
+        self.assertNotIn("SPEC.md:4", out)
+        self.assertNotIn("DOC-01 has 0 rows", out)
+
+    def test_missing_documents(self):
+        (self.pdir / "ARCHITECTURE.md").unlink()
+        errors, _ = check.check_documents(self.pdir)
+        self.assertIn("ARCHITECTURE.md is missing", errors)
+
+    def test_tests_found_and_missing(self):
+        (self.root / "src").mkdir()
+        (self.root / "src/auth_test.go").write_text("func TestSignup(t){ t.Run(\"AUTH_01_Stores\") }")
+        code, out, _ = self.run_cli("tests", "02")
+        self.assertEqual(code, 1)
+        self.assertNotIn("AUTH-01", out)
+        self.assertIn("MISSING AUTH-02: TestLogin_AUTH_02 not found in the code", out)
+        (self.root / "e2e_test.go").write_text("func TestLogin_AUTH_02(t){}")
+        code, out, _ = self.run_cli("tests", "02")
+        self.assertEqual(code, 0)
+        self.assertIn("2 rows, 0 without a test", out)
+
+    def test_tests_missing_file(self):
+        code, out, _ = self.run_cli("tests", "02")
+        self.assertIn("AUTH-01: src/auth_test.go does not exist", out)
+
+
+class HookTests(ProjectCase):
+    def setUp(self):
+        super().setUp()
+        self.data_dir = tempfile.TemporaryDirectory()
+        self._env = {k: os.environ.get(k) for k in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_DATA", "WCC_CONTEXT_WARN_TOKENS", "WCC_CONTEXT_HANDOVER_TOKENS")}
+        os.environ["CLAUDE_PROJECT_DIR"] = str(self.root)
+        os.environ["CLAUDE_PLUGIN_DATA"] = self.data_dir.name
+        os.environ.pop("WCC_CONTEXT_WARN_TOKENS", None)
+        os.environ.pop("WCC_CONTEXT_HANDOVER_TOKENS", None)
+        self.transcript = self.root / "transcript.jsonl"
+
+    def tearDown(self):
+        for key, value in self._env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        self.data_dir.cleanup()
+        super().tearDown()
+
+    def write_transcript(self, tokens):
+        lines = [
+            json.dumps({"type": "user", "message": {"content": "hi"}}),
+            json.dumps({"type": "assistant", "message": {"usage": {"input_tokens": 10, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": tokens - 1010, "output_tokens": 5}}}),
+            json.dumps({"type": "assistant", "isSidechain": True, "message": {"usage": {"input_tokens": 999_999}}}),
+            json.dumps({"type": "user", "message": {"content": "tool result"}}),
+            "{broken json",
+        ]
+        self.transcript.write_text("\n".join(lines) + "\n")
+
+    def call(self, **extra):
+        data = {"session_id": "s-1", "transcript_path": str(self.transcript), "cwd": str(self.root), **extra}
+        return hooks.context_budget(data)
+
+    def test_reads_the_last_main_turn(self):
+        self.write_transcript(210_000)
+        self.assertEqual(hooks.context_tokens(self.transcript), 210_000)
+
+    def test_below_the_threshold_says_nothing(self):
+        self.write_transcript(90_000)
+        self.assertIsNone(self.call())
+
+    def test_warns_once_then_hands_over_once(self):
+        self.write_transcript(210_000)
+        first = self.call()
+        self.assertIn("about 210k tokens", first["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(first["hookSpecificOutput"]["hookEventName"], "PostToolUse")
+        self.assertIsNone(self.call())
+        self.write_transcript(310_000)
+        second = self.call()
+        self.assertIn("hand over", second["hookSpecificOutput"]["additionalContext"])
+        self.assertIsNone(self.call())
+
+    def test_handover_level_also_settles_the_warning(self):
+        self.write_transcript(310_000)
+        self.assertIsNotNone(self.call())
+        self.write_transcript(210_000)
+        self.assertIsNone(self.call())
+
+    def test_compaction_resets_the_levels(self):
+        self.write_transcript(210_000)
+        self.assertIsNotNone(self.call())
+        result = hooks.after_compact({"session_id": "s-1", "cwd": str(self.root)})
+        self.assertEqual(result["hookSpecificOutput"]["hookEventName"], "SessionStart")
+        self.assertIn("wcc status", result["hookSpecificOutput"]["additionalContext"])
+        self.assertIsNotNone(self.call())
+
+    def test_subagents_and_other_projects_are_skipped(self):
+        self.write_transcript(310_000)
+        self.assertIsNone(self.call(agent_id="a-1"))
+        with tempfile.TemporaryDirectory() as other:
+            os.environ["CLAUDE_PROJECT_DIR"] = other
+            self.assertIsNone(self.call())
+            self.assertIsNone(hooks.after_compact({"session_id": "s-1"}))
+
+    def test_thresholds_from_the_environment(self):
+        os.environ["WCC_CONTEXT_WARN_TOKENS"] = "50000"
+        self.write_transcript(60_000)
+        self.assertIsNotNone(self.call())
+
+    def test_a_missing_transcript_is_silent(self):
+        self.assertIsNone(self.call())
+
+
+if __name__ == "__main__":
+    unittest.main()
