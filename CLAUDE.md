@@ -887,6 +887,12 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   skipped: a published milestone with the status `DONE` and one open
   check. The tool now refuses `DONE` while "Open manual checks" has a
   line, so the session asks the check first.
+- **A project rule older than a default is asked about once.** The
+  reference project had decided "phases do not push" before the plugin
+  let every phase push its milestone branch, and its CI ran only on
+  `main`. The upgrade to 0.40.0 kept the rule, as it keeps every rule of
+  a project, and said nothing; the user wanted the project to follow the
+  plugin. A migration entry now detects the old rule and asks.
 - **`/wcc:upgrade` brings projects along.** It knows no project, only the
   migration catalogue and the current templates, changes the form of the
   files, never their decisions, and asks once.

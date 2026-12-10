@@ -72,6 +72,20 @@ Newest entries first.
   Tell the user that the folders now exist only in this checkout and that
   earlier milestone tags still hold those committed before.
 
+## 0.35.0 Phases push the milestone branch
+
+- Detect: "Repository" in SPEC.md names a host, and SPEC.md or the
+  project `CLAUDE.md` says that phases do not push, or the CI workflow
+  SPEC.md names does not run on pushes to `wcc/milestone-*`.
+- Do: nothing; the project decided this.
+- Follow-up: ask once whether the project takes the behaviour of the
+  plugin: every phase pushes its milestone branch, the CI runs on it, and
+  the next phase reads that result at its start; `main` still gets only
+  what Release merges. On a yes, change it as `change.md` says: "Repository"
+  in SPEC.md, the project's rule in `CLAUDE.md`, the entry in DECISIONS.md,
+  the triggers of the workflow and what the developer documentation says
+  about them.
+
 ## 0.32.14 Revoked decisions leave DECISIONS.md
 
 - Detect: the header of `.project/DECISIONS.md` has no `Replaces:` line in
