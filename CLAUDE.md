@@ -280,7 +280,10 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   second result, "nothing new was built", which replaced the first; the
   coordinating session had no test state to report. So the phase skill
   forbids wake-ups, and `wcc progress --wait` stops a process that has
-  said `PHASE <id>:` and nothing for a minute. A result in the middle of
+  said `PHASE <id>:` and nothing for a minute. A rule against lines
+  that only say the phase is waiting was added with it and dropped a day
+  later: the process ends a turn while its agents work, and every turn
+  ends with a sentence. A result in the middle of
   the stream, after which a background task wakes the process, does not
   start with that line.
 - **Plan worktrees live in one folder next to the project**,

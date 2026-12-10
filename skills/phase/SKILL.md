@@ -154,8 +154,7 @@ Whoever started this run follows it through the lines you say. When a
 step below is done, and after every wave, say one line that starts with `STEP:` and names in plain words, in that language, what is finished and what comes next, with the numbers
 that show progress (`STEP: planned - 6 plans in 3 waves; writing the tests
 now`). Between the steps, one short line when something happens that the
-user would want to know is enough. That you are waiting is no such line:
-the agents that run are shown to the user already.
+user would want to know is enough.
 
 
 1. **Pick** the first unchecked phase of the current milestone in
