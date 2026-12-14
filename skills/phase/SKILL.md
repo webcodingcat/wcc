@@ -1,14 +1,23 @@
 ---
 name: phase
-description: Discuss, plan and implement the next open phase from the wcc roadmap test-first and without questions after its start, then go on with the next phase of the milestone until something waits for the user, or stop after the one phase if the options say so. Use this whenever the user wants to start, continue or resume the implementation of a wcc project, or says "continue with the implementation", "next phase", "next milestone" or "implement the roadmap".
+description: Internal to wcc - builds exactly one phase of the roadmap test-first and without questions, then returns a short result. /wcc:project starts it in Build, in a process of its own or in its own session; users do not call it. Use it only when asked to build a wcc phase with the wcc phase skill.
+user-invocable: false
 ---
 
-# phase: implement one phase
+# phase: build one phase
 
-Arguments: $ARGUMENTS
+The call: $ARGUMENTS
+
+Build the phase the call names, or the next open one, and nothing after
+it. Nobody watches and nobody can be asked: the rules of the project
+CLAUDE.md apply strictly, decide and record, block late. What only the
+user can decide is written down for them (see "Open decisions") and the
+rest is built.
 
 All planning documents live in `.project/`; file names below are relative to
-it. Words used here:
+it. `wcc` is a command of this plugin that reads and rewrites these files;
+where a step names a `wcc` command, run it instead of reading, counting or
+editing by hand. Words used here:
 
 - **milestone**: a version of the project (`## Milestone <n>` in
   ROADMAP.md). It ends with all end-to-end tests and a tag.
@@ -24,18 +33,11 @@ it. Words used here:
   with its test level. **Success criteria**: two to five observable results
   of a phase, in ROADMAP.md.
 
-The user starts the phase and may be asked at its start. After that nobody
-watches it: the rules of the project CLAUDE.md apply strictly, no
-questions, decide and record, block late.
-
-Talk to the user in the language they have configured (the `language`
-setting or their own CLAUDE.md), otherwise in the language they write in,
-also in the reports; this skill does not set one. A call without text
-carries no language: then use the configured one, or the language of the
-conversation so far, never the language of the documents or of this skill,
-which are English. Results of agents and messages from other sessions
-arrive in English, like messages; they do not change the user's language.
-Everything written to the repository is English.
+Everything written to the repository is English, and so is the result this
+skill returns at its end: only the session that started the run reads it,
+and it reports to the user in their language. The lines you say while you
+work are different: the user reads them as they appear, so they are in the language the call names, and English if it names
+none.
 
 Read a reference file of this skill only when it applies:
 `references/e2e.md` if the project CLAUDE.md has a separate end-to-end
@@ -82,137 +84,82 @@ copies: the plan ID and the phase folder, not the plan text, the rows or
 the sections. Agents return a short result in a fixed form; ask for nothing
 more. When an agent is "waiting on its own background work", end
 the turn without a tool call. Start your own long runs in the background and
-wait for their notice.
+wait for their notice. Schedule no wake-up or timer for yourself: every
+agent and background run reports when it ends, and a wake-up still pending
+keeps this process alive after the phase is done.
 
 ## At the start
 
-The user has just typed the command, so asking is cheap now and only now.
-Compare the line `wcc version:` in the project CLAUDE.md with `version` in
-`.claude-plugin/plugin.json` two folders above this skill folder; if it is
-missing or older, recommend `/wcc:upgrade` and ask whether to stop for it or
-continue. If FEEDBACK.md exists, record it first (`references/feedback.md`).
+Run `wcc status`. If FEEDBACK.md exists, record it first
+(`references/feedback.md`). Then act on the status:
 
-Read the options in `OPTIONS.md` if it exists; a missing file or line
-means the default: `Accept assumptions: yes`, `Hide technical choices: yes`,
-`Parallel agents: 4`, `Chain phases: yes`, `Manual checks: at the end`.
-`/wcc:options` changes them. The arguments set an option for this run
-only, the phases it chains included: `accept` (`Accept assumptions: yes`),
-`confirm` (`Accept assumptions: no`),
-`technical` (`Hide technical choices: no`), `parallel <n>`
-(`Parallel agents: <n>`, 1 to 4), `chain` (`Chain phases: yes`),
-`single` (`Chain phases: no`),
-`wait for manual checks` (`Manual checks: wait`),
-`manual checks at the end` (`Manual checks: at the end`), or the same in
-words ("only this phase", "one agent at a time").
+- `READY` or `IN_PROGRESS`: continue with "Prepare".
+- `BLOCKED`: the session that started this run has put the needed decision
+  to the user. Turn the plans marked `[!]` whose reason is settled (their
+  `Q<n>` is gone from "Open decisions", the approval is in DECISIONS.md,
+  the missing tool is there) back to `[ ]`, `wcc set-status IN_PROGRESS`,
+  and resume. If nothing is settled, return `blocked` with the same reason.
+- anything else: there is nothing to build; return `nothing to build`.
 
-Then act on the status:
+### Prepare
 
-- `READY` or `IN_PROGRESS`: show the backlog hint (`references/backlog.md`)
-  and continue with "Discuss".
-- `BLOCKED`: show the reason and the needed decision as one question with
-  the options that fit: approve the action (record it in DECISIONS.md with
-  `Type: approval`; it covers only that action), decide (record the choice,
-  and in ARCHITECTURE.md, SPEC.md or REQUIREMENTS.md if it concerns them),
-  done (for what only the user could do: check it is really there), try
-  again with a hint (three new attempts), change the requirements or the
-  architecture (point to `/wcc:change` and stop), or leave it blocked
-  (stop). After the first four, set `IN_PROGRESS`, turn the `[!]` plans
-  back to `[ ]` and continue.
-- `MANUAL_CHECK`: first build the findings under "Findings from manual
-  testing" in the waiting phase's `PLAN.md`, as plans of that phase on its
-  branch. Then run its checks with `Result: open` or `does not fit, see
-  plan` as the guided mode of `/wcc:report` does (`../report/SKILL.md`).
-  A check that does not fit and deviates from the requirements is fixed the
-  same way and asked again; a wish beyond them is worked in and recorded as
-  step 5 of `/wcc:report` does, then built the same way.
-  When none is open, close the waiting phase (step 10) and stop as "After
-  the phase" describes. If no phase waits (a milestone ended with open
-  checks), only run the checks, then set `DONE`.
-- `DONE`: say so; `/wcc:release` brings the milestone into `main`, and the next
-  milestone is planned with `/wcc:change`, which also takes the open
-  decisions (name how many). Stop.
-- anything earlier: point to `/wcc:spec` and stop.
-
-### Discuss
-
-First check the working tree with `git status`. Changes to the planning
-documents in `.project/` left by another skill (FEEDBACK.md aside) belong
-to the base branch: commit them there now, before the phase branches
-off. Name any other uncommitted change to the user and ask whether to
-commit it or leave it; never stash or discard it.
+Check the working tree with `git status`. Changes to the planning
+documents in `.project/` left by another session (FEEDBACK.md aside)
+belong to the base branch: commit them there now, before the phase
+branches off. Leave any other uncommitted change untouched, never stash or
+discard it, and name it in the result.
 
 If "Repository" in SPEC.md names a CI, read the last CI run of the base
-branch through its tool. A red run is named to the user, and its fix
-becomes the first plan of this phase.
+branch through its tool. The fix of a red run becomes the first plan of
+this phase.
 
 Pick the phase (step 1 below). If `phases/<id>/PLAN.md` already holds
 plans, it was interrupted: skip this and resume. If its branch has commits
 but the folder is missing, it was begun in another checkout, and the
-folder is not in git: say so and ask whether to plan it anew on that
-branch or to stop.
+folder is not in git: plan it anew on that branch.
 
 Otherwise start the `planner` with the phase ID and the open decisions in
 STATUS.md that concern the phase (step 1 of the agent). If it lists
-research, start one `researcher` per group in the background right away,
-as many at a time as `Parallel agents` allows, each with its group and the file to write: with one group
+research, start one `researcher` per group in the background, at most
+four at a time, each with its group and the file to write: with one group
 `phases/<id>/RESEARCH.md`, with several `phases/<id>/research-<n>.md`.
 When all are done, join the parts into `RESEARCH.md` with one shell
 command, without reading them, and delete them. A group marked
 `(experiment)` goes to the `feasibility-checker` instead, with the phase
 ID and its group, counted with the researchers; write its result into
-`research/EXPERIMENTS.md` as `/wcc:spec` does (`../spec/SKILL.md`, step 5)
-and delete `research/experiments/`. Run the check command of
-each tool it lists, and name each tool missing with its install command,
-for the user to run now; install nothing yourself. While the research
-runs, tell the user only that it runs and what it looks up, one line per
-group. When it is done, continue the planner with `RESEARCH.md` and the
-new `EXPERIMENTS.md` entries; it returns its assumptions and questions
-with the research worked in. Without research, use its first result.
+`research/EXPERIMENTS.md`, one entry per checked assumption with what is
+needed to repeat the check, and delete `research/experiments/`. Then
+continue the planner with `RESEARCH.md` and the new `EXPERIMENTS.md`
+entries. Without research, use its first result.
 
-Present the planner's
-assumptions as one short list, "this is how I would do it", one line each,
-after its Settled line as one sentence. With `Hide technical choices: no`,
-its technical choices follow below them as a block the user may skip;
-otherwise say only how many there are and that they are recorded in
-`CONTEXT.md`. Let
-the user confirm or correct the list. End the turn
-with the list and ask nothing in it: an open question menu would catch the
-user's reply to the list. With `Accept assumptions: yes`, show the list
-all the same but do not
-wait for a reply: take it as confirmed and go on to the questions, or with
-none to the phase. When the user has replied, ask its questions,
-after the list and apart from it: each on its own with AskUserQuestion,
-its options, the recommendation and "I don't know" (take the
-recommendation); without menus, numbered, saying that each needs an
-answer. A reply to the list answers none of them; ask again for those still
-open.
+Run the check command of each tool the planner lists. A missing tool is
+nothing to install yourself: the plans that need it are marked `[!]` with
+the install command, like every plan that cannot be finished.
 
-With `Chain phases: yes`, the first phase of the run then asks every other
-entry under "Open decisions" in STATUS.md the same way, from its entry,
-except those `In clarification`: they belong to later phases, and the user
-is here now and not when the chain reaches them. Say so before the first
-of them.
+Take the planner's assumptions and technical choices as they are, without
+showing them: write them to `phases/<id>/CONTEXT.md`, one line each, and
+the assumptions also to DECISIONS.md, one entry each with `Type:
+assumption` and its cost of change, because nobody confirmed them and the
+phase folder does not outlast the milestone. In step 5, do not record a
+decision of the planner that only repeats one of them.
 
-Write the confirmed assumptions, the technical choices and the answers to
-`phases/<id>/CONTEXT.md`,
-one line each, and a line saying so when the assumptions were accepted
-without a reply. Assumptions accepted without a reply also go to
-DECISIONS.md, one entry each with `Type: assumption` and its cost of
-change: nobody confirmed them, and the phase folder does not outlast the
-milestone. In step 5, do not record a decision of the planner that only
-repeats one of them. An answer that settles an open decision is worked in as
-`/wcc:change` does (`../change/SKILL.md`, steps 2 to 5): the documents it
-changes, DECISIONS.md with its `Q<n>`, the entry removed. An open decision
-the user wants to think about stays open; note it in CONTEXT.md, and the
-planner marks the plans that depend on it `[!]` with ` - waits for Q<n>`. If there is nothing to assume or ask,
-say so in one line.
-
-From here on the phase asks nothing.
+A question the planner returns is one it may not decide. Write it under
+"Open decisions" (see there), note it in CONTEXT.md, and the planner marks
+the plans that depend on it `[!]` with ` - waits for Q<n>`; everything
+else is built.
 
 ## Per phase
 
+Whoever started this run follows it through the lines you say. When a
+step below is done, and after every wave, say one line that starts with `STEP:` and names in plain words, in that language, what is finished and what comes next, with the numbers
+that show progress (`STEP: planned - 6 plans in 3 waves; writing the tests
+now`). Between the steps, one short line when something happens that the
+user would want to know is enough.
+
+
 1. **Pick** the first unchecked phase of the current milestone in
-   ROADMAP.md (never "Later"). Set `IN_PROGRESS`.
+   ROADMAP.md (never "Later"), which `wcc status` names as the next
+   phase. `wcc set-status IN_PROGRESS`.
 2. **Branch** `wcc/phase-<id in lower case>` from `Base branch` in
    STATUS.md, the milestone branch `wcc/milestone-<n>`; if it names none,
    from the current branch, and note that one there. The base branch holds
@@ -220,8 +167,7 @@ From here on the phase asks nothing.
 3. **Resume.** If `phases/<id>/PLAN.md` holds plans, an earlier run was
    interrupted: switch to the branch and continue with the first plan not
    marked `[x]`, without planning or writing tests again.
-4. **Research** ran during "Discuss". If an answer there raised something
-   new to look up, give it to the `researcher` to add to `RESEARCH.md`.
+4. **Research** ran during "Prepare".
 5. **Plan.** Continue the same `planner` (step 2 of the agent) with
    `CONTEXT.md` and `RESEARCH.md`; if it cannot be continued, start it anew
    with both and the phase ID. It writes `phases/<id>/PLAN.md` (plans with
@@ -239,7 +185,7 @@ From here on the phase asks nothing.
    with the phase folder, its test files and the existing test group to
    follow where one exists (from the file names, with Glob); it reads its
    rows in `TESTS.md`, "Interfaces" in `PLAN.md` and the `Reads:` sections
-   of their plans. At most as many as `Parallel agents` says run at the
+   of their plans. At most four run at the
    same time, each owning its
    test files (a shared helper or harness belongs to one of them; the
    others report what they need there); parts of one component run one
@@ -247,9 +193,9 @@ From here on the phase asks nothing.
    or wrong they report, and you decide. They run only their fast tests and
    compile the end-to-end tests.
 
-   Then check coverage: for every row, find its test name in the test files
-   (Grep). A row without its test goes back to the writer; finding no test
-   at all is a failure, never a pass. Run the new end-to-end tests once with
+   Then check coverage with `wcc tests <id>`, which looks for the test of
+   every row in the code. A row without its test goes back to the writer;
+   no rows at all is a failure, never a pass. Run the new end-to-end tests once with
    the filter of their IDs, and hand a test that fails for the wrong reason
    back. Add the tests the writers listed as only using something removed
    or renamed under `Adjusts:`. Commit all tests together: a worktree
@@ -259,14 +205,20 @@ From here on the phase asks nothing.
    branch; it reads its entry in `PLAN.md`, its rows of `TESTS.md`, the
    `Reads:` sections, `CONTEXT.md` and `RESEARCH.md` itself, and takes the
    check commands from the project CLAUDE.md.
-   At most as many agents as `Parallel agents` says run at the same time,
+   At most four agents run at the same time,
    counting implementers and reviewers; plans of one wave running together each get their own
-   worktree. Two plans with end-to-end tests never run at the same time:
+   worktree, in one folder next to the project: `<project
+   folder>-worktrees/<plan ID>`. There the tools of the main checkout do
+   not find a second copy of the code, and the user's folder gets one
+   entry, not one per plan. Two plans with end-to-end tests never run at the same time:
    their runs collide in the real environment. Fixes of blockers and of
    failures at the close go to the `implementer` too. A plan stopped
    `outside the plan` goes to a new `implementer` with the plan ID, the
    same worktree and the reported failure as what to fix; the plan is done
-   once its tests pass after that fix.
+   once its tests pass after that fix. The `implementer` runs on a smaller
+   model than this session. Start that new one, and the one for a plan
+   whose repair attempts are used up, with `model: opus`; the plan counts
+   as one that cannot be finished only when that run fails too.
 9. **Done means green, then reviewed.** A plan is done when its own tests,
    the other tests of the packages it changed, the linter on those and the
    build pass (the narrower commands of the project CLAUDE.md). Its
@@ -278,8 +230,9 @@ From here on the phase asks nothing.
    group), the phase folder and the commits, fixes of failures outside the
    plan included. Fix blockers, write
    decisions to "Open decisions", and take backlog items in as
-   `references/backlog.md` says: most reviews add none. Then mark the plan
-   and its tasks `[x]`. No second review round.
+   `references/backlog.md` says: most reviews add none. Then `wcc plan
+   tick <plan ID>` marks the plan and its tasks `[x]`. No second review
+   round.
 10. **Close.** Merge the plan worktrees. Run the documentation plan: give
     the `doc-writer` the phase ID, the phase folder and the changed files; it
     runs first because the verifier and the `DOC` tests check what it
@@ -305,20 +258,17 @@ From here on the phase asks nothing.
     interface or rule, fix it like a blocker; where it is unclear, write an
     open decision. Handle the `manual` requirements (see below). Merge the
     branch into the base branch and delete it. Read ROADMAP.md and
-    STATUS.md again before you change them: `/wcc:change` may have changed
-    them while the phase ran. In ROADMAP.md, replace the phase's full entry,
-    up to the next line starting with `- [`, with one line: `- [x]
-    03 <title> (<requirement IDs>)`. Mark its requirements
-    done in "Coverage" of REQUIREMENTS.md. Update STATUS.md; the next
-    phase is the first open one in ROADMAP.md as it reads now. If
+    STATUS.md again before you change them: another session may have changed
+    them while the phase ran. `wcc phase-done <id> --did "<what the user
+    can see or do now, one or two sentences>"`
+    replaces the phase's full entry in ROADMAP.md, as it reads now, with
+    one line, marks its requirements done in "Coverage" of
+    REQUIREMENTS.md and sets "Last done" and "Next" in STATUS.md; the
+    rest of STATUS.md you update yourself. If
     "Repository" in SPEC.md names a host, push the base branch to it, and
-    nothing else: `main` gets only what `/wcc:release` merges. Do not wait
+    nothing else: `main` gets only what Release merges. Do not wait
     for the CI; the next phase reads its result.
-11. **Report**, at most ten lines: what runs now, decisions taken (titles),
-    the manual checks waiting, with the hint that `/wcc:report` walks the
-    user through them, the new open decisions (ID and question) and how many
-    are open with `/wcc:change` taking the answers, the backlog hint, and
-    the next command.
+11. **Return** the result in the form "After the phase" gives.
 
 ## Plans that cannot be finished
 
@@ -335,7 +285,7 @@ Only this session writes DECISIONS.md, BACKLOG.md, STATUS.md, ROADMAP.md,
 REQUIREMENTS.md and the phase folder. The `planner` writes `PLAN.md` and
 `TESTS.md` first, the `researcher` writes `RESEARCH.md`; after that you
 keep them (check marks, `Adjusts:`, plans for findings). The phase folder
-is never committed, and `/wcc:release` deletes it: what has to outlast the
+is never committed, and Release deletes it: what has to outlast the
 milestone goes into DECISIONS.md, ARCHITECTURE.md or the documentation,
 and no committed file names a path inside it. Implementation agents do not edit the
 documents under "Documentation" in SPEC.md either. Agents return decisions
@@ -354,8 +304,9 @@ with `git worktree remove <path>` and `git branch -d <branch>`, never with
 `--force` or `-D`. If the worktree is refused as modified although `git
 diff` there shows nothing (a stale index entry after a line-ending
 change), stage the files it names with `git add` there and try again;
-when they still refuse, leave them and name them in the report. Keep the worktree of a plan marked `[!]`. At the start, remove the
-same way the worktrees of earlier runs whose branches are merged.
+when they still refuse, leave them and name them in the report. Keep the worktree of a plan marked `[!]`. At the start, remove
+the same way the worktrees of earlier runs whose branches are merged. At
+the close, delete the folder `<project folder>-worktrees` if it is empty.
 
 ## Manual requirements
 
@@ -376,18 +327,9 @@ code, while the code is fresh:
 Check the start command and the steps against what was built. Add one line
 per check to "Open manual checks" in STATUS.md: `- UI-04 (03): <requirement>`.
 
-Whether a phase marked `Stops for: manual check` in ROADMAP.md waits
-depends on the options of this run:
-
-- `Chain phases: yes` and `Manual checks: at the end` (the defaults): close
-  it like any other phase, merge it, record in DECISIONS.md that it was
-  closed before its manual check, and go on with the next phase. Its
-  checks wait in the list; the milestone ends in `MANUAL_CHECK` with all
-  of them open.
-- `Manual checks: wait`, or `Chain phases: no`: it stays unchecked and
-  unmerged: set `MANUAL_CHECK`, report and stop.
-
-A phase without the mark is closed; its checks wait in the list.
+A phase never waits for its manual checks: close it and merge it. The
+checks wait in the list, and the user is walked through all of them at the
+end of the milestone.
 
 ## Open decisions
 
@@ -403,40 +345,35 @@ decisions" in STATUS.md, never to the backlog, one question per entry:
   - Affects: <requirement IDs, ARCHITECTURE.md sections>
 ```
 
-Numbers continue from the highest `Q` used, in STATUS.md and DECISIONS.md.
-A line `  - In clarification: decisions/<topic>.md` from `/wcc:change` stays
-as it is. The entry waits for the next "Discuss" or for `/wcc:change`; until
-then the planning blocks every plan that depends on it.
+The number comes from `wcc next-id Q`. A line `  - In clarification:
+decisions/<topic>.md` stays as it is. The entry waits for the user's
+answer in `/wcc:project`; until then the planning blocks every plan that
+depends on it.
 
 ## After the phase
 
-With `Chain phases: no`, a run implements one phase and stops after its
-report, also when the next is a feedback phase it just inserted. The next
-starts with the user's next `/wcc:phase`, best in a new session. Set
-STATUS.md before the report:
+Set the status before returning:
 
-- phases of the milestone still open: `IN_PROGRESS`, the next phase under
-  "Next".
+- phases of the milestone still open: stays `IN_PROGRESS`; write the next
+  phase under "Next" in STATUS.md.
 - the milestone is complete: run all end-to-end tests if they did not run
-  at this close (`references/e2e.md`), tag the base branch
-  `wcc-milestone-<n>` unless the tag exists, and set `DONE`, or
-  `MANUAL_CHECK` if manual checks are open; with open decisions, name
-  `/wcc:change` under "Next".
-- a plan could not be finished: `BLOCKED`.
-- the phase waits for a manual check (only where "Manual requirements"
-  says it waits): `MANUAL_CHECK`.
+  at this close (`references/e2e.md`), tag the head of the base branch
+  `wcc-milestone-<n>` (`git tag -f`: a phase added after an earlier close
+  of the milestone moves the tag along; it is never pushed), and `wcc set-status DONE`, or
+  `MANUAL_CHECK` if manual checks are open.
+- a plan could not be finished: `wcc set-status BLOCKED`.
 
-End the report with the next command: `/wcc:phase` in a new session for
-`IN_PROGRESS` and `BLOCKED`, `/wcc:report` and then `/wcc:phase` for
-`MANUAL_CHECK`, `/wcc:release` and then `/wcc:change` for `DONE`. Never
-start an item of "Later" on your own.
+Never start the next phase or an item of "Later". Your last
+message is this result and nothing else, no summary before it and nothing
+after it: the session that reads it writes the summary for the user.
 
-With `Chain phases: yes` a run does not stop at `IN_PROGRESS`: keep the
-report to a few lines and ask nothing in it; manual checks collected for
-the end are named, not offered. Then build the next phase of the milestone
-in this session, from "At the start" on, as a new session would. Read the project
-files again; what this session remembers of them is from before the
-close. Its "Discuss" asks as usual and waits for the answers. The chain
-ends where a run ends otherwise: at `BLOCKED`, `MANUAL_CHECK` and `DONE`
-(for a phase that stops for a manual check, see "Manual requirements").
-The next milestone is the user's to start.
+```
+PHASE <id>: done | blocked | nothing to build
+Status: <the first line of STATUS.md>
+Built: <what runs now, one or two lines>
+Decisions: <titles of the entries added to DECISIONS.md, or none>
+Open decisions: <Q<n> and its question, one per line, or none>
+Blocked: <plan, reason and the exact decision or action needed, or none>
+Manual checks: <how many this phase added>
+Not committed: <files left untouched in the working tree, or none>
+```

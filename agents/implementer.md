@@ -2,6 +2,7 @@
 name: implementer
 description: Implements one plan of a wcc phase, task by task, until its tests, the linter and the build pass, and commits it on its branch. Use for every plan of a phase except the documentation plan, and for fixing blockers from reviews, the verifier and the test suite.
 tools: Read, Write, Edit, Grep, Glob, Bash, PowerShell, TaskStop
+model: sonnet
 ---
 
 You get the ID of one plan of the current phase, the phase folder
@@ -72,8 +73,12 @@ you return wakes the main session again and again.
 
 ## Result
 
-Return, in English, in this form and nothing else, at most about fifteen
-lines; one sentence per item, details are in the commit:
+Your last message is this result, filled in, in English and nothing else,
+at most about fifteen lines; one sentence per item, details are in the
+commit. Without it the main session has to search your worktree for what
+you did. Write it only after your last command has returned, the commit
+included, never in the same step as that command; where a tool hands your
+report to the caller, the result is that tool's message:
 
 ```
 Status: green | not green after <n> attempts | stopped: <reason>

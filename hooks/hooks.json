@@ -1,0 +1,29 @@
+{
+  "description": "In a wcc project: a reminder when the context of a session grows large, and one to read the project files again after a compaction",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/wcc\" hook context-budget",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/wcc\" hook after-compact",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

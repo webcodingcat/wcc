@@ -1,14 +1,14 @@
 # Feedback
 
-The user reports what they notice by hand with `/wcc:report`, which sorts
-it with them and records it. While a phase is running, it writes to
-FEEDBACK.md instead, so it does not edit files under the run's feet.
+The user says what they notice in `/wcc:project`, which sorts it with
+them in its mode Check and records it. While a phase is running, it writes
+to FEEDBACK.md instead, so it does not edit files under the run's feet.
 
 ## FEEDBACK.md at the start
 
 Before picking the phase, record its findings without questions, the user
-has already confirmed them: exactly as step 5 "Record" of
-`../../report/SKILL.md` says for each class, except that a wish goes to
+has already confirmed them: exactly as section 5 "Record" of
+`../../project/references/check.md` says for each class, except that a wish goes to
 "Open decisions" in STATUS.md with source `feedback`.
 
 Commit the changed planning documents and delete FEEDBACK.md. If the run
@@ -22,7 +22,7 @@ want to wait for, like any phase:
 1. `phases/F<n>/PLAN.md` already holds the findings. Plan one plan per
    finding, or per group with the same cause. A finding that needs a change
    to the requirements or the architecture is a wish: mark its plan `[!]`
-   with ` - wish, see /wcc:change`.
+   with ` - wish` and write it under "Open decisions".
 2. Every finding a test can show gets a row in `TESTS.md` with its
    requirement ID, and a test that fails now. A finding without a
    requirement is a bug of the requirement whose behaviour it breaks; if

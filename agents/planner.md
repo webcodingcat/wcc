@@ -33,17 +33,19 @@ When in doubt whether a section matters, read it.
 You get the phase ID and the open decisions in STATUS.md that concern it.
 Work out how you would build the phase where its requirements leave room: a
 behaviour two readings allow, a limit not given, a choice the user will
-notice. Only what cannot be assumed sensibly becomes a question: the open
-decisions you got, and a real grey area where the options lead to
-different results. What depends on facts about a system, library, API or
+notice. Nobody is asked while a phase is built, so a grey area becomes an
+assumption with the simplest reading that fits the requirements. Only what
+you may not decide becomes a question: the open decisions you got, and a
+choice with high consequences (data schema, file formats, public
+interfaces, authentication) the documents leave open. What depends on facts about a system, library, API or
 tool outside the project (how it behaves, what it offers) is not a question
 for the user: put it under Research.
 Assumptions are what the project decides; details of an outside system
 (field names, error codes, limits, behaviour) are no assumptions. Take
 them from a reference you read, or list them under Research.
 What a requirement, DECISIONS.md, ARCHITECTURE.md or UI-SPEC.md already
-settles is no assumption either: the user has approved it, and repeating
-it hides the few lines they have to judge. Leave it out of the lists and
+settles is no assumption either: it is approved, and repeating it hides
+the few lines that are new. Leave it out of the lists and
 name only where it is settled, under Settled.
 
 Return, in English, in this form and nothing else:
@@ -79,9 +81,8 @@ own, so a long run through unrelated
 documentation does not carry everything it read into every later turn.
 In step 2, name a part of `RESEARCH.md` in `Reads:` by its group.
 
-If you list research, return only Settled, Research and Tools: the user
-sees your assumptions only after the research, so what they confirm does
-not change afterwards. You are then continued with
+If you list research, return only Settled, Research and Tools: the
+assumptions are made after the research, so they rest on what it found. You are then continued with
 `phases/<id>/RESEARCH.md` and the new `EXPERIMENTS.md` entries; settle by
 them what you can and return the whole form, with Research as none.
 

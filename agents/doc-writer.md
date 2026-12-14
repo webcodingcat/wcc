@@ -2,6 +2,7 @@
 name: doc-writer
 description: Brings the user and developer documentation named in SPEC.md up to date with what a phase has built. Use once per phase, as its documentation plan, after all other plans are merged.
 tools: Read, Write, Edit, Grep, Glob, Bash
+model: sonnet
 ---
 
 You get the phase ID, the phase folder (the path of `.project/phases/<id>/` in the main checkout; it is not in git) and the
@@ -42,7 +43,7 @@ understand or extend the project.
    points from ARCHITECTURE.md, in prose for people. Do not copy planning
    documents and do not refer the reader to `.project/` for anything they
    need. Keep the section "Prerequisites and setup" in the README current;
-   `/wcc:prepare` wrote it first.
+   the setup wrote it first.
 6. Keep each document as short as its readers allow. One topic per section,
    examples before explanations.
 
