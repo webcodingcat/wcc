@@ -4,6 +4,10 @@ Build starts a phase with `claude -p --output-format stream-json --verbose`
 and writes that stream to `phases/run-<id>.jsonl`. This module reads it:
 the lines the phase says, the agents it starts and their ends, and the
 result. Nothing here asks the running phase anything.
+
+A row of type "result" ends an answer, not the process: one that waits for
+an agent or a test run writes many of them and works on. The process ended
+when its pid is gone; only without a pid file does a result count as the end.
 """
 
 from __future__ import annotations
@@ -41,12 +45,26 @@ class Run:
     running: Dict[str, Event] = field(default_factory=dict)
     started: Optional[float] = None
     result: Optional[str] = None
+    result_at: Optional[float] = None
     is_error: bool = False
+    waiting: bool = False  # answered, and nothing new begun since
+    ended: bool = False
     session_id: Optional[str] = None
 
     @property
     def steps(self) -> List[Event]:
         return [e for e in self.events if e.kind == "step"]
+
+    @property
+    def ending(self) -> str:
+        if self.result is None:
+            return "the process ended without a result"
+        return "the process ended" + (" with an error" if self.is_error else "")
+
+    @property
+    def history(self) -> List[Event]:
+        """The events, with the end of the process as the last one once it ended."""
+        return self.events + ([Event(self.result_at, "done", self.ending)] if self.ended else [])
 
     @property
     def last_activity(self) -> float:
@@ -85,6 +103,8 @@ def run_file(pdir: Path, phase: Optional[str] = None) -> Path:
 
 
 def load(path: Path) -> Run:
+    """Reads the stream. `events` only ever grows with the file, so a reader
+    may keep its length as the place to go on from."""
     run = Run(phase=path.stem[len("run-") :], path=path)
     seen = set()
     for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -101,8 +121,9 @@ def load(path: Path) -> Run:
         kind, sub = row.get("type"), row.get("subtype")
         if run.result is not None and (kind == "assistant" or sub == "task_started"):
             # a result in the middle: a background task woke the process again
-            run.result, run.is_error = None, False
-            run.events = [e for e in run.events if e.kind != "done"]
+            run.result, run.result_at, run.is_error = None, None, False
+        if sub == "init" or (kind == "assistant" and not row.get("parent_tool_use_id")):
+            run.waiting = False
         if kind == "assistant" and not row.get("parent_tool_use_id"):
             for block in (row.get("message") or {}).get("content") or []:
                 if isinstance(block, dict) and block.get("type") == "text" and block.get("text", "").strip():
@@ -122,10 +143,23 @@ def load(path: Path) -> Run:
                 run.events.append(Event(at, "agent", f"< {event.text} ({row.get('status') or 'ended'})"))
         elif kind == "result":
             run.result = row.get("result") if isinstance(row.get("result"), str) else ""
-            run.is_error = bool(row.get("is_error"))
-            run.events = [e for e in run.events if e.kind != "done"]
-            run.events.append(Event(at, "done", "the process ended" + (" with an error" if run.is_error else "")))
+            run.result_at, run.is_error, run.waiting = at, bool(row.get("is_error")), True
     return run
+
+
+def look(pdir: Path, path: Path) -> Run:
+    """Reads the stream and whether the process ended."""
+    phase = path.stem[len("run-") :]
+    # asked before reading: what a process wrote before it ended is then in the file
+    running = alive(pdir, phase) if _pid(pdir, phase) is not None else None
+    run = load(path)
+    run.ended = run.result is not None if running is None else not running
+    return run
+
+
+def _final(run: Run) -> bool:
+    """Whether the last answer is the fixed result of the phase skill."""
+    return run.result is not None and re.search(r"^PHASE \S+:", run.result, re.M) is not None
 
 
 def _say(run: Run, at: Optional[float], text: str) -> None:
@@ -164,48 +198,51 @@ def line(event: Event) -> str:
 def summary(pdir: Path, run: Run, now: Optional[float] = None) -> List[str]:
     now = now or time.time()
     out = []
-    if run.result is None:
+    if not run.ended:
         head = f"Phase {run.phase}: running"
         if run.started:
             head += f" since {_clock(run.started)} ({_minutes(now - run.started)})"
-        out.append(f"{head}, last activity {_minutes(now - run.last_activity)} ago")
+        head += f", last activity {_minutes(now - run.last_activity)} ago"
+        out.append(head + (", waiting for background work" if run.waiting else ""))
     else:
-        out.append(f"Phase {run.phase}: the process ended" + (" with an error" if run.is_error else ""))
+        out.append(f"Phase {run.phase}: {run.ending}")
     done = plans(pdir, run.phase)
     if done:
         out.append(f"Plans: {done}")
-    if run.result is None and run.running:
+    if not run.ended and run.running:
         agents = [f"{e.text} ({_minutes(now - e.at)})" if e.at else e.text for e in run.running.values()]
         out.append("Agents running: " + "; ".join(agents))
     return out
 
 
 def show(pdir: Path, phase: Optional[str], lines: int) -> List[str]:
-    run = load(run_file(pdir, phase))
-    return summary(pdir, run) + [line(e) for e in run.events[-lines:]]
+    run = look(pdir, run_file(pdir, phase))
+    return summary(pdir, run) + [line(e) for e in run.history[-lines:]]
 
 
 def result(pdir: Path, phase: Optional[str]) -> List[str]:
-    run = load(run_file(pdir, phase))
-    if run.result is None:
+    run = look(pdir, run_file(pdir, phase))
+    if run.ended and run.result is None:
+        return [f"Phase {run.phase}: {run.ending}"]
+    if not run.ended and not _final(run):
         return [f"Phase {run.phase}: still running, no result yet"]
     return [run.result.strip() or "(empty result)", f"Session: {run.session_id or 'unknown'}"]
 
 
 def follow(pdir: Path, phase: Optional[str], lines: int, poll: float = 2.0) -> None:
     path = run_file(pdir, phase)
-    run = load(path)
-    for text in summary(pdir, run) + [line(e) for e in run.events[-lines:]]:
+    run = look(pdir, path)
+    for text in summary(pdir, run) + [line(e) for e in run.history[-lines:]]:
         print(text, flush=True)
     shown, quiet_said = len(run.events), 0.0
-    while run.result is None:
+    while not run.ended:
         time.sleep(poll)
-        run = load(path)
-        for event in run.events[shown:]:
+        run = look(pdir, path)
+        for event in run.history[shown:]:
             print(line(event), flush=True)
         shown = len(run.events)
         quiet = time.time() - max(run.last_activity, quiet_said)
-        if quiet >= QUIET_MINUTES * 60:
+        if not run.ended and quiet >= QUIET_MINUTES * 60:
             quiet_said = time.time()
             print(f"{_clock(quiet_said)} .. no activity for {_minutes(quiet_said - run.last_activity)}", flush=True)
 
@@ -231,6 +268,9 @@ def start(pdir: Path, phase: str, model: str, permission_mode: str, resume: Opti
         if resume:
             command += ["--resume", resume]
     mode = "ab" if resume else "wb"
+    if resume and (folder / f"run-{phase}.jsonl").exists():
+        # the old result is still the last line: without this, `wait` takes the new process for a lingering one
+        os.utime(folder / f"run-{phase}.jsonl")
     with open(folder / f"run-{phase}.jsonl", mode) as out, open(folder / f"run-{phase}.err", mode) as err:
         process = subprocess.Popen(command, cwd=pdir.parent, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
                                    start_new_session=True)
@@ -291,22 +331,19 @@ def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, p
     except (OSError, ValueError, AttributeError, TypeError):
         shown, quiet_said = 0, 0.0
     while True:
-        run = load(path)
+        run = look(pdir, path)
+        if not run.ended and run.waiting and _final(run) and time.time() - run.last_activity >= settle:
+            stop(pdir, run.phase)
+            run.ended = True
         if echo:
-            for event in run.events[shown:]:
+            for event in run.history[shown:]:
                 done = plans(pdir, run.phase) if event.kind == "step" else None
                 echo(line(event) + (f" [plans: {done}]" if done else ""))
         shown = len(run.events)
-        has_pid = _pid(pdir, run.phase) is not None
-        ended = not alive(pdir, run.phase) if has_pid else run.result is not None
-        if (not ended and run.result is not None and re.search(r"^PHASE \S+:", run.result, re.M)
-                and time.time() - run.last_activity >= settle):
-            stop(pdir, run.phase)
-            ended = True
-        if ended:
+        if run.ended:
             if run.result is None:
-                return [f"Phase {run.phase}: the process ended without a result"] + [line(e) for e in run.events[-5:]]
-            return [f"Phase {run.phase}: the process ended" + (" with an error" if run.is_error else ""),
+                return [f"Phase {run.phase}: {run.ending}"] + [line(e) for e in run.events[-5:]]
+            return [f"Phase {run.phase}: {run.ending}",
                     run.result.strip() or "(empty result)", f"Session: {run.session_id or 'unknown'}"]
         if time.time() - max(run.last_activity, quiet_said) >= quiet_minutes * 60:
             write(seen_path, json.dumps({"quiet": time.time(), "shown": shown}) + "\n")

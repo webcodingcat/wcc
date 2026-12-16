@@ -286,6 +286,12 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   ends with a sentence. A result in the middle of
   the stream, after which a background task wakes the process, does not
   start with that line.
+- **A `result` row is not the end of a process.** `claude -p` writes one
+  for every answer, in bursts of dozens, while it waits for a test run and
+  works on afterwards. `wcc progress` reported "the process ended" for each
+  burst, and the line after it was lost, because the list of events got
+  shorter again. The pid decides now; a result counts as the end only
+  without a pid file.
 - **Plan worktrees live in one folder next to the project**,
   `<project folder>-worktrees/<plan ID>`. The skill named no place; the
   first phase process put each worktree next to the project under its own

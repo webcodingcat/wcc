@@ -4,6 +4,7 @@ import io
 import time
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -321,10 +322,161 @@ class ProgressTests(ProjectCase):
             time.sleep(0.1)
         self.assertFalse(progress.alive(self.pdir, "02"))
 
+    def resume_blocked_phase(self, script):
+        """Resumes a phase that blocked ten minutes ago with a process that runs the script."""
+        path = self.write_run([{"type": "result", "result": "PHASE 02: blocked", "session_id": "s1"}])
+        old = time.time() - 10 * 60
+        os.utime(path, (old, old))
+        progress.start(self.pdir, "02", "opus", "auto", resume="s1", command=[sys.executable, "-c", script])
+
+    def test_wait_leaves_a_resumed_process_that_has_not_written_yet(self):
+        done = json.dumps({"type": "result", "result": "PHASE 02: done", "session_id": "s1"})
+        self.resume_blocked_phase(f"import time; time.sleep(1); print({done!r})")
+        out = progress.wait(self.pdir, "02", poll=0.1)
+        self.assertEqual(out[1], "PHASE 02: done")
+
+    def test_wait_leaves_a_resumed_process_that_thinks_before_its_first_line(self):
+        init = json.dumps({"type": "system", "subtype": "init", "session_id": "s1"})
+        done = json.dumps({"type": "result", "result": "PHASE 02: done", "session_id": "s1"})
+        self.resume_blocked_phase(f"import time; print({init!r}, flush=True); time.sleep(2); print({done!r})")
+        deadline = time.time() + 5
+        while "init" not in (self.pdir / "phases" / "run-02.jsonl").read_text() and time.time() < deadline:
+            time.sleep(0.02)
+        out = progress.wait(self.pdir, "02", poll=0.1, settle=0.5)
+        self.assertEqual(out[1], "PHASE 02: done")
+
     def test_process_that_dies_without_a_result(self):
         progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", "print('{}')"])
         code, out, _ = self.run_cli("progress", "02", "--wait")
         self.assertIn("ended without a result", out)
+
+    # the process answers while a test run goes on in the background, and works on afterwards
+    WAITING = RUNNING + [
+        {"type": "system", "subtype": "task_notification", "task_id": "t2", "status": "completed",
+         "written_at": "2026-12-09T23:29:00.000Z"},
+        {"type": "result", "subtype": "success", "is_error": False, "session_id": "s1",
+         "result": "The plan is merged.", "written_at": "2026-12-09T23:30:00.000Z"},
+        {"type": "result", "subtype": "success", "is_error": False, "session_id": "s1",
+         "result": "The test suite runs.", "written_at": "2026-12-09T23:30:00.000Z"},
+    ]
+    RESUMED = [
+        {"type": "system", "subtype": "init", "session_id": "s1", "written_at": "2026-12-09T23:35:00.000Z"},
+        {"type": "assistant", "parent_tool_use_id": None, "timestamp": "2026-12-09T23:35:05.000Z",
+         "message": {"content": [{"type": "text", "text": "STEP: the suite is green"}]}},
+        {"type": "assistant", "parent_tool_use_id": None, "timestamp": "2026-12-09T23:36:00.000Z",
+         "message": {"content": [{"type": "text", "text": "I close the phase."}]}},
+    ]
+
+    def live_process(self):
+        """A process that lives until the test ends, under the phase's pid file."""
+        process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.kill)
+        (self.pdir / "phases" / "run-02.pid").write_text(f"{process.pid}\n", encoding="utf-8")
+        return process
+
+    def start_stages(self, *stages, pause=0.6):
+        """Starts a process that writes the rows of each stage and pauses after it."""
+        script = ("import json,sys,time\n"
+                  "for text in json.loads(sys.argv[1]):\n"
+                  "    sys.stdout.write(text); sys.stdout.flush(); time.sleep(float(sys.argv[2]))\n")
+        texts = json.dumps([_stream(*rows) for rows in stages])
+        progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", script, texts, str(pause)])
+
+    def assert_live_lines(self, lines):
+        """Every event of WAITING + RESUMED once and in order, the end once and last."""
+        expected = ["I start the planner.", "> wcc:planner", "< wcc:planner", "== planned, 2 plans",
+                    "> wcc:implementer", "< wcc:implementer", "== the suite is green", "I close the phase.",
+                    "== the process ended"]
+        found = [next((e for e in expected if e in text), text) for text in lines]
+        self.assertEqual(found, expected)
+
+    def test_a_result_of_a_live_process_is_not_the_end(self):
+        self.write_run(self.WAITING)
+        self.live_process()
+        code, out, _ = self.run_cli("progress", "02")
+        self.assertEqual(code, 0)
+        self.assertNotIn("the process ended", out)
+        self.assertRegex(out, r"Phase 02: running since \S+ \(.*\), last activity 0 min ago, waiting for background work")
+        self.assertIn("Plans: 0 of 2 done, 1 blocked", out)
+        code, out, _ = self.run_cli("progress", "02", "--result")
+        self.assertIn("still running", out)
+
+    def test_a_live_process_shows_its_agents_after_a_result(self):
+        self.write_run(self.RUNNING + self.WAITING[-1:])
+        self.live_process()
+        code, out, _ = self.run_cli("progress", "02")
+        self.assertIn("Agents running: wcc:implementer: Plan 02-01", out)
+
+    def test_a_live_process_that_works_again_is_not_waiting(self):
+        self.write_run(self.WAITING + self.RESUMED[:1])
+        self.live_process()
+        code, out, _ = self.run_cli("progress", "02")
+        self.assertIn("Phase 02: running since", out)
+        self.assertNotIn("waiting for background work", out)
+
+    def test_the_same_result_of_an_ended_process_is_the_end(self):
+        self.write_run(self.WAITING)
+        process = self.live_process()
+        process.kill()
+        process.wait()
+        code, out, _ = self.run_cli("progress", "02")
+        self.assertIn("Phase 02: the process ended", out)
+        self.assertEqual(out.count("== the process ended"), 1)
+        self.assertNotIn("waiting for background work", out)
+        code, out, _ = self.run_cli("progress", "02", "--result")
+        self.assertIn("The test suite runs.", out)
+
+    def test_a_process_that_died_without_a_result_is_not_running(self):
+        self.write_run(self.RUNNING)
+        process = self.live_process()
+        process.kill()
+        process.wait()
+        code, out, _ = self.run_cli("progress", "02")
+        self.assertIn("Phase 02: the process ended without a result", out)
+
+    def test_wait_shows_every_event_once_and_the_end_at_the_end(self):
+        self.start_stages(self.WAITING, self.RESUMED, self.ENDED[-1:])
+        lines = []
+        out = progress.wait(self.pdir, "02", poll=0.1, echo=lines.append)
+        self.assert_live_lines(lines)
+        self.assertEqual(out, ["Phase 02: the process ended",
+                               "PHASE 02: done\nStatus: STATUS: IN_PROGRESS", "Session: s1"])
+
+    def test_wait_continues_after_a_quiet_return(self):
+        path = self.write_run(self.WAITING)
+        process = self.live_process()
+        old = time.time() - 30 * 60
+        os.utime(path, (old, old))
+        lines = []
+        out = progress.wait(self.pdir, "02", poll=0.1, echo=lines.append)
+        self.assertIn("running since", out[0])
+        self.assertTrue(out[0].endswith(" - it may hang"), out[0])
+        self.write_run(self.WAITING + self.RESUMED + self.ENDED[-1:])
+        process.kill()
+        process.wait()
+        progress.wait(self.pdir, "02", poll=0.1, echo=lines.append)
+        self.assert_live_lines(lines)
+
+    def test_follow_goes_on_after_a_result_in_the_middle(self):
+        self.start_stages(self.WAITING, self.RESUMED, self.ENDED[-1:])
+        deadline = time.time() + 5
+        while "test suite runs" not in (self.pdir / "phases" / "run-02.jsonl").read_text() and time.time() < deadline:
+            time.sleep(0.02)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            progress.follow(self.pdir, "02", 20, poll=0.1)
+        head, lines = out.getvalue().splitlines()[:2], out.getvalue().splitlines()[2:]
+        self.assertIn("Phase 02: running since", head[0])
+        self.assertTrue(head[1].startswith("Plans:"), head[1])
+        self.assert_live_lines(lines)
+
+    def test_without_a_pid_file_a_result_is_the_end(self):
+        self.write_run(self.WAITING)
+        lines = []
+        out = progress.wait(self.pdir, "02", poll=0.1, echo=lines.append)
+        self.assertEqual(out[:2], ["Phase 02: the process ended", "The test suite runs."])
+        self.assertEqual(sum("the process ended" in text for text in lines), 1)
 
     def test_no_run(self):
         code, _, err = self.run_cli("progress")
