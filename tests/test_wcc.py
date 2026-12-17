@@ -347,6 +347,16 @@ class ProgressTests(ProjectCase):
         out = progress.wait(self.pdir, "02", poll=0.1, settle=0.5)
         self.assertEqual(out[1], "PHASE 02: done")
 
+    def test_background_work_of_a_phase_has_no_time_limit(self):
+        name = "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"
+        script = f"import json,os; print(json.dumps({{'type': 'result', 'result': os.environ.get('{name}')}}))"
+        for own, expected in ((None, "0"), ("900000", "900000")):  # what the user has set stays
+            with mock.patch.dict(os.environ, {name: own} if own else {}):
+                if not own:
+                    os.environ.pop(name, None)
+                progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", script])
+            self.assertEqual(progress.wait(self.pdir, "02", poll=0.1)[1], expected)
+
     def test_process_that_dies_without_a_result(self):
         progress.start(self.pdir, "02", "opus", "auto", command=[sys.executable, "-c", "print('{}')"])
         code, out, _ = self.run_cli("progress", "02", "--wait")

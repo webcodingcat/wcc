@@ -268,6 +268,8 @@ def start(pdir: Path, phase: str, model: str, permission_mode: str, resume: Opti
                    "--output-format", "stream-json", "--verbose"]
         if resume:
             command += ["--resume", resume]
+    # `claude -p` stops agents and test runs ten minutes after its last turn; `wait` reports a phase that hangs
+    env = {"CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0", **os.environ}
     mode = "ab" if resume else "wb"
     if resume and (folder / f"run-{phase}.jsonl").exists():
         # the old result is still the last line: without this, `wait` takes the new process for a lingering one
@@ -276,7 +278,7 @@ def start(pdir: Path, phase: str, model: str, permission_mode: str, resume: Opti
     detached = {"creationflags": 0x08000000} if WINDOWS else {"start_new_session": True}  # CREATE_NO_WINDOW
     with open(folder / f"run-{phase}.jsonl", mode) as out, open(folder / f"run-{phase}.err", mode) as err:
         process = subprocess.Popen(command, cwd=pdir.parent, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
-                                   **detached)
+                                   env=env, **detached)
     write(folder / f"run-{phase}.pid", f"{process.pid}\n")
     (folder / f"run-{phase}.seen").unlink(missing_ok=True)
     return process.pid

@@ -292,6 +292,13 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   burst, and the line after it was lost, because the list of events got
   shorter again. The pid decides now; a result counts as the end only
   without a pid file.
+- **Background work of a phase has no time limit.** `claude -p` stops
+  what still runs in the background ten minutes after its last turn. In
+  the reference project that ended an experiment of phase 33 and the
+  first attempt at F1, with nothing but a line in `run-<id>.err`. `wcc
+  phase-start` switches the limit off
+  (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`); a phase that really hangs
+  is what the twenty quiet minutes of `wcc progress --wait` are for.
 - **Plan worktrees live in one folder next to the project**,
   `<project folder>-worktrees/<plan ID>`. The skill named no place; the
   first phase process put each worktree next to the project under its own
