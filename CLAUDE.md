@@ -1043,7 +1043,11 @@ vision (a re-implementation of an existing API with many resource types).
    project from 0.36.0: one minute, no question, one commit, the
    project's own section of CLAUDE.md untouched.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
-   the PATH; neither was run there.
+   the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
+   crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of
+   asking whether the process lives. Asking, stopping and detaching have
+   a way of their own there since 0.40.2, tested only with the system
+   calls replaced. The hooks were not looked at there.
 3. **The transcript format the context hook reads is not documented** and
    may change; the hook then says nothing.
 4. **The thresholds of the context reminder (200k, 300k)** rest on one

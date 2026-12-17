@@ -28,6 +28,7 @@ from .docs import WccError, read, write
 
 STEP_MARK = "STEP:"
 QUIET_MINUTES = 20
+WINDOWS = os.name == "nt"
 
 
 @dataclass
@@ -271,9 +272,11 @@ def start(pdir: Path, phase: str, model: str, permission_mode: str, resume: Opti
     if resume and (folder / f"run-{phase}.jsonl").exists():
         # the old result is still the last line: without this, `wait` takes the new process for a lingering one
         os.utime(folder / f"run-{phase}.jsonl")
+    # a console of its own on Windows, where start_new_session does nothing: closing the terminal leaves it alone
+    detached = {"creationflags": 0x08000000} if WINDOWS else {"start_new_session": True}  # CREATE_NO_WINDOW
     with open(folder / f"run-{phase}.jsonl", mode) as out, open(folder / f"run-{phase}.err", mode) as err:
         process = subprocess.Popen(command, cwd=pdir.parent, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
-                                   start_new_session=True)
+                                   **detached)
     write(folder / f"run-{phase}.pid", f"{process.pid}\n")
     (folder / f"run-{phase}.seen").unlink(missing_ok=True)
     return process.pid
@@ -290,6 +293,8 @@ def alive(pdir: Path, phase: str) -> bool:
     pid = _pid(pdir, phase)
     if not pid:
         return False
+    if WINDOWS:
+        return _alive_on_windows(pid)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -302,10 +307,33 @@ def alive(pdir: Path, phase: str) -> bool:
         return True
 
 
+def _alive_on_windows(pid: int) -> bool:
+    """os.kill(pid, 0) sends Ctrl+C there instead of asking."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    kernel32.WaitForSingleObject.restype = wintypes.DWORD
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+    if not handle:
+        return ctypes.get_last_error() == 5  # ERROR_ACCESS_DENIED: it exists
+    try:
+        return kernel32.WaitForSingleObject(handle, 0) == 0x102  # WAIT_TIMEOUT: it has not ended
+    finally:
+        kernel32.CloseHandle(handle)
+
+
 def stop(pdir: Path, phase: str) -> bool:
     pid = _pid(pdir, phase)
     if not pid or not alive(pdir, phase):
         return False
+    if WINDOWS:  # a process without a window only ends by force
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        return True
     try:
         os.killpg(pid, signal.SIGTERM)
     except (ProcessLookupError, PermissionError):

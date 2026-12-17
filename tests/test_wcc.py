@@ -4,12 +4,14 @@ import io
 import time
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
@@ -482,6 +484,62 @@ class ProgressTests(ProjectCase):
         code, _, err = self.run_cli("progress")
         self.assertEqual(code, 2)
         self.assertIn("no phase was started", err)
+
+
+class WindowsProcessTests(ProjectCase):
+    """The calls made on Windows, checked on any system with the system's part replaced."""
+
+    def setUp(self):
+        super().setUp()
+        (self.pdir / "phases" / "run-02.pid").write_text("4711\n", encoding="utf-8")
+        patch = mock.patch.object(progress, "WINDOWS", True)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def alive_with(self, handle, waited=None, error=0):
+        kernel32 = mock.Mock()
+        kernel32.OpenProcess.return_value = handle
+        kernel32.WaitForSingleObject.return_value = waited
+        with mock.patch("ctypes.WinDLL", return_value=kernel32, create=True), \
+                mock.patch("ctypes.get_last_error", return_value=error, create=True), \
+                mock.patch.object(progress.os, "kill") as kill:
+            found = progress.alive(self.pdir, "02")
+        kill.assert_not_called()  # os.kill(pid, 0) sends Ctrl+C there
+        self.assertEqual(kernel32.CloseHandle.called, bool(handle))
+        return found
+
+    def test_alive(self):
+        self.assertTrue(self.alive_with(handle=8, waited=258))  # WAIT_TIMEOUT: not ended
+        self.assertFalse(self.alive_with(handle=8, waited=0))  # ended, a handle is still open somewhere
+        self.assertFalse(self.alive_with(handle=None, error=87))  # no such process
+        self.assertTrue(self.alive_with(handle=None, error=5))  # access denied: it exists
+
+    def test_stop_ends_the_whole_process_tree(self):
+        with mock.patch.object(progress, "alive", return_value=True), \
+                mock.patch.object(progress.subprocess, "run") as run:
+            self.assertTrue(progress.stop(self.pdir, "02"))
+        self.assertEqual(run.call_args[0][0], ["taskkill", "/PID", "4711", "/T", "/F"])
+
+    def test_start_gives_the_phase_a_console_of_its_own(self):
+        with mock.patch.object(progress, "alive", return_value=False), \
+                mock.patch.object(progress.subprocess, "Popen", return_value=mock.Mock(pid=4712)) as popen:
+            progress.start(self.pdir, "02", "opus", "auto", command=["claude"])
+        self.assertEqual(popen.call_args[1]["creationflags"], 0x08000000)  # CREATE_NO_WINDOW
+
+
+class StarterTests(ProjectCase):
+    @unittest.skipUnless(shutil.which("sh"), "needs sh")
+    def test_output_is_utf8_whatever_the_system_encoding(self):
+        text = "Prüfung fertig → weiter"
+        rows = [{"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}]
+        (self.pdir / "phases" / "run-02.jsonl").write_text(_stream(*rows), encoding="utf-8")
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONIOENCODING"}
+        env.update(LC_ALL="C", PYTHONUTF8="0", PYTHONCOERCECLOCALE="0")
+        starter = Path(__file__).resolve().parents[1] / "bin" / "wcc"
+        out = subprocess.run(["sh", str(starter), "--project", str(self.root), "progress"], env=env,
+                             capture_output=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn(text, out.stdout.decode("utf-8"))
 
 
 class StatusTests(ProjectCase):

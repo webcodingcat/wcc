@@ -15,13 +15,15 @@ if [ "$1" = "hook" ]; then
     mkdir -p "$dir" 2>/dev/null && : > "$stamp" 2>/dev/null
   fi
   for py in python3 python; do
-    command -v "$py" >/dev/null 2>&1 && PYTHONPATH="$root/lib" exec "$py" -m wcc.hooks "$2"
+    command -v "$py" >/dev/null 2>&1 && PYTHONPATH="$root/lib" exec "$py" -X utf8 -m wcc.hooks "$2"
   done
   exit 0
 fi
+# UTF-8 whatever the system encoding: Windows would fail on a "→" in what a
+# phase says. As a flag, because a variable would reach the phase's programs.
 for py in python3 python "py -3"; do
   if $py -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
-    PYTHONPATH="$root/lib" exec $py -m wcc "$@"
+    PYTHONPATH="$root/lib" exec $py -X utf8 -m wcc "$@"
   fi
 done
 # A hook must never disturb a session: without Python it does nothing.
