@@ -221,7 +221,7 @@ user would want to know is enough.
    Every plan is built in a worktree of its own, also one that runs alone,
    so the main checkout only ever holds merged work: `wcc worktree add
    <plan ID>` creates it on the plan's branch from what is checked out,
-   copies `.env` into it and runs the "Checkout setup" commands of the
+   copies `.env` and the other protected files into it and runs the "Checkout setup" commands of the
    project CLAUDE.md, and prints its path and branch. Nobody makes a
    worktree run by other means, and nobody reads or copies `.env`. If the
    command fails, the plan cannot be finished, with its output as reason.

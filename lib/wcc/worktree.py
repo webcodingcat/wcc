@@ -2,13 +2,15 @@
 
 A worktree holds what is committed and nothing else: no `.env`, no
 installed packages. `add` makes one that runs: it copies the secret files
-without showing them to anybody and runs the commands the project CLAUDE.md
+(`.env`, and what the project's deny rules protect) without showing them
+to anybody and runs the commands the project CLAUDE.md
 lists under "Checkout setup". `remove` takes it away again and says what it
 could not delete; `leftovers` finds the folders git no longer knows.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -116,6 +118,26 @@ def run_setup(root: Path, where: Path) -> int:
     return len(commands)
 
 
+SECRET_RULE_RE = re.compile(r"^Read\((?://\*\*/|\./|\*\*/)?([A-Za-z0-9._-]+)\)$")
+
+
+def secret_files(root: Path) -> List[str]:
+    """The files a worktree gets a copy of: `.env` and `.env.local`, and
+    every file in the project root that a rule in `permissions.deny` of
+    `.claude/settings.json` keeps agents from reading. What is copied is
+    what is protected."""
+    names = list(terms.ENV_FILES)
+    try:
+        deny = json.loads(read(root / ".claude" / "settings.json")).get("permissions", {}).get("deny", [])
+    except (OSError, ValueError, AttributeError):
+        deny = []
+    for rule in deny if isinstance(deny, list) else []:
+        m = SECRET_RULE_RE.match(rule) if isinstance(rule, str) else None
+        if m and m.group(1) not in names:
+            names.append(m.group(1))
+    return names
+
+
 def _check_name(name: str) -> None:
     if not NAME_RE.match(name):
         raise WccError(f"'{name}' is no name for a worktree: letters, digits, '.', '_' and '-' only")
@@ -146,7 +168,7 @@ def add(pdir: Path, name: str, base: Optional[str] = None) -> List[str]:
         raise WccError(f"git worktree add failed: {_last_line(result)}")
     out = [f"worktree: {path}", f"branch: {branch}"]
     copied = []
-    for env in terms.ENV_FILES:
+    for env in secret_files(root):
         if (root / env).is_file() and not (path / env).exists():
             shutil.copy2(root / env, path / env)
             copied.append(env)
@@ -171,7 +193,7 @@ def remove(pdir: Path, name: str) -> Tuple[List[str], bool]:
             return [f"left: {path} - git does not list it as a worktree, so it was not touched"], False
         return [f"no worktree {name}"], True
     branch = known[path.resolve()]
-    for env in terms.ENV_FILES:
+    for env in secret_files(root):
         # the copies `add` made; a project that tracks the file keeps git's own
         if (path / env).is_file() and not _tracked(path, env):
             (path / env).unlink()

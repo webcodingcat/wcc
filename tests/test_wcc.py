@@ -1106,6 +1106,20 @@ class WorktreeTests(ProjectCase):
         self.assertFalse(old.exists())
         self.assertIn("branch deleted: wcc/plan-01-01", out)
 
+    def test_every_protected_file_is_copied(self):
+        (self.root / ".env.test.local").write_text("E2E=1\n")
+        (self.root / "notes.txt").write_text("not a secret\n")
+        (self.root / ".claude").mkdir()
+        (self.root / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"deny": [
+            "Read(//**/.env)", "Read(//**/.env.test.local)", "Read(//**/secrets/**)", "Bash(rm *)"]}}))
+        with open(self.root / ".gitignore", "a") as handle:
+            handle.write(".env.test.local\nnotes.txt\n")
+        code, out, err = self.run_cli("worktree", "add", "02-01")
+        self.assertEqual(code, 0, err)
+        self.assertIn("copied: .env, .env.test.local", out)
+        self.assertFalse((self.place / "02-01" / "notes.txt").exists())
+        self.assertEqual(self.run_cli("worktree", "remove", "02-01")[0], 0)
+
     def test_status_says_when_the_worktrees_are_not_proven(self):
         self.assertIn("Worktrees: not proven", self.run_cli("status")[1])
         self.run_cli("worktree", "proven")

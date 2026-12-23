@@ -113,7 +113,10 @@ Add `Read(//**/.env)` and `Read(//**/.env.local)` to `permissions.deny`
 in the project's `.claude/settings.json`, so no agent reads the secrets by
 accident during a run. The pattern covers the file wherever it lies: the
 `wcc` tool copies `.env` into the worktree of every plan, and a rule for
-the project root alone would leave those copies readable. `.env.example`
+the project root alone would leave those copies readable. A project with
+further secret files (`.env.test.local`, a key file) gets a rule of the
+same form for each: the tool copies exactly the files in the project
+root that these rules name. `.env.example`
 stays readable.
 
 For the access agents need against a running instance through a tool's

@@ -33,7 +33,9 @@ Newest entries first.
   warns that "Current state" in STATUS.md is too long.
 - Do: add `.claude/worktrees/` to `.gitignore`, and to `.dockerignore`
   if the project has one. Replace `Read(./.env)` and `Read(./.env.local)`
-  in `permissions.deny` by `Read(//**/.env)` and `Read(//**/.env.local)`.
+  in `permissions.deny` by `Read(//**/.env)` and `Read(//**/.env.local)`,
+  and every other rule there of the form `Read(./<file>)` for a secret
+  file of the project by `Read(//**/<file>)`.
   Remove the worktrees in the old folder whose branches are merged with
   `wcc worktree remove <name>`; one of an interrupted phase stays where
   it is until that phase has merged it. Write "Checkout setup" into the
