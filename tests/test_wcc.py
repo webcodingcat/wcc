@@ -936,6 +936,11 @@ class SignsOfWorkTests(ProjectCase):
         self.assertEqual(signs.last(run, 1080.0), max(old, 1040.0))  # a tenth of a second in forty: it waits
         self.assertEqual(signs.last(run, 1120.0), max(old, 1040.0))  # unreadable: no sign
 
+    def test_what_the_phase_says_is_not_cut(self):
+        said = "The research is done. " + "The buttons are hidden without a secure connection. " * 8
+        self.assertEqual(progress._one_line(said), said.strip())
+        self.assertEqual(len(progress._one_line("x" * 3000)), progress.SAY_LIMIT)
+
     def test_wait_does_not_take_a_long_run_for_a_hang(self):
         path = self.write_run(self.STEPS)
         old = time.time() - 30 * 60

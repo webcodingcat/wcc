@@ -94,7 +94,12 @@ def _when(row: dict) -> Optional[float]:
         return None
 
 
-def _one_line(text: str, limit: int = 200) -> str:
+# What the phase says is for the user and is shown whole; the limit only
+# keeps a runaway line out of the terminal.
+SAY_LIMIT = 1000
+
+
+def _one_line(text: str, limit: int = SAY_LIMIT) -> str:
     line = " ".join(text.split())
     return line if len(line) <= limit else line[: limit - 1] + "…"
 
