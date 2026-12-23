@@ -60,7 +60,8 @@ conversation, ask when something is unclear.
 - A plan stops, and is never forced, when it would need something
   destructive, an unsettled decision with high consequences, a forbidden
   change, a missing credential or elevated rights (never fake or obtain
-  them), a package that cannot be installed (never try a similar name), or
+  them), something another project would have to provide (its repository
+  and its installed copy are never changed from here), a package that cannot be installed (never try a similar name), or
   when its checks still fail after three repair attempts. The run finishes
   everything else first, then sets `STATUS: BLOCKED`.
 - Only the main session writes the planning documents; subagents report.

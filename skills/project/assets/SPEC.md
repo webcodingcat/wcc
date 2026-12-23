@@ -16,6 +16,10 @@ touches here instead of relying on memory.
 
 - <name>: <path of the copy in the repository or on the machine, or URL>,
   <version or pin>, <what it settles>
+- <project this one builds on>: <its repository>, <how a checkout gets
+  it while both are developed, for example a path the package manager is
+  pointed to>. Which versions of it fit is in the manifest and not
+  repeated here
 - none
 
 ## Accounts and secrets

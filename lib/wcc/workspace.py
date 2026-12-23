@@ -1,0 +1,139 @@
+"""A workspace: a plain folder whose subfolders are wcc projects.
+
+The planning stays in each project. The workspace holds two files:
+`CLAUDE.md` with the rules for a session opened there, and `WORKSPACE.md`,
+whose presence marks the folder and which lists what is in flight between
+the projects. A session in one project finds its neighbours through it.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import List, Optional
+
+from . import docs, terms
+from .docs import WccError, read, section, strip_comments, write
+
+
+@dataclass
+class Project:
+    path: Path
+    status: Optional[str]
+    origin: str
+
+    @property
+    def name(self) -> str:
+        return self.path.name
+
+
+def _base(start: Optional[str]) -> Path:
+    return Path(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()).resolve()
+
+
+def find(start: Optional[str] = None) -> Optional[Path]:
+    """The workspace the call is made in: the folder itself, or the folder
+    above the project it is in."""
+    base = _base(start)
+    candidates = [base]
+    try:
+        candidates.append(docs.project_dir(str(base)).parent.parent)
+    except WccError:
+        candidates.append(base.parent)
+    for folder in candidates:
+        if (folder / terms.WORKSPACE_FILE).is_file():
+            return folder
+    return None
+
+
+def _origin(path: Path) -> str:
+    try:
+        result = subprocess.run(["git", "-C", str(path), "config", "--get", "remote.origin.url"],
+                                capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    return result.stdout.strip()
+
+
+def projects(folder: Path) -> List[Project]:
+    found = []
+    try:
+        entries = sorted(p for p in folder.iterdir() if p.is_dir())
+    except OSError:
+        return []
+    for path in entries:
+        pdir = path / terms.PROJECT_DIR
+        if (pdir / "STATUS.md").is_file():
+            found.append(Project(path, docs.status_value(pdir), _origin(path)))
+    return found
+
+
+def in_flight(folder: Path) -> List[str]:
+    path = folder / terms.WORKSPACE_FILE
+    if not path.is_file():
+        return []
+    lines = strip_comments(read(path)).splitlines()
+    start, end = section(lines, terms.IN_FLIGHT_HEADING)
+    if start < 0:
+        return []
+    return [line[2:].strip() for line in lines[start:end] if line.startswith("- ") and line.strip() != "- none"]
+
+
+def init(folder: Path) -> List[str]:
+    """Marks a folder as workspace; keeps the files it has."""
+    if (folder / terms.PROJECT_DIR).is_dir():
+        raise WccError(f"{folder} is a wcc project itself; a workspace is the folder above projects")
+    if not projects(folder):
+        raise WccError(f"no wcc project in a subfolder of {folder}")
+    assets = Path(__file__).resolve().parents[2] / "skills" / "project" / "assets"
+    out = []
+    for name, source in ((terms.WORKSPACE_FILE, "workspace-WORKSPACE.md"), ("CLAUDE.md", "workspace-CLAUDE.md")):
+        target = folder / name
+        if target.exists() and (name != "CLAUDE.md" or terms.WORKSPACE_MARK in read(target)):
+            out.append(f"kept: {name}")
+        elif target.exists():
+            write(target, read(target).rstrip("\n") + "\n\n" + read(assets / source).split("\n", 1)[1].lstrip("\n"))
+            out.append(f"appended: {name}")
+        else:
+            write(target, read(assets / source))
+            out.append(f"created: {name}")
+    return out
+
+
+def _project_line(project: Project) -> str:
+    pdir = project.path / terms.PROJECT_DIR
+    parts = [f"{project.name}: {project.status or 'no status'}"]
+    try:
+        roadmap = docs.load_roadmap(pdir)
+        nxt = roadmap.next_phase()
+        if nxt:
+            parts.append(f"next phase {nxt.id} {nxt.title}"[:90])
+    except WccError:
+        pass
+    checks = len(docs.status_list(pdir, terms.OPEN_CHECKS_HEADING))
+    decisions = len(docs.status_list(pdir, terms.OPEN_DECISIONS_HEADING))
+    if checks:
+        parts.append(f"{checks} manual check(s) open")
+    if decisions:
+        parts.append(f"{decisions} decision(s) open")
+    if (pdir / "phases").is_dir() and any(p.suffix == ".pid" for p in (pdir / "phases").iterdir()):
+        from . import progress
+
+        running = [p.stem[len("run-"):] for p in (pdir / "phases").glob("run-*.pid") if progress.alive(pdir, p.stem[len("run-"):])]
+        if running:
+            parts.append(f"phase {', '.join(running)} is running")
+    if project.origin:
+        parts.append(project.origin)
+    return "; ".join(parts)
+
+
+def overview(folder: Path) -> List[str]:
+    out = [f"Workspace: {folder}"]
+    out += [f"- {_project_line(p)}" for p in projects(folder)] or ["- no wcc project in a subfolder"]
+    waiting = in_flight(folder)
+    if waiting:
+        out.append("In flight:")
+        out += [f"- {line}" for line in waiting]
+    return out

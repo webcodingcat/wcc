@@ -94,6 +94,9 @@ and why. `Left over:` names folders the user has to delete. Then:
   with its context instead of starting anew: `wcc phase-start <id>
   --resume <that session ID> --say "<the answer, and: resume the phase>"`
   with the same model and mode, then wait as before.
+- `BLOCKED` with a line `Needs:` in the result: the phase waits for
+  another project, not for the user. See "A phase needs another
+  project" before anything is asked.
 - `MANUAL_CHECK` or `DONE`: the milestone is built. Say so, and go to
   Check for the collected manual checks, then to Release.
 - the process ended without the fixed result, or with an error: show the last lines of `run-<id>.err` and of `wcc progress <id>`, and ask whether to start
@@ -107,6 +110,53 @@ the next phase in the same turn. Note the duration as `- Fast tests:
 it has grown by half since that note.
 
 Never start an item of "Later" or the next milestone on your own.
+
+## A phase needs another project
+
+`Needs:` names a plan, a project and what that project lacks. `wcc
+workspace` lists the projects next to this one, each with its folder,
+state and repository; it works from the folder of a project as from the
+workspace above it.
+
+**The project is there** (its folder or repository matches the name):
+have it built there, without asking, because the user may be away:
+
+1. If a phase of that project is running, wait for it first (`wcc
+   --project <its folder> progress --wait`). If that project is not set
+   up, is `BLOCKED`, or is earlier than `READY`, it cannot build now:
+   report as below and go on with what else is open.
+2. `wcc --project <its folder> insert-phase N "Need of <this project>:
+   <short title>"` puts a need phase before its next phase that has not
+   started and prints the ID. Write `phases/N<n>/PLAN.md` there with the
+   heading `# Phase N<n>: <title>` and the section "Items": one item per
+   need, in the words of the result, with this project and the plan that
+   waits. If its status is `DONE`, `wcc --project <its folder>
+   set-status READY`. Write nothing else in that project; its own phase
+   decides what the need means for it.
+3. Add a line to "In flight" in WORKSPACE.md: `- <this project> <plan>:
+   needs <what> from <project> (phase N<n> there)`.
+4. Start that phase like any phase, with `--project <its folder>`, and
+   wait for it.
+5. Its result says per item what can be used now, or that it became an
+   open decision there. For what was built: continue the waiting phase
+   here with `wcc phase-start <id> --resume <its session ID> --say
+   "<project> now provides <what, as its result names it>, on its branch
+   <base branch>: bring your copy of it up to date as SPEC.md says, turn
+   the plan back to open and resume"`, and replace the line in "In
+   flight" by `- <this project>: uses what phase N<n> added to <project>,
+   not released there yet`: the version this
+   project accepts in its manifest is older than what it now uses. For what became a decision: the plan here stays blocked;
+   the question waits in that project, and the user is told once, in the
+   report, where it waits.
+
+Then go on: the other project's own phases are not started on account of
+this, only its need phase.
+
+**The project is not there** (no workspace, or it is not checked out
+next to this one): nothing can be built for it from here. Report the
+phase as blocked with what the other project lacks, in the user's words,
+and that it resumes when that project provides it; go on with the phases
+that do not depend on it, if there are any.
 
 ## While a phase runs
 

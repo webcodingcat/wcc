@@ -13,7 +13,7 @@ The words wcc uses:
 | Word | Meaning |
 |------|---------|
 | Milestone | A version of the project (`## Milestone <n>` in ROADMAP.md), built on the branch `wcc/milestone-<n>`. Ends with all end-to-end tests and the tag `wcc-milestone-<n>`; Release merges it into `main`. |
-| Phase | A slice of a milestone that runs and can be checked; the internal skill `phase` builds one. IDs `01`, `02`, …, `F<n>` for feedback, `B<n>` for backlog, `T<n>` for tooling phases (work on the development environment). Folder `phases/<id>/`, not in git; branch `wcc/phase-<id>`. |
+| Phase | A slice of a milestone that runs and can be checked; the internal skill `phase` builds one. IDs `01`, `02`, …, `F<n>` for feedback, `B<n>` for backlog, `T<n>` for tooling phases (work on the development environment), `N<n>` for need phases (what another project needs). Folder `phases/<id>/`, not in git; branch `wcc/phase-<id>`. |
 | Plan | One run of the `implementer` for one component inside a phase (`03-02`), one to three tasks, a wave, a size. |
 | Task | A step inside a plan. |
 | Wave | Plans without dependencies on each other; at most four agents run at the same time. |
@@ -21,6 +21,7 @@ The words wcc uses:
 | Requirement | One checkable capability in REQUIREMENTS.md (`AUTH-03`) with its test level. |
 | Success criteria | Two to five observable results of a phase in ROADMAP.md. |
 | Test map | `TESTS.md` of a phase: one row per promise of a requirement. |
+| Workspace | A plain folder whose subfolders are projects, marked by `WORKSPACE.md`. Nothing is planned there. |
 
 ## Language
 
@@ -46,7 +47,8 @@ The words wcc uses:
   `Wave:`, `Depends on:`, `Review:`, `Size:`,
   `Adjusts:`, `Tests:`, `TESTS.md`, `CHECKS.md`, `CONTEXT.md`, `Result:`,
   `does not fit, see plan`, "Findings", "Findings from manual testing",
-  "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`,
+  "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`, `N<n>`, `Needs:`, `needs <project>:`,
+  `WORKSPACE.md`, "In flight", `wcc workspace`,
   "Checkout setup", `Quiet limit:`, `Checks:`, `Left over:`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
   `Context`/`Options`/`Recommendation`/`Affects`, "Open manual checks",
@@ -74,6 +76,8 @@ The words wcc uses:
   (change)      new ideas, next milestone,         -> all documents updated consistently
                 open decisions, backlog items
   (upgrade)     by itself after a plugin update    -> project files on the new version
+  (workspace)   in the folder above several        -> each wish in the project it concerns; what one
+                projects                              project needs from another is built there
 phase           internal skill: builds one phase   -> started by Build, never by the user
 ```
 
@@ -90,9 +94,9 @@ follows in a process of its own.
 skills/project/SKILL.md           the loop, the modes, asking, clarification, handover
 skills/project/references/        one file per mode or step, read when it is entered:
                                   problem, design, elaboration, adopt, prepare, build,
-                                  check, release, change, upgrade, migrations
+                                  check, release, change, upgrade, migrations, workspace
 skills/project/assets/            scaffold and templates for new projects
-skills/phase/                     internal: one phase; references/ = e2e, backlog, feedback, tooling
+skills/phase/                     internal: one phase; references/ = e2e, backlog, feedback, tooling, needs
 agents/                           idea-gap-checker, researcher, feasibility-checker,
                                   spec-reviewer, planner, test-writer, implementer,
                                   code-reviewer, doc-writer, verifier
@@ -118,14 +122,15 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version, worktrees not proven or left over |
 | `wcc init` | creates the project CLAUDE.md and the first files in `.project/`; keeps what exists |
 | `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py`, and `DONE` only with no manual check open (`--force` otherwise) |
-| `wcc next-id phase\|F\|B\|T\|Q` | next free number, counting the `Done:` lines |
+| `wcc next-id phase\|F\|B\|T\|N\|Q` | next free number, counting the `Done:` lines |
 | `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present; warns when "Current state" in STATUS.md has more than ten lines |
 | `wcc tests <phase>` | looks for every test of TESTS.md in the code |
 | `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage; with `--did` sets "Last done" and "Next" in STATUS.md |
-| `wcc insert-phase F\|B\|T "<title>"` | inserts before the first phase not started |
+| `wcc insert-phase F\|B\|T\|N "<title>"` | inserts before the first phase not started |
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
 | `wcc phase-start <id>`, `wcc phase-stop <id>` | starts the `claude -p` process of a phase detached, its event stream going to `phases/run-<id>.jsonl`; stops it |
 | `wcc worktree add\|remove <plan>`, `list`, `proven` | creates the worktree of a plan in `.claude/worktrees/` on its branch, copies `.env` into it and runs "Checkout setup" of the project CLAUDE.md; removes it and its merged branch without force and says what is left; lists worktrees and leftover folders; notes that the setup's trial run passed |
+| `wcc workspace`, `wcc workspace init` | the projects next to this one, each with state, next phase and repository, and what is in flight between them; marks the folder above projects as workspace |
 | `wcc checkout-setup` | runs the "Checkout setup" commands in the main checkout |
 | `wcc progress [id]` | what that process is doing: step, plans done, agents and background commands running with their last step, last activity; `--follow` stays and prints, `--wait` prints the same, names every ten minutes what still runs, and returns at the end with the result, stopping a process that lingers after it, or when the phase shows no sign of work (stream, `logs/`, processor time) for the quiet limit |
 | `wcc hook <name>` | the hooks |
@@ -992,6 +997,33 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   `main`. The upgrade to 0.40.0 kept the rule, as it keeps every rule of
   a project, and said nothing; the user wanted the project to follow the
   plugin. A migration entry now detects the old rule and asks.
+- **Several repositories are worked on from the folder above them.** The
+  fourth project grew a second repository, a module that requires the
+  core. Checking the core out inside the module was the first idea and
+  the user doubted it; their own was a skill called in the parent folder
+  that finds the projects below and hands the work out. So the parent is
+  a workspace: no repository, no planning, two files, and every wish
+  goes into the documents of the project it concerns. The user's
+  condition was that a module phase which finds the core lacking
+  something does not wait for them to carry it over, least of all at
+  night. A phase never writes into another repository, so it blocks that
+  one plan, finishes the rest and names the need under `Needs:`. Build
+  finds the neighbour through the workspace, also from a session inside
+  the module, and puts a need phase (`N<n>`) before the neighbour's next
+  phase. That phase, which reads the neighbour's documents anyway,
+  decides what the need means there: what only adds is built and
+  recorded as an assumption, what changes or replaces something existing
+  becomes an open decision of that project, and only the plan that
+  asked waits. Deciding it in the coordinating session was left out: it
+  would have to read the neighbour's requirements and architecture, and
+  it is woken after every phase. Without a workspace the same phase
+  simply ends blocked, with what the other project lacks. SPEC.md of the
+  module was to repeat the version of the core it requires; the user
+  asked what that says when the core is long past it, and the manifest
+  is the one place for it. What a need phase adds is in no released
+  version of the core, so the module's release was to wait for the
+  core's; the user found that blocks too much while the core has no
+  release at all. It is a sentence in the one question Release asks.
 - **STATUS.md says where the project stands.** In the fourth project
   "Current state" had grown to 45 lines, thirty of them "Since phase
   <n>, run <command>" for the user's own installation, read again by
@@ -1031,6 +1063,8 @@ asks only where a line could be a rule of the project.
 | Fixed conversation language | Best in your own `~/.claude/CLAUDE.md`. In the plugin: "Language" in `skills/project/SKILL.md` and "Language and documents" in `project-CLAUDE.md` |
 | Different document language | The language rule in both skills and in `project-CLAUDE.md`, templates in `assets/`, return language in `agents/*.md`, and every key term (see "Language") |
 | The loop, the modes, how questions are asked | `skills/project/SKILL.md` |
+| Several projects worked on from one folder | `references/workspace.md`, `lib/wcc/workspace.py`, the templates `workspace-CLAUDE.md` and `workspace-WORKSPACE.md` |
+| What happens when a phase needs another project | "Plans that cannot be finished" and `references/needs.md` in `skills/phase/`, "A phase needs another project" in `references/build.md` |
 | How an existing repository is taken over | `references/adopt.md` |
 | What Problem asks | `references/problem.md`, `assets/IDEA.md` |
 | What the draft in Design shows; form of requirements, test levels, phases | `references/design.md`, `assets/REQUIREMENTS.md`, `assets/ROADMAP.md`, `agents/spec-reviewer.md` |
@@ -1167,7 +1201,11 @@ vision (a re-implementation of an existing API with many resource types).
    for its CI, the handover while coordinating with its card, a tooling
    phase, and the upgrade of a project with worktrees in the old place.
    The processor time of a phase was tested on Linux only. Taking over
-   a repository (0.42.0) has not run either.
+   a repository (0.42.0) and the workspace with its need phases (0.43.0)
+   have not run either. A session in a workspace gets no context
+   reminder: the hook starts only where `.project/STATUS.md` exists. How
+   a project gets the unreleased state of the one it builds on is left
+   to "References" in its SPEC.md and has not been tried.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of

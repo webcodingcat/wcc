@@ -38,7 +38,10 @@ project. Translate what the user said; keep the meaning, not the wording.
 ## At the start of every call
 
 1. Run `wcc status`. It prints the status, the next phase, what waits for
-   the user and whether the project files are older than the plugin.
+   the user and whether the project files are older than the plugin. In
+   a folder above several projects it prints `STATUS: workspace` or names
+   the projects in its subfolders: then read `references/workspace.md`
+   first, which says where the steps below apply.
 2. If it prints a line `Upgrade:`, read `references/upgrade.md` and bring
    the files up to date before anything else. Say in one line what changed.
 3. If it prints a line `Handover:`, an earlier session handed over: read
@@ -60,6 +63,7 @@ project. Translate what the user said; keep the meaning, not the wording.
 | `READY`, `IN_PROGRESS`, `BLOCKED` | says build, continue, next phase | Build | `build.md` |
 | `DONE` | wants to go on | Release | `release.md` |
 | `DONE`, `Milestone: 0 (adopted)` | wants to go on | Problem or Design, for the next milestone | `change.md` |
+| `workspace`, or projects in subfolders | anything | the workspace | `workspace.md` |
 | any | says nothing | show `wcc status` in the user's words in at most ten lines, name what waits for them, then the mode the state suggests | |
 
 A repository that exists is taken over as it is before anything else

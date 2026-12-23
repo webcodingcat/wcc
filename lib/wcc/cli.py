@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import List, Optional
 
-from . import check, docs, hooks, progress, terms, worktree
+from . import check, docs, hooks, progress, terms, workspace, worktree
 
 
 def plugin_version() -> Optional[str]:
@@ -37,7 +37,15 @@ def cmd_status(args: argparse.Namespace) -> int:
     try:
         pdir = docs.project_dir(args.project)
     except docs.WccError:
+        folder = workspace.find(args.project)
+        if folder:
+            print("STATUS: workspace")
+            print("\n".join(workspace.overview(folder)))
+            return 0
         print("STATUS: none (no .project/ folder: nothing started yet)")
+        below = workspace.projects(workspace._base(args.project))
+        if below:
+            print(f"Projects in subfolders: {', '.join(p.name for p in below)} (no workspace set up here)")
         return 0
     status = docs.status_value(pdir)
     print(f"{terms.STATUS_PREFIX} {status}")
@@ -78,6 +86,10 @@ def cmd_status(args: argparse.Namespace) -> int:
     if left:
         names = ", ".join(p.name for p in left[:6]) + (", ..." if len(left) > 6 else "")
         print(f"Worktrees left over: {len(left)} in {left[0].parent} ({names}); `wcc worktree list` names them")
+    folder = workspace.find(str(pdir.parent))
+    if folder:
+        others = [p.name for p in workspace.projects(folder) if p.path.resolve() != pdir.parent.resolve()]
+        print(f"Workspace: {folder} (with {', '.join(others) or 'no other project'}); `wcc workspace` lists it")
     if (pdir / terms.FEEDBACK_FILE).exists():
         print(f"Feedback: {terms.FEEDBACK_FILE} waits for the next phase")
     if (pdir / terms.HANDOVER_FILE).exists():
@@ -162,6 +174,18 @@ def cmd_checkout_setup(args: argparse.Namespace) -> int:
     root = docs.project_dir(args.project).parent
     count = worktree.run_setup(root, root)
     print(f"checkout setup: {count} command(s) run" if count else "checkout setup: none listed in CLAUDE.md")
+    return 0
+
+
+def cmd_workspace(args: argparse.Namespace) -> int:
+    if args.workspace_command == "init":
+        print("\n".join(workspace.init(workspace._base(args.project))))
+        return 0
+    folder = workspace.find(args.project)
+    if not folder:
+        print("no workspace: neither this folder nor the one above the project holds a WORKSPACE.md")
+        return 1
+    print("\n".join(workspace.overview(folder)))
     return 0
 
 
@@ -266,7 +290,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--did", help="what the phase built, a sentence or two: sets 'Last done' and 'Next' in STATUS.md")
     p.set_defaults(func=cmd_phase_done)
 
-    p = sub.add_parser("insert-phase", help="insert a feedback, backlog or tooling phase into ROADMAP.md")
+    p = sub.add_parser("insert-phase", help="insert a feedback, backlog, tooling or need phase into ROADMAP.md")
     p.add_argument("kind", choices=terms.PHASE_KINDS)
     p.add_argument("title")
     p.set_defaults(func=cmd_insert_phase)
@@ -282,6 +306,10 @@ def build_parser() -> argparse.ArgumentParser:
     d = backlog.add_parser("drop", help="delete the one open item that contains the text")
     d.add_argument("text")
     d.set_defaults(func=cmd_backlog_drop)
+
+    p = sub.add_parser("workspace", help="the folder above several projects: its projects, their state, what is in flight between them")
+    p.add_argument("workspace_command", nargs="?", choices=("init",), help="init: mark this folder as workspace")
+    p.set_defaults(func=cmd_workspace)
 
     p = sub.add_parser("worktree", help="the worktrees the plans of a phase are built in")
     wt = p.add_subparsers(dest="worktree_command", required=True)

@@ -55,7 +55,10 @@ Find, without changing anything:
 7. **Stray files**: untracked files that `.gitignore` does not cover
    (`git status --porcelain`), each with its path and size. Look into
    each one before naming it, so the user can decide.
-8. **Release**: the section "Release" in SPEC.md. If it says `none` or is
+8. **Other projects**: whether `wcc workspace` shows a line under "In
+   flight" saying that this project uses what another has not released
+   yet. That stops nothing; it is part of the question in step 3.
+9. **Release**: the section "Release" in SPEC.md. If it says `none` or is
    missing, nothing is published. Otherwise check what it names under
    "Tools" and "Remote" (a login, the remote and its URL), and propose the
    version by its rule, or take the one the user named. A version tag
@@ -74,7 +77,10 @@ branches) instead of every path where there are many; name
 every stray file, and say that the phase folders are deleted for good,
 since git does not hold them. For a release, name the version, the remote and each
 step that leaves this machine (the push of `main`, the tag, what the tag
-starts), and the release notes in full. Ask once whether to apply it,
+starts), and the release notes in full. If this project uses what another has not released
+yet, say so in the same list, in one sentence: the version published now
+runs with no released version of that project, and whoever installs it
+needs that project's next release. Ask once whether to apply it,
 whether the version and the notes fit, and for
 each stray file whether to delete it; a file the user wants to keep stays
 untracked. If the user only asked what would happen, stop after the list. If a tool or the remote
@@ -88,7 +94,7 @@ out of this run.
 2. Delete the phase lines of the milestone's section in ROADMAP.md and
    leave only its
    heading with one line below it: `Done: phases <lowest>–<highest>,
-   <B, F and T phases, each as a range>; tag wcc-milestone-<n>` and the
+   <B, F, T and N phases, each as a range>; tag wcc-milestone-<n>` and the
    version, if one is published. `wcc next-id` numbers new phases on from
    that line.
 3. Delete `research/experiments/` and the stray files the user agreed to.

@@ -90,7 +90,7 @@ them what you can and return the whole form, with Research as none.
 
 You are continued with `phases/<id>/CONTEXT.md` (the confirmed assumptions
 and answers) and, if there was research, `phases/<id>/RESEARCH.md`. For a feedback,
-backlog or tooling phase, `PLAN.md` already holds its "Findings" or "Items" and you get
+backlog, tooling or need phase, `PLAN.md` already holds its "Findings" or "Items" and you get
 the path of a reference file: keep what is there, plan by that file, and
 add the sections below after it. Write `phases/<id>/PLAN.md`:
 
@@ -140,6 +140,9 @@ implementers follow them>
   mark the plans that depend on it `[!]` with the question, two to four
   options and your recommendation. A plan that depends on an open decision
   CONTEXT.md says stays open is marked `[!]` with ` - waits for Q<n>`.
+- A plan that needs something a project under "References" in SPEC.md
+  would have to provide and does not is marked `[!]` with ` - needs
+  <project>: <what is missing>`; plan no stand-in for it here.
 
 Then write `phases/<id>/TESTS.md`, before any test exists:
 

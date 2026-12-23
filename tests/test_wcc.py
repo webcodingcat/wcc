@@ -15,7 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
-from wcc import check, cli, docs, hooks, progress, worktree  # noqa: E402
+from wcc import check, cli, docs, hooks, progress, workspace, worktree  # noqa: E402
 
 STATUS = """STATUS: IN_PROGRESS
 
@@ -1202,6 +1202,83 @@ Done: adopted from the existing code
         code, out, _ = self.run_cli("check")
         self.assertEqual(code, 0, out)
         self.assertIn("Next phase: 01 Tests for what exists", self.run_cli("status")[1])
+
+
+class WorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.top = Path(self._tmp.name).resolve() / "dev"
+        for name, status in (("core", "IN_PROGRESS"), ("module", "DONE")):
+            pdir = self.top / name / ".project"
+            pdir.mkdir(parents=True)
+            (pdir / "STATUS.md").write_text(STATUS.replace("STATUS: IN_PROGRESS", f"STATUS: {status}"))
+            (pdir / "ROADMAP.md").write_text(ROADMAP)
+            (pdir / "BACKLOG.md").write_text("# BACKLOG\n")
+        (self.top / "notes").mkdir()
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def run_cli(self, folder, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cli.main(["--project", str(folder), *argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_without_a_workspace_the_projects_below_are_named(self):
+        code, out, _ = self.run_cli(self.top, "status")
+        self.assertIn("STATUS: none", out)
+        self.assertIn("Projects in subfolders: core, module", out)
+        self.assertEqual(self.run_cli(self.top, "workspace")[0], 1)
+        self.assertNotIn("Workspace:", self.run_cli(self.top / "core", "status")[1])
+
+    def test_init_and_overview(self):
+        code, out, err = self.run_cli(self.top, "workspace", "init")
+        self.assertEqual(code, 0, err)
+        self.assertIn("created: WORKSPACE.md", out)
+        self.assertIn("wcc workspace", (self.top / "CLAUDE.md").read_text())
+        self.assertIn("kept: CLAUDE.md", self.run_cli(self.top, "workspace", "init")[1])
+        code, out, _ = self.run_cli(self.top, "status")
+        self.assertIn("STATUS: workspace", out)
+        self.assertIn("- core: IN_PROGRESS; next phase 02 Login; 1 manual check(s) open; 1 decision(s) open", out)
+        self.assertIn("- module: DONE", out)
+        self.assertNotIn("notes", out)
+        self.assertNotIn("In flight", out)
+
+    def test_a_project_finds_its_neighbours(self):
+        self.run_cli(self.top, "workspace", "init")
+        code, out, _ = self.run_cli(self.top / "module", "status")
+        self.assertIn("STATUS: DONE", out)
+        self.assertIn(f"Workspace: {self.top} (with core)", out)
+        code, out, _ = self.run_cli(self.top / "module", "workspace")
+        self.assertEqual(code, 0)
+        self.assertIn("- core: IN_PROGRESS", out)
+
+    def test_what_is_in_flight_is_shown(self):
+        self.run_cli(self.top, "workspace", "init")
+        path = self.top / "WORKSPACE.md"
+        path.write_text(path.read_text().replace("- none", "- module 03-02: needs a hook for menus from core (phase N1 there)"))
+        out = self.run_cli(self.top, "status")[1]
+        self.assertIn("In flight:\n- module 03-02: needs a hook for menus from core (phase N1 there)", out)
+
+    def test_an_own_claude_md_is_kept_and_extended(self):
+        (self.top / "CLAUDE.md").write_text("# mine\n\nown rule\n")
+        self.assertIn("appended: CLAUDE.md", self.run_cli(self.top, "workspace", "init")[1])
+        text = (self.top / "CLAUDE.md").read_text()
+        self.assertTrue(text.startswith("# mine"))
+        self.assertIn("wcc workspace", text)
+
+    def test_a_project_is_no_workspace(self):
+        code, _, err = self.run_cli(self.top / "core", "workspace", "init")
+        self.assertEqual(code, 2)
+        with tempfile.TemporaryDirectory() as empty:
+            self.assertEqual(self.run_cli(empty, "workspace", "init")[0], 2)
+
+    def test_a_need_phase_is_inserted_in_the_neighbour(self):
+        code, out, _ = self.run_cli(self.top / "core", "insert-phase", "N", "Need of module: a hook for menus")
+        self.assertEqual(out.strip(), "N1")
+        self.assertEqual([p.id for p in docs.load_roadmap(self.top / "core" / ".project").phases], ["01", "N1", "02", "03"])
+        self.assertEqual(self.run_cli(self.top / "core", "next-id", "N")[1].strip(), "N2")
 
 
 if __name__ == "__main__":

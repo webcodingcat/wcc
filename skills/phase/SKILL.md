@@ -24,7 +24,8 @@ editing by hand. Words used here:
 - **phase**: one slice of a milestone that runs and can be checked; this
   skill builds one. IDs: `01`, `02`, … for planned phases, `F<n>` for
   feedback phases, `B<n>` for backlog phases, `T<n>` for tooling phases
-  (work on the development environment). Its folder is `phases/<id>/`.
+  (work on the development environment), `N<n>` for need phases (what
+  another project needs from this one). Its folder is `phases/<id>/`.
 - **plan**: one run of the `implementer`, for one component, inside a phase
   (`03-02`). Plans of the same **wave** do not depend on each other and may
   run at the same time.
@@ -43,7 +44,8 @@ Read a reference file of this skill only when it applies:
 `references/e2e.md` if the project CLAUDE.md has a separate end-to-end
 command, `references/backlog.md` for the backlog and `B` phases,
 `references/feedback.md` for FEEDBACK.md, `F` phases and findings about the
-tests, `references/tooling.md` for `T` phases.
+tests, `references/tooling.md` for `T` phases, `references/needs.md`
+for `N` phases.
 
 ## The principle
 
@@ -184,9 +186,10 @@ user would want to know is enough.
    test map `phases/<id>/TESTS.md`, and returns the waves. Its result is
    what you coordinate with. Record its decisions in DECISIONS.md. Plans it
    marked `[!]` are plans that cannot be finished. For a feedback,
-   backlog or tooling phase, also give it the path of
-   `references/feedback.md`, `references/backlog.md` or
-   `references/tooling.md` of this skill; it plans by that file.
+   backlog, tooling or need phase, also give it the path of
+   `references/feedback.md`, `references/backlog.md`,
+   `references/tooling.md` or `references/needs.md` of this skill; it
+   plans by that file.
 6. **The phase folder stays out of git**: `.gitignore` holds
    `.project/phases/` (add the line and commit it if it is missing), so a
    worktree does not contain the folder. Give agents its absolute path in
@@ -305,6 +308,15 @@ branch unmerged, skip the plans that depend on it and finish all others.
 Then set `BLOCKED` with the plan, the reason and the exact decision or
 action needed, report and stop.
 
+A plan can need something another project has to provide: a project
+SPEC.md names under "References" as one this project builds on lacks an
+interface, a hook, a field. That is such a plan: mark it `[!]` with ` -
+needs <project>: <what is missing>`, and name it under `Needs:` in the
+result, so whoever started the run can have it built there. This phase
+writes nothing outside its own repository, does not change the copy of
+the other project it has installed, and builds no stand-in for what is
+missing.
+
 ## Shared files and merges
 
 Only this session writes DECISIONS.md, BACKLOG.md, STATUS.md, ROADMAP.md,
@@ -404,6 +416,7 @@ Built: <what runs now, one or two lines>
 Decisions: <titles of the entries added to DECISIONS.md, or none>
 Open decisions: <Q<n> and its question, one per line, or none>
 Blocked: <plan, reason and the exact decision or action needed, or none>
+Needs: <per plan that waits for another project: the plan, that project as "References" in SPEC.md names it, and what it lacks in one sentence that stands on its own; or none>
 Manual checks: <how many this phase added>
 Checks: <unit, linter, e2e and CI, each with its result and the commit it ran on>
 Not committed: <files left untouched in the working tree, or none>

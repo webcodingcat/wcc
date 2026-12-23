@@ -33,8 +33,8 @@ TRANSITIONS = {
 
 TEST_LEVELS = ("unit", "e2e", "none", "manual")
 # Phases inserted beside the numbered ones: feedback, backlog, tooling (the
-# development environment).
-PHASE_KINDS = ("F", "B", "T")
+# development environment), need (what another project needs from this one).
+PHASE_KINDS = ("F", "B", "T", "N")
 SEVERITIES = ("security", "data", "bug", "later", "minor")
 
 MILESTONE_HEADING = "## Milestone"
@@ -60,6 +60,11 @@ DOC_CATEGORY = "DOC"
 PROJECT_DIR = ".project"
 HANDOVER_FILE = "HANDOVER.md"
 FEEDBACK_FILE = "FEEDBACK.md"
+
+# The folder above several projects
+WORKSPACE_FILE = "WORKSPACE.md"
+WORKSPACE_MARK = "wcc workspace"
+IN_FLIGHT_HEADING = "## In flight"
 
 # Plan worktrees live inside the project; `git config wcc.worktrees <path>`
 # names another place. Until 0.40 they lay next to the project.

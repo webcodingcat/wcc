@@ -120,6 +120,17 @@ fits, whether the missing tests should be added, and whether you want to
 answer what the code could not tell. Your next wish is then planned and
 built like in any wcc project.
 
+### Several projects that belong together
+
+If a product lives in several repositories (a core and its modules), put
+them into one folder and type `/wcc:project` there. That folder becomes a
+workspace: Claude shows where each project stands and takes every wish to
+the project it concerns; the planning stays in each repository. When a
+phase of one project finds that another lacks something, it is built
+there first, by itself, and the phase goes on. What only adds to the
+other project is built without asking and recorded; what would change
+something that exists there waits for your decision.
+
 ## The modes
 
 ### Problem

@@ -15,7 +15,7 @@ from typing import Dict, List, Optional, Tuple
 from . import terms
 
 REQ_ID = r"[A-Z][A-Z0-9]*-\d+"
-ENTRY_RE = re.compile(r"^- \[(?P<mark>[ x!])\] (?P<id>\d{2,}|[FBT]\d+)\b ?(?P<rest>.*)$")
+ENTRY_RE = re.compile(r"^- \[(?P<mark>[ x!])\] (?P<id>\d{2,}|[FBTN]\d+)\b ?(?P<rest>.*)$")
 HEADING_RE = re.compile(r"^(#{1,6}) +(.*?)\s*$")
 COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 
@@ -245,7 +245,7 @@ def load_roadmap(pdir: Path) -> Roadmap:
 
 
 def next_id(pdir: Path, kind: str) -> str:
-    """The next free phase number (`phase`), or the next F, B, T or Q number."""
+    """The next free phase number (`phase`), or the next F, B, T, N or Q number."""
     if kind == "Q":
         text = read(pdir / "STATUS.md") if (pdir / "STATUS.md").exists() else ""
         text += read(pdir / "DECISIONS.md") if (pdir / "DECISIONS.md").exists() else ""
@@ -261,7 +261,7 @@ def next_id(pdir: Path, kind: str) -> str:
         numbers = [int(p.id[1:]) for p in roadmap.phases if p.id.startswith(kind)]
         numbers += [int(n) for n in re.findall(rf"\b{kind}(\d+)\b", done_text)]
         return f"{kind}{max(numbers, default=0) + 1}"
-    raise WccError("next-id takes phase, F, B, T or Q")
+    raise WccError("next-id takes phase, F, B, T, N or Q")
 
 
 def _status_lines(pdir: Path, values: dict) -> None:
@@ -298,10 +298,10 @@ def phase_done(pdir: Path, phase_id: str, text: Optional[str] = None, did: Optio
 
 
 def insert_phase(pdir: Path, kind: str, title: str) -> str:
-    """Insert an F, B or T phase before the first phase of the current
+    """Insert an F, B, T or N phase before the first phase of the current
     milestone that has not started, or after the last one. Returns its ID."""
     if kind not in terms.PHASE_KINDS:
-        raise WccError("insert-phase takes F, B or T")
+        raise WccError("insert-phase takes F, B, T or N")
     new_id = next_id(pdir, kind)
     roadmap = load_roadmap(pdir)
     current = roadmap.current_milestone()
