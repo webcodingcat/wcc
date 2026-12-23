@@ -83,7 +83,8 @@ only those, and run `wcc status`. Report to the user in two or three
 lines, in their language: what runs now, and what waits for them. The
 line `Checks:` says what was really run: a phase whose line names a check
 as behind head, red, or not run is not reported as green; say which check
-and why. `Left over:` names folders the user has to delete. Then:
+and why. A CI run not awaited because only planning documents changed
+after a green one counts as green. `Left over:` names folders the user has to delete. Then:
 
 - `IN_PROGRESS`: start the next phase.
 - `Open decisions` named in the result, with phases still open: go on;

@@ -357,6 +357,11 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   rule to run everything again after a fix was there. So the result has
   a line `Checks:` with each check, its commit and whether that is the
   head, and Build reports no phase as green whose line says otherwise.
+  The first phase under it, in the module of the fourth project, wrote
+  "behind head: only planning documents changed after it" for every
+  check, which was true: the close commits STATUS.md and ROADMAP.md after
+  its last run. So the head is the last commit that changed anything
+  outside `.project/`.
 - **A phase waits for its CI.** It used to push and leave the run to the
   next phase, so that no phase waits for a hosted runner. Then a red run
   is found by a phase that knows nothing of the change, or by nobody

@@ -264,9 +264,9 @@ user would want to know is enough.
     background, output to `phases/<id>/logs/`, with the end-to-end selection of
     `references/e2e.md`. Note for each of these runs the commit it ran on
     and how long it took: the result names them under `Checks:`. The phase
-    is closed on a commit only when the full unit suite and the linter were
-    green on that commit; a run on an earlier commit, or of a part, does
-    not stand in for it. While it runs, run the `verifier` with the phase
+    is closed only when the full unit suite and the linter were green on
+    the last commit that changed anything outside `.project/`; a run
+    before that commit, or of a part, does not stand in for it. While it runs, run the `verifier` with the phase
     ID, the phase folder and the changed files (at the last phase of a
     milestone, say so: it checks all requirements of the milestone too); it
     only reads code.
@@ -426,7 +426,10 @@ Left over: <worktree folders that could not be removed and why, or none>
 `Checks:` is one line and says what was really run, so the reader need
 not trust a "green": for the unit suite its number of tests, the result,
 the duration of the full run and the short commit, with `(head)` when
-that is the commit the phase closed on and `(behind head)` when it is not;
+nothing but planning documents changed after that commit (`git diff
+--quiet <commit> HEAD -- . ':!.project'` says so: the close itself still
+commits STATUS.md and ROADMAP.md) and `(behind head)` when anything else
+did;
 the same for the linter; for the end-to-end tests how many of how many
 were selected and their result; for the CI `green`, `red` with the job,
 `not awaited` with the reason, or `none`. For example: `Checks: unit 1105
