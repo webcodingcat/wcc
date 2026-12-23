@@ -29,8 +29,10 @@ HANDOVER_TEXT = (
     "wcc: this session's context is at about {size}k tokens. If you are in a "
     "conversation with the user (/wcc:project outside Build): finish the current step, "
     "then hand over as \"Handover\" in the project skill says. If you are building a "
-    "phase or coordinating Build: go on, keep every result in the files, and read "
-    "nothing again that the files already hold."
+    "phase: go on, keep every result in the files, and read nothing again that the "
+    "files already hold. If you are coordinating Build: go on from phase to phase "
+    "as long as the user writes nothing; from their next message on, offer a fresh "
+    "session as \"Handing over while coordinating\" in references/build.md says."
 )
 COMPACT_TEXT = (
     "wcc: the context was just compacted, and the summary does not hold the state of "

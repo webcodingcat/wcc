@@ -13,7 +13,7 @@ The words wcc uses:
 | Word | Meaning |
 |------|---------|
 | Milestone | A version of the project (`## Milestone <n>` in ROADMAP.md), built on the branch `wcc/milestone-<n>`. Ends with all end-to-end tests and the tag `wcc-milestone-<n>`; Release merges it into `main`. |
-| Phase | A slice of a milestone that runs and can be checked; the internal skill `phase` builds one. IDs `01`, `02`, …, `F<n>` for feedback, `B<n>` for backlog phases. Folder `phases/<id>/`, not in git; branch `wcc/phase-<id>`. |
+| Phase | A slice of a milestone that runs and can be checked; the internal skill `phase` builds one. IDs `01`, `02`, …, `F<n>` for feedback, `B<n>` for backlog, `T<n>` for tooling phases (work on the development environment). Folder `phases/<id>/`, not in git; branch `wcc/phase-<id>`. |
 | Plan | One run of the `implementer` for one component inside a phase (`03-02`), one to three tasks, a wave, a size. |
 | Task | A step inside a plan. |
 | Wave | Plans without dependencies on each other; at most four agents run at the same time. |
@@ -46,7 +46,8 @@ The words wcc uses:
   `Wave:`, `Depends on:`, `Review:`, `Size:`,
   `Adjusts:`, `Tests:`, `TESTS.md`, `CHECKS.md`, `CONTEXT.md`, `Result:`,
   `does not fit, see plan`, "Findings", "Findings from manual testing",
-  "Items", "Close", "In clarification", `F<n>`, `B<n>`,
+  "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`,
+  "Checkout setup", `Quiet limit:`, `Checks:`, `Left over:`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
   `Context`/`Options`/`Recommendation`/`Affects`, "Open manual checks",
   "Open decisions", `Start`/`Setup`/`Steps`/`Expected`, `Cost of change`,
@@ -89,7 +90,7 @@ skills/project/references/        one file per mode or step, read when it is ent
                                   problem, design, elaboration, prepare, build, check,
                                   release, change, upgrade, migrations
 skills/project/assets/            scaffold and templates for new projects
-skills/phase/                     internal: one phase; references/ = e2e, backlog, feedback
+skills/phase/                     internal: one phase; references/ = e2e, backlog, feedback, tooling
 agents/                           idea-gap-checker, researcher, feasibility-checker,
                                   spec-reviewer, planner, test-writer, implementer,
                                   code-reviewer, doc-writer, verifier
@@ -112,17 +113,19 @@ skills and agents call it instead of reading, counting or editing.
 
 | Command | Does |
 |---------|------|
-| `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version |
+| `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version, worktrees not proven or left over |
 | `wcc init` | creates the project CLAUDE.md and the first files in `.project/`; keeps what exists |
 | `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py`, and `DONE` only with no manual check open (`--force` otherwise) |
-| `wcc next-id phase\|F\|B\|Q` | next free number, counting the `Done:` lines |
-| `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present |
+| `wcc next-id phase\|F\|B\|T\|Q` | next free number, counting the `Done:` lines |
+| `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present; warns when "Current state" in STATUS.md has more than ten lines |
 | `wcc tests <phase>` | looks for every test of TESTS.md in the code |
 | `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage; with `--did` sets "Last done" and "Next" in STATUS.md |
-| `wcc insert-phase F\|B "<title>"` | inserts before the first phase not started |
+| `wcc insert-phase F\|B\|T "<title>"` | inserts before the first phase not started |
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
 | `wcc phase-start <id>`, `wcc phase-stop <id>` | starts the `claude -p` process of a phase detached, its event stream going to `phases/run-<id>.jsonl`; stops it |
-| `wcc progress [id]` | what that process is doing: step, plans done, agents running, last activity; `--follow` stays and prints, `--wait` prints the same and returns at its end with the result, stopping a process that lingers after it, or after twenty quiet minutes |
+| `wcc worktree add\|remove <plan>`, `list`, `proven` | creates the worktree of a plan in `.claude/worktrees/` on its branch, copies `.env` into it and runs "Checkout setup" of the project CLAUDE.md; removes it and its merged branch without force and says what is left; lists worktrees and leftover folders; notes that the setup's trial run passed |
+| `wcc checkout-setup` | runs the "Checkout setup" commands in the main checkout |
+| `wcc progress [id]` | what that process is doing: step, plans done, agents and background commands running with their last step, last activity; `--follow` stays and prints, `--wait` prints the same, names every ten minutes what still runs, and returns at the end with the result, stopping a process that lingers after it, or when the phase shows no sign of work (stream, `logs/`, processor time) for the quiet limit |
 | `wcc hook <name>` | the hooks |
 
 Every command reads the files when it runs, so it sees what another
@@ -141,7 +144,9 @@ check`.
 
 ## Files in a project
 
-The project `CLAUDE.md` lives in the root, where Claude Code loads it.
+The project `CLAUDE.md` lives in the root, where Claude Code loads it;
+the setup writes "Checkout setup" and "Build and test commands" into it.
+Plans are built in `.claude/worktrees/<plan ID>`, which is not committed.
 Everything else lives in the hidden folder `.project/`, apart from the
 repository docs and the code. Grep and Glob of Claude Code search hidden
 folders; a plain `rg` needs `--hidden`, which the project CLAUDE.md says.
@@ -169,6 +174,7 @@ folders; a plain `rg` needs `--hidden`, which the project CLAUDE.md says.
 | `phases/<id>/RESEARCH.md` | What the researcher found, with sources | Claude |
 | `phases/<id>/CHECKS.md` | Manual checks with guide and `Result:` | Claude |
 | `phases/<id>/feedback/` | Images for findings of a feedback phase | Claude |
+| `phases/<id>/logs/` | Output of the long runs of a phase, written while they run; `wcc progress` reads from its growth that the phase works | Claude |
 
 | Status | Meaning | `/wcc:project` enters |
 |--------|---------|------------------------|
@@ -224,8 +230,18 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   project the old session started the new one itself and was then woken
   by its first turn end, with 210k tokens, to repeat what the new session
   had said; it would have been woken after every phase. So the old
-  session detaches the new one, which ends these reports. Build only gets the reminder:
-  the user chose that it goes on.
+  session detaches the new one, which ends these reports. Build only got
+  the reminder, because the user chose that it goes on. In the fourth
+  project the coordinating session then grew to 334k tokens over a day
+  and a night: the reminder came in the middle of a phase, where "go on"
+  held, and at the two phase ends after it nobody remembered it; the
+  handover happened when the user asked for it. Stopping at a phase end
+  was ruled out, because the user is away then and a night's build would
+  stand still. So nothing stops while the user is silent, and from their
+  next message on every answer starts with the offer of a fresh session,
+  always as a card and never started by itself: the user may know they
+  are about to leave. The new session deletes HANDOVER.md, and by that
+  the old one knows it is relieved.
 - **No plan mode.** Claude Code's plan mode allows writing only a plan
   file outside the project, and the conversation has to record every round
   in `.project/`. A write guard as in the colleague's plugin (only the
@@ -299,14 +315,69 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   phase-start` switches the limit off
   (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`); a phase that really hangs
   is what the twenty quiet minutes of `wcc progress --wait` are for.
-- **Plan worktrees live in one folder next to the project**,
-  `<project folder>-worktrees/<plan ID>`. The skill named no place; the
+- **Every plan is built in a worktree the tool makes, in
+  `.claude/worktrees/<plan ID>`.** The skill named no place at first; the
   first phase process put each worktree next to the project under its own
-  name, which filled the user's folder. Inside `.project/phases/` was
-  considered and left out: linters, formatters and test runners of the
-  main checkout would find a second copy of the code there, and in the
-  same project the formatter had already rewritten `.project/` at the
-  setup.
+  name, which filled the user's folder. Then they lived in one folder
+  next to the project, `<project folder>-worktrees`, because linters,
+  formatters and test runners of the main checkout would find a second
+  copy of the code inside it. In the fourth project that folder held 34
+  folders and 7.9 GB after 37 phases: the test containers had written
+  files as root, `git worktree remove` let go of the worktree and left
+  the folder, and nothing looked there again. A worktree also holds only
+  what is committed, and the skill did not say how one becomes runnable:
+  in one phase four agents did it in four ways, one of them by copying
+  `.env`. The user expected worktrees under `.claude/`, where Claude Code
+  puts its own, and pointed out that a phase works only inside them. So
+  the place is inside the project, ignored by git and by image builds; a
+  tool that still finds the copies gets an exclude, and only if that
+  fails is the user asked for another folder (`git config
+  wcc.worktrees`). `wcc worktree add` copies `.env` itself and runs the
+  commands of "Checkout setup" in the project CLAUDE.md, a clean install:
+  copying installed packages from the main checkout was considered and
+  dropped by the user, and so was a setup script in the project, one
+  more file to explain. A plan that runs alone gets a worktree too, so
+  there is one way and the main checkout only holds merged work. The
+  setup tries it once with the user there: two worktrees, the fast tests
+  in both at the same time, `.env` not readable, nothing left after the
+  removal. The proof is noted in the git configuration of the checkout,
+  because it holds for one machine. No agent deletes with elevated
+  rights; what is left is named by `wcc status` and for the user.
+- **A phase says what it ran, on which commit.** In the fourth project a
+  phase reported its checks as green; its last full unit run had a
+  failure, after the fix only the folder of that test ran again, and the
+  CI was red on two of three databases, which the next phase found. The
+  rule to run everything again after a fix was there. So the result has
+  a line `Checks:` with each check, its commit and whether that is the
+  head, and Build reports no phase as green whose line says otherwise.
+- **A phase waits for its CI.** It used to push and leave the run to the
+  next phase, so that no phase waits for a hosted runner. Then a red run
+  is found by a phase that knows nothing of the change, or by nobody
+  after the last phase. Now the close waits up to thirty minutes, fixes
+  a red run itself and restarts once what failed outside the project.
+- **Quiet means no line, no output and no processor time.** `wcc
+  progress --wait` took twenty minutes without a line in the stream for
+  a possible hang, and a full test run of the fourth project took twelve
+  with its output in a file. Another project of the user has runs of
+  hours on virtual machines. The output file Claude Code keeps for a
+  background command was looked at on a running phase and was empty for
+  nine minutes, because the phase redirects into files of its own; so
+  the phase writes its long runs to `phases/<id>/logs/`, the tool watches
+  that folder and the processor time of the processes below the phase
+  (through `ps`, not on Windows), and a project may name its own `Quiet
+  limit:`. The stream also holds the steps of the agents; `progress`
+  shows the last one per agent and repeats every ten minutes what still
+  runs, which wakes nobody.
+- **The coordinating session runs nothing beside a phase and passes
+  larger wishes on.** In the fourth project it ran the test suite itself
+  while a phase did, against the same database, and it discussed changes
+  with the user for hours, which is where its context came from. A wish
+  that needs more than an answer gets a session of its own that works it
+  into the documents; the coordinator detaches it and reads `wcc status`.
+- **A long fast run is said once, never asked.** Build reads the
+  duration from `Checks:`, offers a tooling phase above five minutes and
+  goes on in the same turn; it says it again when the run has grown by
+  half.
 - **What a phase says while it works is for the user, what it returns is
   for the session.** The first phase process wrote three paragraphs in the
   user's language before its fixed result, which the coordinating session
@@ -906,6 +977,22 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   `main`. The upgrade to 0.40.0 kept the rule, as it keeps every rule of
   a project, and said nothing; the user wanted the project to follow the
   plugin. A migration entry now detects the old rule and asks.
+- **STATUS.md says where the project stands.** In the fourth project
+  "Current state" had grown to 45 lines, thirty of them "Since phase
+  <n>, run <command>" for the user's own installation, read again by
+  every session and every phase. The phase brings the main checkout up
+  to date itself ("Checkout setup" after its merges); what the user has
+  to do before a manual check is part of that check's guide; `wcc check`
+  warns above ten lines.
+- **The development environment gets phases of its own.** Slow tests,
+  root-owned files and a failing setup of the fourth project had no
+  place: they are no bug of the product, cover no requirement, and as
+  backlog items they would wait for the user to take them in. A tooling
+  phase (`T<n>`) is built like a feedback phase and proven by the same
+  tests staying green plus a measurement before and after.
+- **What checks only the default branch waits for the first release.**
+  `main` holds no code before it, so code scanning there checked nothing
+  and reported nothing; Release switches it on and reads its first run.
 - **`/wcc:upgrade` brings projects along.** It knows no project, only the
   migration catalogue and the current templates, changes the form of the
   files, never their decisions, and asks once.
@@ -937,6 +1024,11 @@ asks only where a line could be a rule of the project.
 | Rules while a phase is built (what is allowed, stop conditions) | "During a phase" in `project-CLAUDE.md`; "Plans that cannot be finished" in `skills/phase/SKILL.md` |
 | What a phase assumes and what it leaves to the user | "Prepare" in `skills/phase/SKILL.md`, step 1 of `agents/planner.md` |
 | Plans, tasks, waves, size limits | Step 2 of `agents/planner.md` |
+| Where plans are built, how a checkout becomes runnable | `WORKTREES_DIR` in `lib/wcc/terms.py`, `lib/wcc/worktree.py`; step 8 of `skills/phase/SKILL.md`; steps 5 and 6 of `references/prepare.md`; per checkout `git config wcc.worktrees <path>` |
+| What a phase reports about its checks, how long it waits for the CI | "After the phase" and step 10 of `skills/phase/SKILL.md`; "When a phase ends" in `references/build.md` |
+| When a phase counts as quiet | `QUIET_MINUTES`, `REPORT_MINUTES`, `CPU_SHARE` in `lib/wcc/progress.py`; per project `Quiet limit:` in the project CLAUDE.md, written by step 6 of `references/prepare.md` |
+| Length of "Current state" | `STATE_LINES_MAX` in `lib/wcc/terms.py` |
+| Work on the development environment | `skills/phase/references/tooling.md`, "Development environment" in `references/change.md` |
 | Number of agents at the same time | "four" in steps 7 and 8 and in "Prepare" of `skills/phase/SKILL.md` |
 | How tests are planned and how many | Step 2 of `agents/planner.md` (test map), `agents/test-writer.md`, "Tests" in `project-CLAUDE.md` |
 | End-to-end rules, what runs when | `skills/phase/references/e2e.md`, "Tests" in `project-CLAUDE.md` |
@@ -944,7 +1036,7 @@ asks only where a line could be a rule of the project.
 | What enters the backlog, how it is worked off | `skills/phase/references/backlog.md`, the reviewer and verifier, "Backlog" in `references/change.md`, template `BACKLOG.md` |
 | Manual checks and findings | `references/check.md`, `skills/phase/references/feedback.md`, "Manual requirements" in `skills/phase/SKILL.md` |
 | Open decisions | "Open decisions" in `skills/phase/SKILL.md` and in `references/change.md`, "Before the first phase" in `references/build.md`, template `STATUS.md` |
-| Clarification sessions, handover | `skills/project/SKILL.md` |
+| Clarification sessions, handover | `skills/project/SKILL.md`; while a milestone is built, "Handing over while coordinating" in `references/build.md` and `HANDOVER_TEXT` in `lib/wcc/hooks.py` |
 | When the context reminder speaks | `WARN_TOKENS` and `HANDOVER_TOKENS` in `lib/wcc/hooks.py`, or the environment variables `WCC_CONTEXT_WARN_TOKENS` and `WCC_CONTEXT_HANDOVER_TOKENS` |
 | Status values and allowed changes | `lib/wcc/terms.py`, the status table above, `assets/STATUS.md` |
 | How plans are implemented | `agents/implementer.md`; its prompt in step 8 of `skills/phase/SKILL.md` |
@@ -1008,7 +1100,12 @@ vision (a re-implementation of an existing API with many resource types).
   conversation follows the user.
 - **`.project/` as a hidden folder**, with a folder per phase.
 - **`.env` is protected by a deny rule**, not a hook: the rule needs no
-  script. The plugin has hooks and scripts since 0.40.0, for what a rule
+  script. Since 0.41.0 it is `Read(//**/.env)`, one pattern for the file
+  wherever it lies, because the tool copies `.env` into every worktree;
+  a second rule per place was the first idea and the user wanted one.
+  The documentation says such a rule also covers the file commands of
+  the shell it recognises and that others can still read the file, so
+  the setup's trial run tries the read once. The plugin has hooks and scripts since 0.40.0, for what a rule
   cannot do.
 - **No options.** There were none at first, five from 0.33 on, none again
   with 0.40.0 (see "Fixed behaviour"). What decides the result was always
@@ -1049,6 +1146,12 @@ vision (a re-implementation of an existing API with many resource types).
    process that lingers. The upgrade ran once, on the reference
    project from 0.36.0: one minute, no question, one commit, the
    project's own section of CLAUDE.md untouched.
+   A fourth project, a web application of 37 phases built on
+   2026-12-19 to -23 under 0.40.x, led to 0.41.0. Nothing of 0.41.0 has
+   run in a project yet: the trial run of the worktrees, a phase waiting
+   for its CI, the handover while coordinating with its card, a tooling
+   phase, and the upgrade of a project with worktrees in the old place.
+   The processor time of a phase was tested on Linux only.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of

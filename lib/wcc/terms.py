@@ -32,6 +32,9 @@ TRANSITIONS = {
 }
 
 TEST_LEVELS = ("unit", "e2e", "none", "manual")
+# Phases inserted beside the numbered ones: feedback, backlog, tooling (the
+# development environment).
+PHASE_KINDS = ("F", "B", "T")
 SEVERITIES = ("security", "data", "bug", "later", "minor")
 
 MILESTONE_HEADING = "## Milestone"
@@ -47,8 +50,23 @@ SUCCESS_CRITERIA_KEY = "Success criteria:"
 DONE_KEY = "Done:"
 REPLACES_KEY = "Replaces:"
 VERSION_KEY = "wcc version:"
+QUIET_KEY = "Quiet limit:"
+CHECKOUT_SETUP_HEADING = "## Checkout setup"
+
+# "Current state" in STATUS.md holds its five fields and little else.
+STATE_LINES_MAX = 10
 DOC_CATEGORY = "DOC"
 
 PROJECT_DIR = ".project"
 HANDOVER_FILE = "HANDOVER.md"
 FEEDBACK_FILE = "FEEDBACK.md"
+
+# Plan worktrees live inside the project; `git config wcc.worktrees <path>`
+# names another place. Until 0.40 they lay next to the project.
+WORKTREES_DIR = ".claude/worktrees"
+WORKTREES_CONFIG = "wcc.worktrees"
+PROVEN_CONFIG = "wcc.worktreesProven"  # per checkout: the proof holds for one machine
+OLD_WORKTREES_SUFFIX = "-worktrees"
+PLAN_BRANCH_PREFIX = "wcc/plan-"
+ENV_FILES = (".env", ".env.local")
+LOGS_DIR = "logs"

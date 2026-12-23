@@ -35,7 +35,9 @@ want to wait for, like any phase:
 ## Findings about the tests
 
 A finding can concern the tests rather than the product: the end-to-end run
-takes too long, a test is flaky, the harness lacks something. The proof that
+takes too long, a test is flaky, the harness lacks something. Alone, such
+findings make a tooling phase (`tooling.md`); here they are fixed along
+with the bugs of the phase. The proof that
 such a change is right is that the existing tests stay green with the same
 coverage, plus a measurement where the finding is about run time or
 flakiness.

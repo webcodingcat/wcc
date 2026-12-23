@@ -65,6 +65,13 @@ def check_documents(pdir: Path) -> Tuple[List[str], List[str]]:
                 if found:
                     warnings.append(f"{name}:{number}: placeholder {found[0]}")
 
+    count = docs.state_lines(pdir)
+    if count > terms.STATE_LINES_MAX:
+        warnings.append(
+            f'STATUS.md: "Current state" has {count} lines, at most {terms.STATE_LINES_MAX}: '
+            "it holds where the project stands, not what happened"
+        )
+
     if (pdir / "DECISIONS.md").exists():
         _check_decisions(pdir, errors)
     if (pdir / "REQUIREMENTS.md").exists() and (pdir / "ROADMAP.md").exists():

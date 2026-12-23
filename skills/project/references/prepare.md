@@ -65,8 +65,11 @@ add it under "Stack".
 
 Then run `git init`, add a `.gitignore`
 fitting the stack and commit the existing files. Phases need commits and
-worktrees, so this is not optional. `.env` and `.project/phases/` must be
-in `.gitignore`: the phase folders are working files of one checkout.
+worktrees, so this is not optional. `.env`, `.project/phases/` and
+`.claude/worktrees/` must be in `.gitignore`: the phase folders are
+working files of one checkout, and every plan is built in a worktree
+below `.claude/worktrees/`. Where the project builds container images,
+`.dockerignore` gets `.claude/worktrees/` too.
 
 A milestone is built on a branch of its own, so `main` gets only finished
 milestones. If the status is `READY` and
@@ -105,9 +108,12 @@ If something is missing, tell the user exactly what to create and where to
 put it, and stop. The user enters secrets themselves; do not ask for them in
 the chat.
 
-Add `Read(./.env)` and `Read(./.env.local)` to `permissions.deny` in the
-project's `.claude/settings.json`, so no agent reads the secrets by accident
-during a run.
+Add `Read(//**/.env)` and `Read(//**/.env.local)` to `permissions.deny`
+in the project's `.claude/settings.json`, so no agent reads the secrets by
+accident during a run. The pattern covers the file wherever it lies: the
+`wcc` tool copies `.env` into the worktree of every plan, and a rule for
+the project root alone would leave those copies readable. `.env.example`
+stays readable.
 
 For the access agents need against a running instance through a tool's
 login, add an allow rule for exactly that tool and context to
@@ -162,11 +168,24 @@ Run build, linter and tests. All three must succeed. Then:
   package, module or directory (for example `go test ./internal/store/...`):
   a phase checks each plan that way and runs the full commands only at
   its close
+- write the section "Checkout setup" into the project CLAUDE.md, before
+  "Build and test commands": one code block with the commands that make a
+  fresh checkout run, in order, each a clean install or build from what
+  is committed and `.env` (install the packages, build the assets, create
+  and migrate the test database). Nothing in it copies from another
+  checkout, and nothing needs elevated rights. `wcc worktree add` runs
+  the block in every plan's worktree, and a phase runs it in the main
+  checkout after its merges. A project that needs no such command has no
+  such section
 - write a section "Prerequisites and setup" into the project README, so
-  someone without this plugin can set up their machine too
+  someone without this plugin can set up their machine too, with the
+  same commands as what to run after pulling
 - if "Repository" in SPEC.md names a CI, write its workflow with exactly
   these fast commands and the tool versions of SPEC.md, on pushes to
-  `main` and `wcc/milestone-*` and on pull requests
+  `main` and `wcc/milestone-*` and on pull requests. What the host runs
+  only on the default branch (code scanning, dependency checks) is left
+  off for now: `main` holds no code before the first release, and Release
+  switches it on
 - commit
 - with a remote: push `main` and the base branch, wait for the CI run of
   the base branch's pushed commit inside your turn and fix what fails
@@ -176,7 +195,51 @@ Run build, linter and tests. All three must succeed. Then:
   one empty commit and wait two more; if there is still none, record it
   under "Next" in STATUS.md, tell the user where to look, and go on
 
-## Step 6: report
+## Step 6: prove the worktrees
+
+Every plan of a phase is built in a worktree of its own, up to four at the
+same time, with nobody there to help. Try it once now, while the user is:
+
+1. `wcc worktree add probe-1` and `wcc worktree add probe-2`.
+2. Run the fast tests in both at the same time, with the command of the
+   project CLAUDE.md. Both must be green.
+3. Try to read `.env` in one of them with the Read tool. It must be
+   refused; do not look for another way to read it.
+4. `wcc worktree remove probe-1` and `probe-2`. Both must report nothing
+   left.
+
+Fix what fails, then repeat from 1:
+
+- a command of "Checkout setup" fails or something is missing: correct
+  the section.
+- the two runs disturb each other (one database, one port, one cache
+  folder): give each checkout its own, derived from its folder, in the
+  test configuration.
+- files remain that this user cannot delete (a container wrote them as
+  another user): make the project's containers run as the user who
+  starts them. Tell the user which folder is left; deleting it needs
+  their rights and is their step.
+- `.env` was readable: the deny rule of step 3 is not in effect; correct
+  it, and tell the user if it only takes effect in a new session.
+- a tool of the main checkout (linter, formatter, test runner, bundler,
+  image build) now finds the code a second time under
+  `.claude/worktrees/`: exclude the folder in that tool's configuration.
+  Only if that cannot be done, ask the user whether the worktrees should
+  live in another folder, and which; `git config wcc.worktrees <path>`
+  sets it for this checkout.
+
+Then `wcc worktree proven` notes that it passed, in this checkout only:
+another machine proves it again. Commit what the fixes changed.
+
+If "Stack" or "Machine prerequisites" in SPEC.md names steps that run for
+long without printing anything (a machine that boots, an image that
+builds, a long simulation), ask the user for the longest such silence and
+write `- Quiet limit: <minutes> min` under "Build and test commands" in
+the project CLAUDE.md, a third above it. `wcc progress --wait` reports a
+phase as possibly hanging only after that time without any sign of work;
+without the line it is twenty minutes.
+
+## Step 7: report
 
 Tell the user in at most five lines what was checked, what was created, and
 whether Build can start in separate processes (below). Then offer to

@@ -70,7 +70,11 @@ conversation, ask when something is unclear.
 - Stage files by name; never `git add -A` or `git add .`.
 - Never `git stash`, `git reset --hard`, `git clean`, a forced push or a
   checkout that discards changes.
-- A subagent commits only on the branch of its own plan.
+- A subagent commits only on the branch of its own plan, in the worktree
+  it was given. `wcc worktree add` and `wcc worktree remove` make and
+  remove worktrees; they live in `.claude/worktrees/`. What a worktree
+  needs to run comes from "Checkout setup" below, never from another
+  checkout.
 - `.project/phases/` is in `.gitignore` and never committed. A worktree
   does not contain it; an agent reads the phase folder at the path it was
   given. Nothing that is committed (planning documents, documentation,
@@ -83,7 +87,11 @@ conversation, ask when something is unclear.
   Credentials from a tool's own login stay with that tool; let the tool
   make the call. Read one out of the tool only where SPEC.md says so, for
   a program that cannot use the tool, inside that one command. Never
-  print or write a secret anywhere.
+  print or write a secret anywhere. The `wcc` tool copies `.env` into a
+  worktree; nobody else reads, copies or moves it.
+- Nothing is deleted or changed with elevated rights, also not through a
+  container that runs as administrator: what only an administrator can
+  remove is named for the user.
 
 ## Tests
 

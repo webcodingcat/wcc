@@ -4,7 +4,9 @@ Each phase is built by the `phase` skill of this plugin, without questions.
 This session only coordinates: it asks what needs the user before the
 first phase, starts one phase after another, and reports. It reads no
 plans, no code and no test output; everything it reads is sent again each
-time a phase wakes it.
+time a phase wakes it. It runs no test suite, build or other long command
+of its own beside a phase: that competes with the phase for the same
+machine and environment.
 
 ## Before the first phase
 
@@ -18,7 +20,11 @@ The user is here now and not while the phases run.
    a hint, or leave it blocked. `MANUAL_CHECK`: go to Check. `DONE`: go to
    Release. Earlier than `READY`: nothing is approved yet.
 2. If the project is not set up (no build and test commands in the project
-   CLAUDE.md, or a new machine), run the setup first (`prepare.md`).
+   CLAUDE.md, or a new machine), run the setup first (`prepare.md`). If
+   `wcc status` says the worktrees are not proven in this checkout, run
+   that step of the setup. If it names worktrees left over, show the
+   folder and its size and ask whether the user deletes it; never delete
+   it with elevated rights yourself.
 3. Ask every entry under "Open decisions" in STATUS.md, except those in
    clarification, each on its own with its options and recommendation, and
    work the answers in as `change.md` says. An entry the user wants to
@@ -54,8 +60,9 @@ command under your message; in a terminal, where the output does not show
 by itself, the list of background tasks, in which the user selects the
 command (arrow down, then Enter). It returns once: when the phase
 ended, with its fixed result and the session ID of its process after the
-line `--`, or when nothing happened for twenty minutes, which may be a
-hang. Do not wait, poll or read files while it runs: every turn of yours
+line `--`, or when the phase showed no sign of work for the project's
+quiet limit (twenty minutes unless the project CLAUDE.md names another):
+no line, no output of a long run, no processor time. That may be a hang. Do not wait, poll or read files while it runs: every turn of yours
 sends this whole conversation again.
 
 In a second terminal the same lines come from `wcc progress --follow`. `wcc` is on
@@ -73,7 +80,10 @@ makes this session grow; say so once, with how to change it (`claude`, then
 The last lines `wcc progress <id> --wait` printed, after `--`, hold the
 fixed result of the phase skill and the session ID of its process; read
 only those, and run `wcc status`. Report to the user in two or three
-lines, in their language: what runs now, and what waits for them. Then:
+lines, in their language: what runs now, and what waits for them. The
+line `Checks:` says what was really run: a phase whose line names a check
+as behind head, red, or not run is not reported as green; say which check
+and why. `Left over:` names folders the user has to delete. Then:
 
 - `IN_PROGRESS`: start the next phase.
 - `Open decisions` named in the result, with phases still open: go on;
@@ -89,12 +99,20 @@ lines, in their language: what runs now, and what waits for them. Then:
 - the process ended without the fixed result, or with an error: show the last lines of `run-<id>.err` and of `wcc progress <id>`, and ask whether to start
   the phase again; it resumes at its check marks.
 
+If `Checks:` gives more than five minutes for the full fast run, say so
+in the report, with the duration, and offer a tooling phase that shortens
+it (`change.md`). This is an offer, never a question that waits: start
+the next phase in the same turn. Note the duration as `- Fast tests:
+<duration>` under "Current state" in STATUS.md and say it again only when
+it has grown by half since that note.
+
 Never start an item of "Later" or the next milestone on your own.
 
 ## While a phase runs
 
 - The user asks how far it is: `wcc progress`, which names the step, the
-  plans done, the agents running and when something last happened.
+  plans done, each agent and long command running with its last step,
+  and when something last happened.
 - The user noticed something in what is built: Check takes it and writes
   it to FEEDBACK.md; the next phase records it at its start.
 - The user wants to tell the running phase something now: send it to the
@@ -102,8 +120,50 @@ Never start an item of "Later" or the next milestone on your own.
   English. It reads the message at its next step.
 - The user wants to stop: `wcc phase-stop <id>`. The phase resumes at
   its check marks when it is started again.
-- The context reminder names the upper level: go on. If it comes between
-  two phases, hand over as the project skill says and let the new session
-  start the next phase.
+- The user wants something larger than a question: a new feature, a
+  change to the documents, a discussion with several rounds. It gets a
+  session of its own, because this one is woken after every phase and
+  must stay small: start one in this folder (`mcp__ccd_session__start_session`,
+  fresh context, `use_worktree: false`) with `/wcc:project`, the wish in
+  the user's words, and the note that phase `<id>` is running in a
+  process of its own, so the session works the result into the documents
+  and commits it, and starts no phase. Detach it right away
+  (`mcp__ccd_session_mgmt__detach_session`) and tell the user where the
+  conversation goes on; `wcc status` shows you what it changed. Without
+  a session tool, ask the user to open a session and type `/wcc:project`
+  with the wish.
+- The context reminder names the upper level: nothing stops. As long as
+  the user writes nothing, go on from phase to phase as before. From the
+  user's next message on, a fresh session is offered, see below.
 - `wcc progress --wait` returned that the phase may hang: show its lines
   and ask whether to stop it or to leave it; if it is left, wait again.
+
+## Handing over while coordinating
+
+Above the upper level of the context reminder, every message of the user
+is answered as usual, and its first paragraph says: this conversation has
+grown to about <size> tokens, every turn sends all of it again, and a
+fresh session can take over the coordination; with the card below it does,
+without it this session goes on. In the same turn:
+
+1. Write HANDOVER.md: the mode Build, the phase that runs with its ID,
+   the model, permission mode and language it was started with, what the
+   user said that is not recorded yet, and that the new session waits
+   for the running phase with `wcc progress <id> --wait` instead of
+   starting one.
+2. Offer the new session as a card the user starts, never one that
+   starts by itself (`mcp__ccd_session__start_session` with `initiation:
+   "own_initiative"`, fresh context, `use_worktree: false`, first message
+   `/wcc:project`). Without a session tool, say what to open and type.
+3. Keep waiting for the phase.
+
+The new session deletes HANDOVER.md when it has read it, and that is the
+signal. Whenever you are woken afterwards, look at `wcc status` first:
+
+- no handover is waiting: another session coordinates now. Stop your
+  background `wcc progress --wait`, detach the session if you started it,
+  say in one line that the new session has taken over, and do nothing
+  more in this project.
+- the handover still waits: the user did not take the card. Go on as
+  before, keep HANDOVER.md current after each phase, and offer the card
+  again only when the user writes again.

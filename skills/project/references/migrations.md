@@ -22,6 +22,35 @@ Format:
 
 Newest entries first.
 
+## 0.41.0 Worktrees inside the project, a short "Current state"
+
+- Detect: `.gitignore` has no line `.claude/worktrees/`; or
+  `permissions.deny` in `.claude/settings.json` holds `Read(./.env)`; or
+  `wcc worktree list` names a path in `<project folder>-worktrees` next
+  to the project; or the project CLAUDE.md has build and test commands
+  but no section "Checkout setup", while its README or its commands show
+  that a fresh checkout needs an install or build step; or `wcc check`
+  warns that "Current state" in STATUS.md is too long.
+- Do: add `.claude/worktrees/` to `.gitignore`, and to `.dockerignore`
+  if the project has one. Replace `Read(./.env)` and `Read(./.env.local)`
+  in `permissions.deny` by `Read(//**/.env)` and `Read(//**/.env.local)`.
+  Remove the worktrees in the old folder whose branches are merged with
+  `wcc worktree remove <name>`; one of an interrupted phase stays where
+  it is until that phase has merged it. Write "Checkout setup" into the
+  project CLAUDE.md as step 5 of `prepare.md` says, from the commands the
+  README and the project CLAUDE.md already name. Shorten "Current state"
+  to its fields and what still holds: a note about the user's own
+  installation goes into the `Setup:` line of the open manual checks it
+  concerns in `phases/<id>/CHECKS.md` and, where the project has
+  developer documentation, into it as what to run after pulling;
+  something that waits for the user goes under "Open manual checks" or,
+  for the release, stays as one line; an agreement goes to DECISIONS.md
+  if it is not there; what only tells what happened is deleted.
+- Follow-up: name the folders `wcc worktree list` still reports as left
+  over, with their size, for the user to delete: files a container wrote
+  as another user need their rights. Say that Build tries the worktrees
+  once before its next phase (`wcc status` says they are not proven).
+
 ## 0.40.0 One command, no options
 
 - Detect: a file in `.project/`, other than those in `decisions/`, or

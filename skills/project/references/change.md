@@ -43,6 +43,17 @@ here. When the user asks for the backlog, or names items:
 3. Dropped items are deleted with `wcc backlog drop "<part of the item>"`.
    Kept items stay.
 
+## Development environment
+
+What concerns the way the project is built and tested, not the product
+(the tests take too long, a check is flaky, the setup of a checkout fails,
+test containers leave files behind), becomes a tooling phase: `wcc
+insert-phase T "Tooling: <short title>"` inserts it like a backlog phase
+and prints its ID; write what to improve into `phases/T<n>/PLAN.md` under
+"Items", each with the value measured now where there is one and the
+command that measures it. It needs no requirement. If the status is
+`DONE`, `wcc set-status READY`.
+
 ## Steps
 
 1. Classify the change:

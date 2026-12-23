@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import List, Optional
 
-from . import check, docs, hooks, progress, terms
+from . import check, docs, hooks, progress, terms, worktree
 
 
 def plugin_version() -> Optional[str]:
@@ -72,6 +72,12 @@ def cmd_status(args: argparse.Namespace) -> int:
     counts = Counter(item[2] for item in docs.backlog_items(pdir))
     backlog = ", ".join(f"{counts[s]} {s}" for s in terms.SEVERITIES if counts[s])
     print(f"Backlog: {backlog or 'empty'}")
+    if worktree.proven(pdir.parent) is False and docs.status_value(pdir) in ("READY", "IN_PROGRESS", "BLOCKED"):
+        print("Worktrees: not proven in this checkout (the trial run of the setup)")
+    left = worktree.leftovers(pdir.parent)
+    if left:
+        names = ", ".join(p.name for p in left[:6]) + (", ..." if len(left) > 6 else "")
+        print(f"Worktrees left over: {len(left)} in {left[0].parent} ({names}); `wcc worktree list` names them")
     if (pdir / terms.FEEDBACK_FILE).exists():
         print(f"Feedback: {terms.FEEDBACK_FILE} waits for the next phase")
     if (pdir / terms.HANDOVER_FILE).exists():
@@ -130,6 +136,35 @@ def cmd_backlog_drop(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_worktree_add(args: argparse.Namespace) -> int:
+    print("\n".join(worktree.add(docs.project_dir(args.project), args.name, args.base)))
+    return 0
+
+
+def cmd_worktree_remove(args: argparse.Namespace) -> int:
+    lines, clean = worktree.remove(docs.project_dir(args.project), args.name)
+    print("\n".join(lines))
+    return 0 if clean else 1
+
+
+def cmd_worktree_proven(args: argparse.Namespace) -> int:
+    worktree.set_proven(docs.project_dir(args.project).parent)
+    print("noted: the worktrees are proven in this checkout")
+    return 0
+
+
+def cmd_worktree_list(args: argparse.Namespace) -> int:
+    print("\n".join(worktree.listing(docs.project_dir(args.project))))
+    return 0
+
+
+def cmd_checkout_setup(args: argparse.Namespace) -> int:
+    root = docs.project_dir(args.project).parent
+    count = worktree.run_setup(root, root)
+    print(f"checkout setup: {count} command(s) run" if count else "checkout setup: none listed in CLAUDE.md")
+    return 0
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     """Creates the files every project starts with; keeps what exists."""
     import os
@@ -169,7 +204,8 @@ def cmd_progress(args: argparse.Namespace) -> int:
     if args.result:
         print("\n".join(progress.result(pdir, args.phase)))
     elif args.wait:
-        out = progress.wait(pdir, args.phase, poll=2.0, echo=lambda text: print(text, flush=True))
+        out = progress.wait(pdir, args.phase, quiet_minutes=args.quiet_minutes, poll=2.0,
+                            echo=lambda text: print(text, flush=True))
         print("\n".join(["--"] + out))
     elif args.follow:
         try:
@@ -215,7 +251,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_set_status)
 
     p = sub.add_parser("next-id", help="the next free number")
-    p.add_argument("kind", choices=("phase", "F", "B", "Q"))
+    p.add_argument("kind", choices=("phase", *terms.PHASE_KINDS, "Q"))
     p.set_defaults(func=cmd_next_id)
 
     sub.add_parser("check", help="check the planning documents against each other").set_defaults(func=cmd_check)
@@ -230,8 +266,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--did", help="what the phase built, a sentence or two: sets 'Last done' and 'Next' in STATUS.md")
     p.set_defaults(func=cmd_phase_done)
 
-    p = sub.add_parser("insert-phase", help="insert a feedback or backlog phase into ROADMAP.md")
-    p.add_argument("kind", choices=("F", "B"))
+    p = sub.add_parser("insert-phase", help="insert a feedback, backlog or tooling phase into ROADMAP.md")
+    p.add_argument("kind", choices=terms.PHASE_KINDS)
     p.add_argument("title")
     p.set_defaults(func=cmd_insert_phase)
 
@@ -246,6 +282,20 @@ def build_parser() -> argparse.ArgumentParser:
     d = backlog.add_parser("drop", help="delete the one open item that contains the text")
     d.add_argument("text")
     d.set_defaults(func=cmd_backlog_drop)
+
+    p = sub.add_parser("worktree", help="the worktrees the plans of a phase are built in")
+    wt = p.add_subparsers(dest="worktree_command", required=True)
+    a = wt.add_parser("add", help="create the worktree of a plan on its branch, copy .env into it and run the checkout setup")
+    a.add_argument("name", help="the plan ID, or another name for a fix")
+    a.add_argument("--base", help="the commit or branch to start from (default: what is checked out)")
+    a.set_defaults(func=cmd_worktree_add)
+    r = wt.add_parser("remove", help="remove a worktree and its merged branch, never by force; says what is left")
+    r.add_argument("name")
+    r.set_defaults(func=cmd_worktree_remove)
+    wt.add_parser("proven", help="note that the setup's trial run passed in this checkout").set_defaults(func=cmd_worktree_proven)
+    wt.add_parser("list", help="the worktrees, and the folders left over that git does not list").set_defaults(func=cmd_worktree_list)
+
+    sub.add_parser("checkout-setup", help="run the commands under 'Checkout setup' of CLAUDE.md in the main checkout").set_defaults(func=cmd_checkout_setup)
 
     p = sub.add_parser("phase-start", help="start the process that builds one phase; returns at once")
     p.add_argument("id")
@@ -263,7 +313,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("phase", nargs="?", help="phase ID; default: the run written to last")
     p.add_argument("--lines", type=int, default=15, help="how many of the last lines to show")
     p.add_argument("--follow", "-f", action="store_true", help="stay and print new lines until the phase ends")
-    p.add_argument("--wait", action="store_true", help="print each line as it happens; return when the phase ended (with its result) or after 20 quiet minutes")
+    p.add_argument("--wait", action="store_true", help="print each line as it happens; return when the phase ended (with its result) or when it went quiet")
+    p.add_argument("--quiet-minutes", type=int, help="minutes without any sign of work after which --wait returns (default: 'Quiet limit:' in CLAUDE.md, else 20)")
     p.add_argument("--result", action="store_true", help="the result of the ended phase and its session ID")
     p.set_defaults(func=cmd_progress)
 

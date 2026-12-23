@@ -2,8 +2,14 @@
 
 Build starts a phase with `claude -p --output-format stream-json --verbose`
 and writes that stream to `phases/run-<id>.jsonl`. This module reads it:
-the lines the phase says, the agents it starts and their ends, and the
-result. Nothing here asks the running phase anything.
+the lines the phase says, the agents it starts, their steps and their
+ends, the commands it runs in the background, and the result. Nothing here
+asks the running phase anything.
+
+Whether a phase works or hangs is read from three signs: the stream grows,
+a file in `phases/<id>/logs/` grows (the output of a long run), or the
+processes below the phase use the processor. Only when all three are
+missing for the quiet limit does `wait` return.
 
 A row of type "result" ends an answer, not the process: one that waits for
 an agent or a test run writes many of them and works on. The process ended
@@ -24,10 +30,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from . import terms
 from .docs import WccError, read, write
 
 STEP_MARK = "STEP:"
 QUIET_MINUTES = 20
+REPORT_MINUTES = 10  # how often `wait` and `follow` name what still runs
+CPU_EVERY = 30.0  # seconds between two looks at the processes
+CPU_SHARE = 0.05  # of one core: below it the processes only wait
 WINDOWS = os.name == "nt"
 
 
@@ -44,6 +54,8 @@ class Run:
     path: Path
     events: List[Event] = field(default_factory=list)
     running: Dict[str, Event] = field(default_factory=dict)
+    commands: Dict[str, Event] = field(default_factory=dict)  # background commands
+    last_step: Dict[str, Event] = field(default_factory=dict)  # per running agent
     started: Optional[float] = None
     result: Optional[str] = None
     result_at: Optional[float] = None
@@ -138,7 +150,16 @@ def load(path: Path) -> Run:
             event = Event(at, "agent", f"{row['subagent_type']}: {_one_line(what, 80)}")
             run.running[task] = event
             run.events.append(Event(at, "agent", "> " + event.text))
+        elif kind == "system" and sub == "task_started" and row.get("is_backgrounded"):
+            run.commands[row.get("task_id") or ""] = Event(at, "command", _one_line(row.get("description") or "", 60))
+        elif kind == "system" and sub == "task_progress" and row.get("task_id") in run.running:
+            run.last_step[row["task_id"]] = Event(at, "step", _one_line(row.get("description") or "", 60))
+        elif kind == "system" and sub == "task_updated" and row.get("task_id") in run.commands:
+            if (row.get("patch") or {}).get("status") in ("completed", "failed", "killed", "stopped"):
+                run.commands.pop(row["task_id"], None)
         elif kind == "system" and sub == "task_notification":
+            run.commands.pop(row.get("task_id") or "", None)
+            run.last_step.pop(row.get("task_id") or "", None)
             event = run.running.pop(row.get("task_id") or "", None)
             if event:
                 run.events.append(Event(at, "agent", f"< {event.text} ({row.get('status') or 'ended'})"))
@@ -182,6 +203,124 @@ def plans(pdir: Path, phase: str) -> Optional[str]:
     return text + (f", {heads.count('!')} blocked" if "!" in heads else "")
 
 
+def quiet_limit(pdir: Path) -> int:
+    """Minutes without a sign of work after which a phase counts as quiet:
+    `Quiet limit: <n> min` in the project CLAUDE.md, for projects whose
+    runs are silent for long by nature; otherwise twenty."""
+    try:
+        m = re.search(rf"{re.escape(terms.QUIET_KEY)}\s*(\d+)", read(pdir.parent / "CLAUDE.md"))
+    except OSError:
+        m = None
+    return int(m.group(1)) if m and int(m.group(1)) > 0 else QUIET_MINUTES
+
+
+def logs_written(pdir: Path, phase: str) -> Optional[float]:
+    """When a file in the phase's `logs/` folder was last written."""
+    folder = pdir / "phases" / phase / terms.LOGS_DIR
+    latest: Optional[float] = None
+    try:
+        for base, _, files in os.walk(folder):
+            for name in files:
+                try:
+                    at = os.stat(os.path.join(base, name)).st_mtime
+                except OSError:
+                    continue
+                latest = at if latest is None or at > latest else latest
+    except OSError:
+        return None
+    return latest
+
+
+def _seconds(text: str) -> float:
+    """`[[dd-]hh:]mm:ss[.cc]` of ps as seconds."""
+    days, _, rest = text.rpartition("-")
+    total = 0.0
+    for part in rest.split(":"):
+        total = total * 60 + float(part)
+    return total + (int(days) * 86400 if days else 0)
+
+
+def cpu_seconds(pid: Optional[int]) -> Optional[float]:
+    """Processor time the processes below `pid` have used so far, or None
+    where it cannot be read. The process itself is left out: it also uses
+    a little while it only waits."""
+    if not pid or WINDOWS:
+        return None
+    try:
+        out = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,time="], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    children: Dict[int, List[int]] = {}
+    used: Dict[int, float] = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) != 3:
+            continue
+        try:
+            child, parent, used[int(parts[0])] = int(parts[0]), int(parts[1]), _seconds(parts[2])
+        except ValueError:
+            continue
+        children.setdefault(parent, []).append(child)
+    total, todo = 0.0, list(children.get(pid, []))
+    while todo:
+        current = todo.pop()
+        total += used.get(current, 0.0)
+        todo += children.get(current, [])
+    return total
+
+
+class Signs:
+    """The last sign of work of a running phase."""
+
+    def __init__(self, pdir: Path, phase: str, cpu=cpu_seconds):
+        self.pdir, self.phase, self.cpu = pdir, phase, cpu
+        self.total: Optional[float] = None
+        self.looked = 0.0
+        self.computed = 0.0  # when the processes last used the processor
+
+    def last(self, run: Run, now: float) -> float:
+        if now - self.looked >= CPU_EVERY:
+            total = self.cpu(_pid(self.pdir, self.phase))
+            if total is not None and self.total is not None and self.looked:
+                if total - self.total >= CPU_SHARE * (now - self.looked):
+                    self.computed = now
+            self.total, self.looked = total, now
+        return max(run.last_activity, logs_written(self.pdir, self.phase) or 0.0, self.computed)
+
+
+def still_running(pdir: Path, run: Run, now: float) -> List[str]:
+    """One line per agent and background command that runs, with its last step."""
+    out = []
+    for task, event in run.running.items():
+        text = f"{event.text} ({_minutes(now - event.at)})" if event.at else event.text
+        step = run.last_step.get(task)
+        if step and step.at:
+            text += f": {step.text}, {_minutes(now - step.at)} ago"
+        out.append(text)
+    written = logs_written(pdir, run.phase)
+    for event in run.commands.values():
+        text = f"command: {event.text}" + (f" ({_minutes(now - event.at)})" if event.at else "")
+        out.append(text + (f", last output {_minutes(now - written)} ago" if written else ""))
+    return out
+
+
+class Reporter:
+    """Names what still runs, every REPORT_MINUTES per agent or command."""
+
+    def __init__(self, every: float = REPORT_MINUTES * 60):
+        self.every = every
+        self.said: Dict[str, float] = {}
+
+    def due(self, pdir: Path, run: Run, now: float) -> List[str]:
+        tasks = list(run.running.items()) + list(run.commands.items())
+        late = [task for task, event in tasks if now - max(event.at or now, self.said.get(task, 0.0)) >= self.every]
+        if not late:
+            return []
+        for task, _ in tasks:
+            self.said[task] = now
+        return [f"{_clock(now)} .. {text}" for text in still_running(pdir, run, now)]
+
+
 def _clock(at: Optional[float]) -> str:
     return datetime.fromtimestamp(at).strftime("%H:%M") if at else "--:--"
 
@@ -210,9 +349,8 @@ def summary(pdir: Path, run: Run, now: Optional[float] = None) -> List[str]:
     done = plans(pdir, run.phase)
     if done:
         out.append(f"Plans: {done}")
-    if not run.ended and run.running:
-        agents = [f"{e.text} ({_minutes(now - e.at)})" if e.at else e.text for e in run.running.values()]
-        out.append("Agents running: " + "; ".join(agents))
+    if not run.ended and (run.running or run.commands):
+        out.append("Running: " + "; ".join(still_running(pdir, run, now)))
     return out
 
 
@@ -236,16 +374,21 @@ def follow(pdir: Path, phase: Optional[str], lines: int, poll: float = 2.0) -> N
     for text in summary(pdir, run) + [line(e) for e in run.history[-lines:]]:
         print(text, flush=True)
     shown, quiet_said = len(run.events), 0.0
+    signs, reporter, limit = Signs(pdir, run.phase), Reporter(), quiet_limit(pdir)
     while not run.ended:
         time.sleep(poll)
         run = look(pdir, path)
         for event in run.history[shown:]:
             print(line(event), flush=True)
         shown = len(run.events)
-        quiet = time.time() - max(run.last_activity, quiet_said)
-        if not run.ended and quiet >= QUIET_MINUTES * 60:
-            quiet_said = time.time()
-            print(f"{_clock(quiet_said)} .. no activity for {_minutes(quiet_said - run.last_activity)}", flush=True)
+        now = time.time()
+        last = signs.last(run, now)
+        if not run.ended and now - max(last, quiet_said) >= limit * 60:
+            quiet_said = now
+            print(f"{_clock(now)} .. no sign of work for {_minutes(now - last)}", flush=True)
+        elif not run.ended:
+            for text in reporter.due(pdir, run, now):
+                print(text, flush=True)
 
 
 def start(pdir: Path, phase: str, model: str, permission_mode: str, resume: Optional[str] = None,
@@ -343,9 +486,11 @@ def stop(pdir: Path, phase: str) -> bool:
     return True
 
 
-def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, poll: float = 5.0,
-         echo=None, settle: float = 60.0) -> List[str]:
-    """Returns when the phase's process ended, or when it went quiet.
+def wait(pdir: Path, phase: Optional[str], quiet_minutes: Optional[int] = None, poll: float = 5.0,
+         echo=None, settle: float = 60.0, cpu=cpu_seconds, report: float = REPORT_MINUTES * 60) -> List[str]:
+    """Returns when the phase's process ended, or when it went quiet: no
+    line in the stream, no output in its `logs/` folder and no processor
+    time used below it for `quiet_minutes` (default: the project's limit).
 
     A process that has given its fixed result and says nothing for `settle`
     seconds is only waiting for something it left behind (a wake-up it
@@ -360,6 +505,9 @@ def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, p
         shown, quiet_said = int(seen.get("shown", 0)), float(seen.get("quiet", 0))
     except (OSError, ValueError, AttributeError, TypeError):
         shown, quiet_said = 0, 0.0
+    if quiet_minutes is None:
+        quiet_minutes = quiet_limit(pdir)
+    signs, reporter = Signs(pdir, path.stem[len("run-") :], cpu), Reporter(report)
     while True:
         run = look(pdir, path)
         if not run.ended and run.waiting and _final(run) and time.time() - run.last_activity >= settle:
@@ -375,9 +523,14 @@ def wait(pdir: Path, phase: Optional[str], quiet_minutes: int = QUIET_MINUTES, p
                 return [f"Phase {run.phase}: {run.ending}"] + [line(e) for e in run.events[-5:]]
             return [f"Phase {run.phase}: {run.ending}",
                     run.result.strip() or "(empty result)", f"Session: {run.session_id or 'unknown'}"]
-        if time.time() - max(run.last_activity, quiet_said) >= quiet_minutes * 60:
-            write(seen_path, json.dumps({"quiet": time.time(), "shown": shown}) + "\n")
+        now = time.time()
+        last = signs.last(run, now)
+        if now - max(last, quiet_said) >= quiet_minutes * 60:
+            write(seen_path, json.dumps({"quiet": now, "shown": shown}) + "\n")
             out = summary(pdir, run)
-            out[0] += " - it may hang"
+            out[0] += f" - no sign of work for {_minutes(now - last)} (no line, no output in logs/, no processor time): it may hang"
             return out + [line(e) for e in run.events[-3:]]
+        if echo:
+            for text in reporter.due(pdir, run, now):
+                echo(text)
         time.sleep(poll)

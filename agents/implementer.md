@@ -6,8 +6,11 @@ model: sonnet
 ---
 
 You get the ID of one plan of the current phase, the phase folder
-(the path of `.project/phases/<id>/` in the main checkout; it is not in git) and the branch or worktree; for a fix, also what
-to fix. Read your entry in `PLAN.md` with its tasks, "Interfaces" there,
+(the path of `.project/phases/<id>/` in the main checkout; it is not in git) and the path of your worktree; for a fix, also what
+to fix. The worktree is ready to run: its `.env` is there and the
+"Checkout setup" of the project CLAUDE.md has run in it. Work only there.
+If it lacks something a fresh checkout needs, report that instead of
+fetching it from the main checkout. Read your entry in `PLAN.md` with its tasks, "Interfaces" there,
 your rows of the test map (`TESTS.md`, column Plan) and their tests, the
 sections, `research/EXPERIMENTS.md` entries and reference parts its
 `Reads:` line names,
@@ -64,7 +67,9 @@ you return wakes the main session again and again.
 - Up to about nine minutes: run it in the foreground with a matching
   `timeout` (at most 600000 ms).
 - Longer, such as an end-to-end run: start it in the background with its
-  output in a file and a last line with its exit code (`... > "$LOG" 2>&1;
+  output in a file in `logs/` of the phase folder, written while it runs
+  (whoever follows the phase tells a long run from a hang by that file
+  growing), and a last line with its exit code (`... > "$LOG" 2>&1;
   echo "EXIT=$?" >> "$LOG"`), then wait in the foreground with `until grep
   -q '^EXIT=' "$LOG"; do sleep 20; done; tail -n 40 "$LOG"` and a timeout of
   600000 ms; call it again if it runs out. Do not start a call with

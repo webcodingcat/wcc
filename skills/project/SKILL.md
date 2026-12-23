@@ -202,7 +202,13 @@ upper level, or the user asks for a fresh session:
 
 Before entering Build, hand over first if the reminder has already named
 the lower level: the session that coordinates a milestone is woken after
-every phase and should be small.
+every phase and should be small. While it coordinates, nothing may stop
+because nobody is there to open a session: `references/build.md` says how
+it hands over then.
+
+A session that starts from HANDOVER.md naming a running phase takes the
+coordination over: it deletes the file, waits for that phase with `wcc
+progress <id> --wait` as Build says, and starts none.
 
 ## Committing
 

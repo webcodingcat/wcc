@@ -23,8 +23,8 @@ editing by hand. Words used here:
   ROADMAP.md). It ends with all end-to-end tests and a tag.
 - **phase**: one slice of a milestone that runs and can be checked; this
   skill builds one. IDs: `01`, `02`, … for planned phases, `F<n>` for
-  feedback phases, `B<n>` for backlog phases. Its folder is
-  `phases/<id>/`.
+  feedback phases, `B<n>` for backlog phases, `T<n>` for tooling phases
+  (work on the development environment). Its folder is `phases/<id>/`.
 - **plan**: one run of the `implementer`, for one component, inside a phase
   (`03-02`). Plans of the same **wave** do not depend on each other and may
   run at the same time.
@@ -43,7 +43,7 @@ Read a reference file of this skill only when it applies:
 `references/e2e.md` if the project CLAUDE.md has a separate end-to-end
 command, `references/backlog.md` for the backlog and `B` phases,
 `references/feedback.md` for FEEDBACK.md, `F` phases and findings about the
-tests.
+tests, `references/tooling.md` for `T` phases.
 
 ## The principle
 
@@ -73,13 +73,18 @@ entry that revokes or changes an earlier one names it under `Replaces:`,
 and the earlier one is deleted, as the header of DECISIONS.md says;
 ARCHITECTURE.md holds what other components build on, not how a component
 works inside (that goes into a code comment); STATUS.md lines are one or two
-sentences, details go into the phase folder.
+sentences, details go into the phase folder. "Current state" there says
+where the project stands, in its fields and at most a few lines more
+(`wcc check` warns above ten); what happened is in the git history.
 
 ## Keeping the main session small
 
 Everything that reaches this session is sent again with every later call,
-for the hours the phase runs. Build, test and lint output goes to a file;
-read the summary and the failures only. Give agents references, not
+for the hours the phase runs. Build, test and lint output goes to a file
+in `phases/<id>/logs/`, written while the command runs and not at its end
+(`> <file> 2>&1`, or `| tee <file>`): whoever follows the phase tells a
+long run from a hang by that folder growing. Read the summary and the
+failures only. Give agents references, not
 copies: the plan ID and the phase folder, not the plan text, the rows or
 the sections. Agents return a short result in a fixed form; ask for nothing
 more. When an agent is "waiting on its own background work", end
@@ -110,8 +115,12 @@ branches off. Leave any other uncommitted change untouched, never stash or
 discard it, and name it in the result.
 
 If "Repository" in SPEC.md names a CI, read the last CI run of the base
-branch through its tool. The fix of a red run becomes the first plan of
-this phase.
+branch through its tool, in case the phase before could not wait for it.
+The fix of a red run becomes the first plan of this phase.
+
+Run `wcc worktree list`. Remove the worktrees of earlier runs whose
+branches are merged with `wcc worktree remove <name>`; what it reports as
+left stays and is named in the result.
 
 Pick the phase (step 1 below). If `phases/<id>/PLAN.md` already holds
 plans, it was interrupted: skip this and resume. If its branch has commits
@@ -174,9 +183,10 @@ user would want to know is enough.
    waves, tasks, sizes and `Reads:`, and the shared "Interfaces") and the
    test map `phases/<id>/TESTS.md`, and returns the waves. Its result is
    what you coordinate with. Record its decisions in DECISIONS.md. Plans it
-   marked `[!]` are plans that cannot be finished. For a feedback or
-   backlog phase, also give it the path of `references/feedback.md` or
-   `references/backlog.md` of this skill; it plans by that file.
+   marked `[!]` are plans that cannot be finished. For a feedback,
+   backlog or tooling phase, also give it the path of
+   `references/feedback.md`, `references/backlog.md` or
+   `references/tooling.md` of this skill; it plans by that file.
 6. **The phase folder stays out of git**: `.gitignore` holds
    `.project/phases/` (add the line and commit it if it is missing), so a
    worktree does not contain the folder. Give agents its absolute path in
@@ -201,16 +211,19 @@ user would want to know is enough.
    or renamed under `Adjusts:`. Commit all tests together: a worktree
    contains only what is committed.
 8. **Implement** wave by wave. Give each plan except `Documentation` to the
-   `implementer` with its plan ID, the phase folder and its worktree or
-   branch; it reads its entry in `PLAN.md`, its rows of `TESTS.md`, the
+   `implementer` with its plan ID, the phase folder and its worktree; it
+   reads its entry in `PLAN.md`, its rows of `TESTS.md`, the
    `Reads:` sections, `CONTEXT.md` and `RESEARCH.md` itself, and takes the
    check commands from the project CLAUDE.md.
+   Every plan is built in a worktree of its own, also one that runs alone,
+   so the main checkout only ever holds merged work: `wcc worktree add
+   <plan ID>` creates it on the plan's branch from what is checked out,
+   copies `.env` into it and runs the "Checkout setup" commands of the
+   project CLAUDE.md, and prints its path and branch. Nobody makes a
+   worktree run by other means, and nobody reads or copies `.env`. If the
+   command fails, the plan cannot be finished, with its output as reason.
    At most four agents run at the same time,
-   counting implementers and reviewers; plans of one wave running together each get their own
-   worktree, in one folder next to the project: `<project
-   folder>-worktrees/<plan ID>`. There the tools of the main checkout do
-   not find a second copy of the code, and the user's folder gets one
-   entry, not one per plan. Two plans with end-to-end tests never run at the same time:
+   counting implementers and reviewers. Two plans with end-to-end tests never run at the same time:
    their runs collide in the real environment. Fixes of blockers and of
    failures at the close go to the `implementer` too. A plan stopped
    `outside the plan` goes to a new `implementer` with the plan ID, the
@@ -233,7 +246,9 @@ user would want to know is enough.
    `references/backlog.md` says: most reviews add none. Then `wcc plan
    tick <plan ID>` marks the plan and its tasks `[x]`. No second review
    round.
-10. **Close.** Merge the plan worktrees. Run the documentation plan: give
+10. **Close.** Every plan is merged and its worktree removed (see "Shared
+    files and merges"). Run `wcc checkout-setup`, so the main checkout
+    has what the merged plans installed or migrated. Run the documentation plan: give
     the `doc-writer` the phase ID, the phase folder and the changed files; it
     runs first because the verifier and the `DOC` tests check what it
     writes. Run once yourself each example it reports as refused by a
@@ -243,8 +258,12 @@ user would want to know is enough.
     the user's view. Commit
     the documents. Then
     start the unit suite and the linter over the whole project in the
-    background, output to files, with the end-to-end selection of
-    `references/e2e.md`. While it runs, run the `verifier` with the phase
+    background, output to `phases/<id>/logs/`, with the end-to-end selection of
+    `references/e2e.md`. Note for each of these runs the commit it ran on
+    and how long it took: the result names them under `Checks:`. The phase
+    is closed on a commit only when the full unit suite and the linter were
+    green on that commit; a run on an earlier commit, or of a part, does
+    not stand in for it. While it runs, run the `verifier` with the phase
     ID, the phase folder and the changed files (at the last phase of a
     milestone, say so: it checks all requirements of the milestone too); it
     only reads code.
@@ -266,8 +285,15 @@ user would want to know is enough.
     REQUIREMENTS.md and sets "Last done" and "Next" in STATUS.md; the
     rest of STATUS.md you update yourself. If
     "Repository" in SPEC.md names a host, push the base branch to it, and
-    nothing else: `main` gets only what Release merges. Do not wait
-    for the CI; the next phase reads its result.
+    nothing else: `main` gets only what Release merges. If it names a CI,
+    wait for the run of that push with the waiting command of its tool,
+    in the background, output to `phases/<id>/logs/`, for at most thirty
+    minutes. A red run is a failure of this phase: fix it like a failure
+    of the suite, on a branch of its own that is merged and pushed again,
+    and wait for the new run. Where the cause lies outside the project (a
+    runner, a download, a service), restart the run once. After that one
+    restart, or after the thirty minutes, close all the same and say so
+    under `Checks:`; the next phase reads the run.
 11. **Return** the result in the form "After the phase" gives.
 
 ## Plans that cannot be finished
@@ -299,14 +325,14 @@ CLAUDE.md.
 
 Resolve a merge conflict yourself when it is mechanical; otherwise drop the
 later plan's branch and redo it on the merged state. A conflict is never a
-reason for `BLOCKED`. After a plan's merge, remove its worktree and branch
-with `git worktree remove <path>` and `git branch -d <branch>`, never with
-`--force` or `-D`. If the worktree is refused as modified although `git
-diff` there shows nothing (a stale index entry after a line-ending
-change), stage the files it names with `git add` there and try again;
-when they still refuse, leave them and name them in the report. Keep the worktree of a plan marked `[!]`. At the start, remove
-the same way the worktrees of earlier runs whose branches are merged. At
-the close, delete the folder `<project folder>-worktrees` if it is empty.
+reason for `BLOCKED`. After a plan's merge, `wcc worktree remove <plan
+ID>` removes its worktree and its branch, never by force. If the worktree
+is refused as modified although `git diff` there shows nothing (a stale
+index entry after a line-ending change), stage the files it names with
+`git add` there and try again. What the command reports as left (files
+git refuses, files only an administrator can delete) stays: name it under
+`Left over:` in the result, and never delete it by other means or with
+elevated rights. Keep the worktree of a plan marked `[!]`.
 
 ## Manual requirements
 
@@ -326,6 +352,10 @@ code, while the code is fresh:
 
 Check the start command and the steps against what was built. Add one line
 per check to "Open manual checks" in STATUS.md: `- UI-04 (03): <requirement>`.
+
+What the user has to do on their own installation before a check works (a
+migration, a new service, a setting) is part of its `Setup:` line, not a
+line of STATUS.md.
 
 A phase never waits for its manual checks: close it and merge it. The
 checks wait in the list, and the user is walked through all of them at the
@@ -375,5 +405,18 @@ Decisions: <titles of the entries added to DECISIONS.md, or none>
 Open decisions: <Q<n> and its question, one per line, or none>
 Blocked: <plan, reason and the exact decision or action needed, or none>
 Manual checks: <how many this phase added>
+Checks: <unit, linter, e2e and CI, each with its result and the commit it ran on>
 Not committed: <files left untouched in the working tree, or none>
+Left over: <worktree folders that could not be removed and why, or none>
 ```
+
+`Checks:` is one line and says what was really run, so the reader need
+not trust a "green": for the unit suite its number of tests, the result,
+the duration of the full run and the short commit, with `(head)` when
+that is the commit the phase closed on and `(behind head)` when it is not;
+the same for the linter; for the end-to-end tests how many of how many
+were selected and their result; for the CI `green`, `red` with the job,
+`not awaited` with the reason, or `none`. For example: `Checks: unit 1105
+green in 11:49 at 9dc1773 (head); linter green at 9dc1773 (head); e2e 7 of
+24 selected, green; CI green`. A check that did not run is named as not
+run.

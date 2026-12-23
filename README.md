@@ -144,7 +144,12 @@ file formats, public interfaces, authentication.
 Each phase plans its tests before writing them, has them written by an
 agent that does not see the implementation, implements in small plans with
 up to four agents at the same time, reviews every plan and checks the phase
-as a whole against its success criteria. What a phase has to assume it
+as a whole against its success criteria. Every plan is built in a
+working copy of its own under `.claude/worktrees/`, which the setup has
+tried out with you once; your checkout only ever holds finished work. A
+phase closes when its checks are green on its last commit, the CI
+included where there is one, and its report says what was run on which
+commit. What a phase has to assume it
 records in `DECISIONS.md` with the cost of changing it later; what only you
 can decide it writes down as an open decision and builds around it.
 
@@ -163,22 +168,35 @@ is done; in between it costs nothing. Meanwhile you can:
 
 - watch the phase work, line by line: the running background command
   under the session's message prints each step, each agent and the plans
-  done; `wcc progress --follow` shows the same in a terminal
+  done, and every ten minutes what each running agent or long command is
+  doing; `wcc progress --follow` shows the same in a terminal. A phase
+  counts as hanging only when it says nothing, its long runs write
+  nothing and its programs use no processor
 - ask how far it is
 - say what you noticed in what is already built; the next phase picks it
   up
 - tell the running phase something, or stop it; it resumes where its plan
   is checked off
+- ask for something larger, a new feature or a change of plan: it gets a
+  session of its own, and the building goes on
+- have the way the project is built and tested improved (tests that take
+  too long, a flaky check): that becomes a tooling phase, built like any
+  other
 
 In every wcc project the plugin reminds a session whose context has grown
 large to write everything down, and a long conversation hands over to a
-fresh session by itself. After a compaction the session is told to read the
+fresh session by itself. While a milestone is being built nothing stops
+for that: the session goes on from phase to phase, and when you next
+write, it offers a fresh session you can start with one click. After a compaction the session is told to read the
 project files again.
 
 ## What wcc puts in your project
 
 - `CLAUDE.md` in the project root: the rules every Claude session in the
-  project follows, and the build and test commands.
+  project follows, the commands that make a fresh checkout run, and the
+  build and test commands.
+- `.claude/settings.json` with a rule that keeps every agent from reading
+  `.env`, and `.claude/worktrees/`, not committed, where plans are built.
 - `.project/`, a hidden folder with the planning documents. `IDEA.md` is
   yours; `REQUIREMENTS.md`, `SPEC.md`, `ARCHITECTURE.md`, `ROADMAP.md` and
   `UI-SPEC.md` describe the plan; `STATUS.md`, `DECISIONS.md` and

@@ -47,7 +47,8 @@ Find, without changing anything:
 3. **Branches**: local branches `wcc/phase-*` and plan branches that are
    merged into the base branch (`git branch --merged`). Unmerged ones are
    named and kept; milestone branches always stay.
-4. **Worktrees**: `git worktree list` entries other than the main one.
+4. **Worktrees**: what `wcc worktree list` prints, the folders left over
+   that git does not list included, each with its size.
 5. **Merge**: whether the base branch is a milestone branch that `main`
    (or the default branch) does not contain yet.
 6. **Scratch**: `research/experiments/`, if it exists.
@@ -87,14 +88,16 @@ out of this run.
 2. Delete the phase lines of the milestone's section in ROADMAP.md and
    leave only its
    heading with one line below it: `Done: phases <lowest>–<highest>,
-   <B and F phases, each as a range>; tag wcc-milestone-<n>` and the
+   <B, F and T phases, each as a range>; tag wcc-milestone-<n>` and the
    version, if one is published. `wcc next-id` numbers new phases on from
    that line.
 3. Delete `research/experiments/` and the stray files the user agreed to.
-4. Remove each worktree with `git worktree remove <path>`, never with
-   `--force`. A worktree git refuses because of changes is named and kept.
-   Then `git worktree prune`, and delete the folder `<project
-   folder>-worktrees` next to the project if it is empty.
+4. Remove each worktree with `wcc worktree remove <name>`, never by
+   force. A worktree git refuses because of changes is named and kept.
+   Then `git worktree prune`. A folder left over that git does not list
+   is deleted only if the user agreed to it in the question, and never
+   with elevated rights: what this user cannot delete is named with the
+   command the user runs.
 5. Delete the merged branches with `git branch -d`, never `-D`.
 6. Note in STATUS.md under "Current state" that the milestone reaches
    `main`, and the version if one is published: the note has to be in
@@ -125,6 +128,12 @@ user. Follow the steps of the section "Release" in SPEC.md, from `main`:
 4. Wait for what the tag starts, then run the check under "Done when".
    A tag that was pushed is never moved or deleted; if the release failed,
    report what is missing, and a repaired release takes the next version.
+5. With the first release `main` holds code for the first time. What the
+   host checks only on the default branch (code scanning, dependency
+   checks) is switched on now, if "Repository" in SPEC.md names it: add
+   its workflow or setting on the base branch, bring it to `main` with
+   the next merge or, if the user agrees, now, and read its first run.
+   Findings of that run are sorted like findings of the user (`check.md`).
 
 Check out the base branch again at the end. If the version was not
 published after all, correct the note in STATUS.md and commit that.

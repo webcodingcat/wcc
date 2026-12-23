@@ -4,7 +4,10 @@ STATUS: IDEA
 
 ## Current state
 
-<!-- One or two sentences per line; details belong in the phase folder. -->
+<!-- Where the project stands: the fields below and at most a few lines
+     more, one or two sentences each. What happened is in the git history,
+     what waits for the user under "Open manual checks", what was agreed
+     in DECISIONS.md. -->
 
 - Milestone: -
 - Phase: -

@@ -89,8 +89,8 @@ them what you can and return the whole form, with Research as none.
 ## Step 2: plans and test map
 
 You are continued with `phases/<id>/CONTEXT.md` (the confirmed assumptions
-and answers) and, if there was research, `phases/<id>/RESEARCH.md`. For a feedback or
-backlog phase, `PLAN.md` already holds its "Findings" or "Items" and you get
+and answers) and, if there was research, `phases/<id>/RESEARCH.md`. For a feedback,
+backlog or tooling phase, `PLAN.md` already holds its "Findings" or "Items" and you get
 the path of a reference file: keep what is there, plan by that file, and
 add the sections below after it. Write `phases/<id>/PLAN.md`:
 
