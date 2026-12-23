@@ -26,7 +26,7 @@ class WccError(Exception):
 
 def project_dir(start: Optional[str] = None) -> Path:
     """The `.project/` folder of the project the call is made in."""
-    base = Path(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    base = Path(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()).resolve()
     for folder in (base, *base.parents):
         candidate = folder / terms.PROJECT_DIR
         if candidate.is_dir():

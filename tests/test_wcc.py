@@ -1015,6 +1015,15 @@ class WorktreeTests(ProjectCase):
         _git(self.root, "commit", "-q", "-m", "start")
         self.place = self.root / ".claude" / "worktrees"
 
+    def test_a_relative_project_folder_works(self):
+        here = os.getcwd()
+        os.chdir(self.root)
+        try:
+            self.assertEqual(docs.project_dir("."), (self.root / ".project").resolve())
+            self.assertEqual(worktree.leftovers(docs.project_dir(".").parent), [])
+        finally:
+            os.chdir(here)
+
     def test_add_makes_a_checkout_that_runs(self):
         code, out, err = self.run_cli("worktree", "add", "02-01")
         self.assertEqual(code, 0, err)
