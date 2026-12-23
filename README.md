@@ -110,6 +110,16 @@ claude --plugin-dir /path/to/wcc
 4. Say "build". Leave it alone until the milestone is finished.
 5. Go through the manual checks with Claude, then release.
 
+### A project that already exists
+
+Type `/wcc:project` in its folder. Claude reads the repository and writes
+the planning documents for what is there, without rebuilding anything:
+what the project is for, its parts, and one line per thing it promises,
+each with the test that proves it or "no test". You say whether that
+fits, whether the missing tests should be added, and whether you want to
+answer what the code could not tell. Your next wish is then planned and
+built like in any wcc project.
+
 ## The modes
 
 ### Problem

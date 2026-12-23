@@ -6,7 +6,8 @@ to it.
 
 ## Scaffold
 
-Run `wcc init`. It creates what is missing and keeps what exists:
+If the folder already holds a project with code, this is not the place:
+take it over first (`adopt.md`). Run `wcc init`. It creates what is missing and keeps what exists:
 `CLAUDE.md` in the project root with the rules of this plugin (appended
 under `## wcc rules` to a CLAUDE.md the project already has), and
 `.project/` with DECISIONS.md, BACKLOG.md, STATUS.md and an empty

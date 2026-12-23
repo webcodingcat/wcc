@@ -8,7 +8,8 @@ installed machine.
 ## Preconditions
 
 SPEC.md exists and the status is `READY` or later; before that there is
-nothing to set up. The setup does not change the status.
+nothing to set up. The setup does not change the status. For a repository
+that is being taken over (`adopt.md`) it runs before the status is set.
 
 The project folder and SPEC.md are the only sources. Other folders on the
 machine, such as an older copy or a sibling project, hold decisions nobody
@@ -182,7 +183,9 @@ Run build, linter and tests. All three must succeed. Then:
   same commands as what to run after pulling
 - if "Repository" in SPEC.md names a CI, write its workflow with exactly
   these fast commands and the tool versions of SPEC.md, on pushes to
-  `main` and `wcc/milestone-*` and on pull requests. What the host runs
+  `main` and `wcc/milestone-*` and on pull requests. A workflow the
+  project already has is kept; it only gets pushes to `wcc/milestone-*`
+  as a trigger, because a phase waits for the run of its push. What the host runs
   only on the default branch (code scanning, dependency checks) is left
   off for now: `main` holds no code before the first release, and Release
   switches it on

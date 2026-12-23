@@ -1,6 +1,6 @@
 ---
 name: project
-description: The one conversation about a wcc project, from the raw idea to the released version - work out the idea (Problem), agree on what is built and how it is tested (Design), finish and approve the documents (Elaboration), build the milestone phase by phase (Build), take what the user noticed and walk through manual checks (Check), and publish a finished milestone (Release), moving freely between these modes. Use this whenever the user says "I have an idea", wants to start, continue or change a project, asks "where are we", "what is the status" or "what comes next", wants the spec, the stack or the plan, says "build", "continue with the implementation", "next phase" or "next milestone", reports "I noticed", "this does not work", "this looks wrong" or "here is a screenshot", asks "what do I have to test", wants to change the stack, add or drop a feature, decide open decisions, take in backlog items, "prepare the project", "check my system", or "release" a milestone.
+description: The one conversation about a wcc project, from the raw idea to the released version - work out the idea (Problem), agree on what is built and how it is tested (Design), finish and approve the documents (Elaboration), build the milestone phase by phase (Build), take what the user noticed and walk through manual checks (Check), and publish a finished milestone (Release), moving freely between these modes. Use this whenever the user says "I have an idea", wants to start, continue or change a project, asks "where are we", "what is the status" or "what comes next", wants the spec, the stack or the plan, says "build", "continue with the implementation", "next phase" or "next milestone", reports "I noticed", "this does not work", "this looks wrong" or "here is a screenshot", asks "what do I have to test", wants to change the stack, add or drop a feature, decide open decisions, take in backlog items, "take over this repository", "use wcc for this existing project", "prepare the project", "check my system", or "release" a milestone.
 argument-hint: "[what you want, noticed or decided]"
 ---
 
@@ -52,13 +52,19 @@ project. Translate what the user said; keep the meaning, not the wording.
 | State | The user | Mode | Read |
 |-------|----------|------|------|
 | no `.project/`, `IDEA` | has an idea | Problem | `problem.md` |
+| no `.project/`, the folder holds a project with code | wants to work on it | Adopt, a step | `adopt.md` |
 | `IDEA_DONE` | wants to go on | Design | `design.md` |
 | `SPEC_REVIEW` | wants to go on, approves, objects | Elaboration | `elaboration.md` |
 | `READY` or later | wants something new or different, the next milestone, answers open decisions, takes in backlog items | Problem or Design, for the change | `change.md` |
 | `READY` or later | noticed something in what is built, asks what to test; `MANUAL_CHECK` | Check | `check.md` |
 | `READY`, `IN_PROGRESS`, `BLOCKED` | says build, continue, next phase | Build | `build.md` |
 | `DONE` | wants to go on | Release | `release.md` |
+| `DONE`, `Milestone: 0 (adopted)` | wants to go on | Problem or Design, for the next milestone | `change.md` |
 | any | says nothing | show `wcc status` in the user's words in at most ten lines, name what waits for them, then the mode the state suggests | |
+
+A repository that exists is taken over as it is before anything else
+(`references/adopt.md`): its documents are written for what is there, and
+the user's wish follows as its first milestone.
 
 Between the approval and the first Build, and on a new machine or checkout,
 the project is set up: `references/prepare.md`. It is a step, not a mode;

@@ -1136,5 +1136,73 @@ class ToolingPhaseAndStateTests(ProjectCase):
         self.assertIn('WARN  STATUS.md: "Current state" has 11 lines, at most 10', out)
 
 
+class AdoptedProjectTests(ProjectCase):
+    """A repository taken over as it is: milestone 0 holds what existed, with
+    no phases, and counts as finished."""
+
+    ROADMAP = """# ROADMAP: demo
+
+## Milestone 0: what existed before wcc
+
+Done: adopted from the existing code
+
+## Later
+
+- teams
+"""
+    REQUIREMENTS = """# REQUIREMENTS: demo
+
+## Milestone 0
+
+### Core (`CORE`)
+
+- CORE-01 the program starts [unit]; test: tests/test_app.py: test_starts
+- CORE-02 a broken config is reported [unit]; no test
+
+## Later
+
+- TEAM-01 users can form teams
+
+## Coverage
+
+| Requirement | Phase | Done |
+|-------------|-------|------|
+"""
+
+    def setUp(self):
+        super().setUp()
+        (self.pdir / "ROADMAP.md").write_text(self.ROADMAP)
+        (self.pdir / "REQUIREMENTS.md").write_text(self.REQUIREMENTS)
+        shutil.rmtree(self.pdir / "phases")
+        self.edit("STATUS.md", "- UI-01 (01): the start page looks tidy", "- none")
+        self.edit("STATUS.md", "STATUS: IN_PROGRESS", "STATUS: IDEA")
+
+    def test_the_documents_of_an_adopted_project_pass(self):
+        code, out, err = self.run_cli("set-status", "DONE", "--force")
+        self.assertEqual(code, 0, err)
+        code, out, _ = self.run_cli("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 errors", out)
+        code, out, _ = self.run_cli("status")
+        self.assertEqual(code, 0)
+        self.assertIn("STATUS: DONE", out)
+        self.assertIn("milestone 0", out)
+
+    def test_the_first_milestone_after_it_starts_at_phase_one(self):
+        self.assertEqual(self.run_cli("next-id", "phase")[1].strip(), "01")
+        text = (self.pdir / "ROADMAP.md").read_text().replace(
+            "## Later", "## Milestone 1: tests\n\n- [ ] 01 Tests for what exists. Requirements: CORE-02.\n"
+            "      Success criteria:\n      1. the test exists\n      2. it is green\n\n## Later")
+        (self.pdir / "ROADMAP.md").write_text(text)
+        reqs = (self.pdir / "REQUIREMENTS.md").read_text()
+        reqs = reqs.replace("- CORE-02 a broken config is reported [unit]; no test\n", "")
+        reqs = reqs.replace("## Later", "## Milestone 1\n\n### Core (`CORE`)\n\n- CORE-02 a broken config is reported [unit]\n\n## Later", 1)
+        reqs += "| CORE-02 | 01 | |\n"
+        (self.pdir / "REQUIREMENTS.md").write_text(reqs)
+        code, out, _ = self.run_cli("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Next phase: 01 Tests for what exists", self.run_cli("status")[1])
+
+
 if __name__ == "__main__":
     unittest.main()

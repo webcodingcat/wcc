@@ -53,7 +53,8 @@ The words wcc uses:
   "Open decisions", `Start`/`Setup`/`Steps`/`Expected`, `Cost of change`,
   `Type`, `(working title)`, "Documentation", `D<n>`, "References", "Repository", "Repository and publication", "Release", the backlog
   severities `security`/`data`/`bug`/`later`/`minor`, `wcc version:`,
-  `Replaces:`, `HANDOVER.md`.
+  `Replaces:`, `HANDOVER.md`, `(adopted)`, `; test:`, `; no test`,
+  `Done: adopted from the existing code`.
   Whoever renames one changes it everywhere, also in `lib/wcc/terms.py`,
   where the `wcc` tool keeps the ones it parses.
 - Talk to the person working on this repository in their language.
@@ -65,6 +66,7 @@ The words wcc uses:
   Problem       work out the idea                  -> IDEA.md (the user's document)
   Design        draft, discuss, change             -> drafts of REQUIREMENTS, SPEC, ARCHITECTURE, ROADMAP
   Elaboration   finish, check, approve             -> the approved documents
+  (adopt)       take over a repository that exists -> the documents for what is there, as milestone 0
   (setup)       check the machine, set up project  -> git, scaffold, working build and test commands
   Build         one process per phase              -> the milestone, phase by phase
   Check         guided manual checks, bugs, wishes -> F phase or BACKLOG.md
@@ -87,8 +89,8 @@ follows in a process of its own.
 .claude-plugin/marketplace.json   makes the repository its own marketplace (source "./")
 skills/project/SKILL.md           the loop, the modes, asking, clarification, handover
 skills/project/references/        one file per mode or step, read when it is entered:
-                                  problem, design, elaboration, prepare, build, check,
-                                  release, change, upgrade, migrations
+                                  problem, design, elaboration, adopt, prepare, build,
+                                  check, release, change, upgrade, migrations
 skills/project/assets/            scaffold and templates for new projects
 skills/phase/                     internal: one phase; references/ = e2e, backlog, feedback, tooling
 agents/                           idea-gap-checker, researcher, feasibility-checker,
@@ -668,6 +670,19 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   copy of the project and took its scaffold over, with decisions nobody had
   approved for the new one. The spec names the module or package name, and
   what is missing is asked.
+- **A repository that exists is taken over, not rebuilt.** "Support for
+  projects not started with wcc" was postponed until the fourth project
+  got a second repository, a module written by hand before it, and the
+  user wanted both worked on from one place. The documents are written
+  for what is there: it becomes milestone 0 with the one line `Done:`,
+  which the tool already took for a finished milestone, so nothing needs
+  phases or a "Coverage" row, and the status is set to `DONE` directly.
+  Each requirement names its test or `no test`; whether missing tests
+  are added is the user's choice, and they become the first phase of
+  milestone 1. A test that then fails is an open decision, because
+  nobody knows whether the code or the sentence written from it is
+  wrong. What the code cannot say (goals, non-goals) is recorded as an
+  assumption, and the user is asked whether they want to answer more.
 - **The project name may come later.** A working title is allowed; the
   folder is renamed before `/wcc:prepare`.
 
@@ -1016,6 +1031,7 @@ asks only where a line could be a rule of the project.
 | Fixed conversation language | Best in your own `~/.claude/CLAUDE.md`. In the plugin: "Language" in `skills/project/SKILL.md` and "Language and documents" in `project-CLAUDE.md` |
 | Different document language | The language rule in both skills and in `project-CLAUDE.md`, templates in `assets/`, return language in `agents/*.md`, and every key term (see "Language") |
 | The loop, the modes, how questions are asked | `skills/project/SKILL.md` |
+| How an existing repository is taken over | `references/adopt.md` |
 | What Problem asks | `references/problem.md`, `assets/IDEA.md` |
 | What the draft in Design shows; form of requirements, test levels, phases | `references/design.md`, `assets/REQUIREMENTS.md`, `assets/ROADMAP.md`, `agents/spec-reviewer.md` |
 | Checks and approval | `references/elaboration.md`; the mechanical ones in `lib/wcc/check.py` |
@@ -1129,8 +1145,7 @@ vision (a re-implementation of an existing API with many resource types).
   for its cost.
 - **The rebuild was developed on the branch `loop`** and merged into
   `main` on 2026-12-10, after the user had run three projects with it.
-- **Postponed**: a short path for single fixes after `DONE`, and support for
-  projects not started with wcc.
+- **Postponed**: a short path for single fixes after `DONE`.
 
 ## Open points
 
@@ -1151,7 +1166,8 @@ vision (a re-implementation of an existing API with many resource types).
    run in a project yet: the trial run of the worktrees, a phase waiting
    for its CI, the handover while coordinating with its card, a tooling
    phase, and the upgrade of a project with worktrees in the old place.
-   The processor time of a phase was tested on Linux only.
+   The processor time of a phase was tested on Linux only. Taking over
+   a repository (0.42.0) has not run either.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of
