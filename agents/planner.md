@@ -132,6 +132,16 @@ implementers follow them>
   suite against an installation, an image build) builds it so that a part
   can run alone (one case, one user, one database), and so that what can
   go wrong in its first minutes is checked there and ends the run.
+- A rule that has to hold at every place of a kind (a right on every
+  page, a protection on every form, a filter on every list) is planned so
+  that a place where it was forgotten cannot go unnoticed: enforced at
+  one place all of them pass through and closed where nothing is said,
+  or, where each place states it, with a row of the test map over all
+  places. A place added later is the one that lacks the rule.
+- "Interfaces" and the tasks put nothing into the product that only a
+  test reads, calls or sets. Where a test has to replace something (the
+  time, a path, a service outside), the product goes through the same
+  place and its own wiring passes the real thing.
 - A plan covers one component, one to three tasks, no task touching more
   than five files, about 400 changed lines at most. Split a plan that is
   larger, also one bundling backlog items: an agent sends its whole context
@@ -178,6 +188,11 @@ proves it:
   or made to fail) gets one row per kind of fault it promises to catch:
   the test plants the fault and expects the check to report it. The
   planted fault lives with the tests, never in the product.
+- A promise about every one of a kind (every page, every right, every
+  extension point) is one row whose test goes over what the product
+  itself collects or registers when it runs, never over a list kept by
+  hand in the product or in the test: such a list lacks the one that was
+  forgotten.
 - Test a promise where it arises. Code that only passes it on (an API
   client, a handler mapping errors, a UI backend) gets at most one row for
   the whole path.

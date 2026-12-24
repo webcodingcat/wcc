@@ -54,6 +54,15 @@ interface (API, file format, command line, configuration) keeps it.
   fixtures or code of others; otherwise the fix is to narrow it to the
   places. One that cannot be narrowed and could hide a real finding
   later is a decision, with what stays unchecked.
+- product code only tests use: something the plan added that only tests
+  read, call or set (search its callers outside the test folders), a
+  branch that asks for the test environment, or product configuration
+  that names test code. A place where a test replaces something is fine
+  when the product passes through it with the real thing.
+- a test about every one of a kind that goes over a list kept by hand
+  instead of what the product collects, and a rule the plan states place
+  by place (a right, a protection, a filter) with no test that would
+  notice a new place without it.
 - unnecessary code the plan added or left without a caller, when the
   repository proves it cannot be needed: a guard against a state the code never reaches, a check already
   made elsewhere on the same path, an option or parameter nothing sets, a

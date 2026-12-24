@@ -49,9 +49,16 @@ Use the test framework and commands the project CLAUDE.md names. Rules:
    never in their real length.
 6. Run your tests. They must fail for the right reason: the feature is
    missing, not a syntax error or a broken setup.
-7. Requirements in category `DOC` are tested against what the program
-   offers at that moment (its help output, its routes, its configuration),
-   not against a fixed list, so the test keeps working as the project grows.
+7. A row about every one of a kind, and every requirement in category
+   `DOC`, is tested against what the program collects or offers at that
+   moment (its routes, its registered rights, its help output, its
+   configuration), not against a fixed list, so the test covers what is
+   added later.
+8. A test needs nothing in the product that the product does not use
+   itself: no list, method, parameter or switch only the test reads, and
+   no branch that asks for the test environment. What a test has to
+   replace it replaces where "Interfaces" in PLAN.md gives the place;
+   where there is none, report it as needed.
 
 Existing tests that only use something the phase removes or renames, while
 what they check stays, are not yours to change: list them. Tests whose

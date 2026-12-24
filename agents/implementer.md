@@ -68,6 +68,12 @@ you from seeing inside. Never work around it, not even temporarily; if the
 plan cannot be finished without that, stop and report. Prefer designs whose
 effect the tests can check from outside.
 
+Product code holds what the product uses: add no list, method, parameter
+or switch that only a test reads, calls or sets, and no branch that asks
+for the test environment. Where a test has to replace something, the
+product goes through the same place with the real thing. A test that
+cannot be met without more is reported, not served.
+
 Never build a way into the product or the tests for looking inside: no debug
 script, endpoint, port, account, key, shell access, hidden command, encoded
 payload, or switch that turns one on. Use the logs, the harness and the

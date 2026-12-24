@@ -759,6 +759,25 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   76 seconds.
 - **Findings about the tests get no tests about the tests.** The proof is
   that existing tests stay green, plus a measurement.
+- **Product code holds what the product uses, and "every" is measured
+  by what the product collects.** In the first phase of the fourth
+  project a documentation test needed to know which extension points
+  exist, and a list of sixteen names went into the product, read by that
+  test alone. Forty phases later the list lacked a point modules can
+  hook into the login, named one that belongs to a core module, and
+  had become the measure of a second requirement. A read of the whole
+  product found thirteen places of that kind: three such lists, and ten
+  parameters, overridable methods and configuration entries that exist
+  so a test can change behaviour, one a branch on the test environment,
+  one commented "added for the tests". No rule named it: the reviewer
+  removed what nothing sets, and a test set it. The same read measured
+  what protects the data: every one of 128 pages checked its right, and
+  nothing but the login was closed where a page says nothing, so no test
+  would have noticed the page that forgets. The user's rule is that
+  product code holds only what the product uses. A place where a test
+  replaces something stays allowed when the product passes through it
+  with the real thing, because a clock or a path that can be passed in
+  is ordinary design.
 
 ### Checks a project builds
 
@@ -1189,6 +1208,7 @@ asks only where a line could be a rule of the project.
 | How tests are planned and how many | Step 2 of `agents/planner.md` (test map), `agents/test-writer.md`, "Tests" in `project-CLAUDE.md` |
 | End-to-end rules, what runs when | `skills/phase/references/e2e.md`, "Tests" in `project-CLAUDE.md` |
 | What is asked before a check is planned | "A check" in `references/change.md`; the rule for `none` and for naming no tool in `references/design.md` |
+| What may be in the product for the tests, how "every one of a kind" is tested | Step 2 of `agents/planner.md`, rules 7 and 8 of `agents/test-writer.md`, the blockers of `agents/code-reviewer.md`, "Tests" in `project-CLAUDE.md` |
 | How a check is proven, what counts as green, who accepts a finding | Step 2 of `agents/planner.md` (rows for planted faults), step 4 of `agents/implementer.md`, the blockers of `agents/code-reviewer.md`, "After the phase" in `skills/phase/SKILL.md` |
 | Stricter or looser reviews | `agents/code-reviewer.md`, `agents/verifier.md`, `agents/spec-reviewer.md` |
 | What enters the backlog, how it is worked off | `skills/phase/references/backlog.md`, the reviewer and verifier, "Backlog" in `references/change.md`, template `BACKLOG.md` |
@@ -1314,10 +1334,13 @@ vision (a re-implementation of an existing API with many resource types).
    reminder: the hook starts only where `.project/STATUS.md` exists. How
    a project gets the unreleased state of the one it builds on is left
    to "References" in its SPEC.md and has not been tried. The rules of
-   0.44.0 for checks a project builds have not run in a phase, and
-   neither has the tool of 0.45.0: `wcc run` used by an agent, the wake
-   at the plan limit, the stop of containers (tried only with docker
-   replaced; Compose only) and `wcc phase-drop` outside the tests.
+   0.44.0 for checks a project builds have not run in a phase. Of the
+   tool of 0.45.0 one phase of the fourth project ran its close through
+   `wcc run` (fifteen calls, one failed long run counted and shown);
+   untried are `wcc run` used by an agent, the wake at the plan limit,
+   the stop of containers (tried only with docker replaced; Compose
+   only) and `wcc phase-drop` outside the tests. The rules of 0.46.0
+   have not run in a phase.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of
