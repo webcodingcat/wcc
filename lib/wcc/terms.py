@@ -51,6 +51,7 @@ DONE_KEY = "Done:"
 REPLACES_KEY = "Replaces:"
 VERSION_KEY = "wcc version:"
 QUIET_KEY = "Quiet limit:"
+PLAN_LIMIT_KEY = "Plan limit:"
 CHECKOUT_SETUP_HEADING = "## Checkout setup"
 
 # "Current state" in STATUS.md holds its five fields and little else.
@@ -73,5 +74,6 @@ WORKTREES_CONFIG = "wcc.worktrees"
 PROVEN_CONFIG = "wcc.worktreesProven"  # per checkout: the proof holds for one machine
 OLD_WORKTREES_SUFFIX = "-worktrees"
 PLAN_BRANCH_PREFIX = "wcc/plan-"
+PHASE_BRANCH_PREFIX = "wcc/phase-"
 ENV_FILES = (".env", ".env.local")
 LOGS_DIR = "logs"

@@ -192,7 +192,12 @@ is done; in between it costs nothing. Meanwhile you can:
   done, and every ten minutes what each running agent or long command is
   doing; `wcc progress --follow` shows the same in a terminal. A phase
   counts as hanging only when it says nothing, its long runs write
-  nothing and its programs use no processor
+  nothing and its programs use no processor. Long runs are named with
+  their number and how the earlier ones ended, and when one plan works
+  longer than ninety minutes your session looks at it and ends a plan
+  that turns in circles
+- stop it, which also ends its long runs and the containers of its
+  plans, or have a phase that is not merged removed again
 - ask how far it is
 - say what you noticed in what is already built; the next phase picks it
   up

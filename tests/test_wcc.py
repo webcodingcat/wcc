@@ -15,7 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
-from wcc import check, cli, docs, hooks, progress, workspace, worktree  # noqa: E402
+from wcc import check, cli, docs, hooks, phases, progress, runs, workspace, worktree  # noqa: E402
 
 STATUS = """STATUS: IN_PROGRESS
 
@@ -957,7 +957,7 @@ class SignsOfWorkTests(ProjectCase):
                 (self.pdir / "phases" / "run-02.pid").unlink(missing_ok=True)
                 self.write_run(ProgressTests.ENDED)
 
-        out = progress.wait(self.pdir, "02", poll=0.05, echo=echo, cpu=lambda pid: None, report=0)
+        out = progress.wait(self.pdir, "02", poll=0.05, echo=echo, cpu=lambda pid: None, report=0, plan_minutes=10**7)
         self.assertEqual(out[0], "Phase 02: the process ended")
         self.assertTrue(any("command: Run full unit suite and linter" in l and "last output" in l for l in lines), lines)
 
@@ -1003,7 +1003,7 @@ def _git(root, *args):
 
 
 @unittest.skipUnless(shutil.which("git"), "needs git")
-class WorktreeTests(ProjectCase):
+class GitProjectCase(ProjectCase):
     SETUP = "\n## Checkout setup\n\nWhat a fresh checkout needs.\n\n```\n# installs\nmkdir -p vendor && echo ready > vendor/marker\n```\n\n## Build and test commands\n\n```\nnot a setup command\n```\n"
 
     def setUp(self):
@@ -1020,6 +1020,8 @@ class WorktreeTests(ProjectCase):
         _git(self.root, "commit", "-q", "-m", "start")
         self.place = self.root / ".claude" / "worktrees"
 
+
+class WorktreeTests(GitProjectCase):
     def test_a_relative_project_folder_works(self):
         here = os.getcwd()
         os.chdir(self.root)
@@ -1307,6 +1309,244 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(out.strip(), "N1")
         self.assertEqual([p.id for p in docs.load_roadmap(self.top / "core" / ".project").phases], ["01", "N1", "02", "03"])
         self.assertEqual(self.run_cli(self.top / "core", "next-id", "N")[1].strip(), "N2")
+
+
+def _record(pdir, plan, name, n, seconds, code, ago=3600.0):
+    logs = pdir / "phases" / plan.split("-")[0] / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    started = time.time() - ago
+    (logs / f"{plan}-{name}-{n}.run.json").write_text(json.dumps(
+        {"plan": plan, "name": name, "n": n, "pid": None, "started": started, "ended": started + seconds,
+         "code": code, "command": ["true"], "cwd": None}) + "\n")
+    (logs / f"{plan}-{name}-{n}.log").write_text(f"line of run {n}\n")
+
+
+class RunTests(ProjectCase):
+    def tearDown(self):
+        for record in runs.records(self.pdir, "02"):
+            runs.stop(record)
+        super().tearDown()
+
+    def test_a_run_keeps_its_output_and_how_it_ended(self):
+        code, out, err = self.run_cli("run", "02-01", "unit", "--", "sh", "-c", "echo hello; exit 3")
+        self.assertEqual(code, 1, err)
+        self.assertIn("RUN 02-01 unit 1: failed (exit 3) after 0 min", out)
+        self.assertIn("hello", out)
+        self.assertEqual((self.pdir / "phases" / "02" / "logs" / "02-01-unit-1.log").read_text(), "hello\n")
+        self.assertNotIn("Failed long runs", out)
+        code, out, _ = self.run_cli("run", "02-01", "unit", "--", "echo fine && echo done")
+        self.assertEqual(code, 0)
+        self.assertIn("RUN 02-01 unit 2: ok", out)
+        self.assertIn("done", out)
+
+    def test_a_run_that_outlasts_the_wait_is_waited_for_again(self):
+        code, out, _ = self.run_cli("run", "02-01", "e2e", "--wait-seconds", "0.3", "--", "sh", "-c", "sleep 1.5; echo late")
+        self.assertEqual(code, 0)
+        self.assertIn("RUN 02-01 e2e 1: still running", out)
+        self.assertIn("wcc run 02-01 e2e", out)
+        code, _, err = self.run_cli("run", "02-01", "e2e", "--", "echo again")
+        self.assertEqual(code, 2)
+        self.assertIn("still running", err)
+        code, out, _ = self.run_cli("run", "02-01", "e2e")
+        self.assertEqual(code, 0)
+        self.assertIn("RUN 02-01 e2e 1: ok", out)
+        self.assertIn("late", out)
+
+    def test_a_run_can_be_stopped(self):
+        self.run_cli("run", "02-01", "scan", "--wait-seconds", "0.2", "--", "sleep", "60")
+        code, out, _ = self.run_cli("run", "02-01", "scan", "--stop")
+        self.assertIn("run 02-01 scan 1 stopped", out)
+        deadline = time.time() + 5
+        while runs.of(self.pdir, "02-01", "scan")[-1].running and time.time() < deadline:
+            time.sleep(0.05)
+        record = runs.of(self.pdir, "02-01", "scan")[-1]
+        self.assertFalse(record.running)
+        self.assertEqual(record.state, "stopped")
+
+    def test_failed_long_runs_are_counted_as_repair_attempts(self):
+        _record(self.pdir, "02-01", "scan", 1, 33 * 60, 1)
+        _record(self.pdir, "02-01", "scan", 2, 30, 1)  # short: no attempt
+        _record(self.pdir, "02-01", "scan", 3, 32 * 60, 1)
+        _record(self.pdir, "02-02", "scan", 1, 40 * 60, 1)  # another plan
+        last = runs.of(self.pdir, "02-01", "scan")[-1]
+        lines, code = runs.report(self.pdir, last)
+        self.assertEqual(code, 1)
+        self.assertIn("Failed long runs of 02-01: 2", lines)
+        _record(self.pdir, "02-01", "unit", 1, 11 * 60, 2)
+        lines, _ = runs.report(self.pdir, runs.of(self.pdir, "02-01", "unit")[-1])
+        self.assertIn("Failed long runs of 02-01: 3 - the repair attempts are used up: stop and report", lines)
+
+    def test_an_option_is_not_taken_for_the_command(self):
+        code, _, err = self.run_cli("run", "02-01", "unit", "--sto")
+        self.assertEqual(code, 2)
+        self.assertIn("no option of wcc run", err)
+        code, _, err = self.run_cli("run", "02-01", "un-it", "--", "true")
+        self.assertEqual(code, 2)
+
+    def test_progress_names_the_runs_of_a_plan(self):
+        (self.pdir / "phases" / "run-02.jsonl").write_text(_stream(*ProgressTests.RUNNING), encoding="utf-8")
+        _record(self.pdir, "02-01", "scan", 1, 33 * 60, 1)
+        _record(self.pdir, "02-01", "scan", 2, 32 * 60, 1)
+        self.run_cli("run", "02-01", "scan", "--wait-seconds", "0.5", "--", "sh", "-c", "echo 'active scan 41 %'; sleep 60")
+        code, out, _ = self.run_cli("progress")
+        self.assertRegex(out, r'Runs: 02-01 scan: run 3 for 0 min, last line "active scan 41 %"; 2 failed \(33 min, 32 min\)')
+
+    def test_news_names_a_run_that_began_and_how_it_ended(self):
+        news = runs.News(self.pdir, "02")
+        self.assertEqual(news.lines(), [])
+        self.run_cli("run", "02-01", "e2e", "--wait-seconds", "0.2", "--", "sh", "-c", "sleep 1; exit 4")
+        self.assertEqual(news.lines(), ["run 02-01 e2e 1: started"])
+        runs.wait(runs.of(self.pdir, "02-01", "e2e")[-1], 10, poll=0.05)
+        self.assertEqual(news.lines(), ["run 02-01 e2e 1: failed (exit 4) after 0 min"])
+        self.assertEqual(news.lines(), [])
+
+
+class PlanLimitTests(ProjectCase):
+    def test_the_limit_is_ninety_minutes_unless_the_project_names_one(self):
+        self.assertEqual(progress.plan_limit(self.pdir), 90)
+        with open(self.root / "CLAUDE.md", "a") as handle:
+            handle.write("\nPlan limit: 240 min\n")
+        self.assertEqual(progress.plan_limit(self.pdir), 240)
+
+    def test_an_agent_over_the_limit_is_named_once_per_span(self):
+        path = self.pdir / "phases" / "run-02.jsonl"
+        path.write_text(_stream(*ProgressTests.RUNNING), encoding="utf-8")
+        run = progress.load(path)
+        began = run.running["t2"].at
+        said = {}
+        self.assertEqual(progress.over_limit(run, began + 89 * 60, 90, said), [])
+        self.assertEqual(progress.over_limit(run, began + 91 * 60, 90, said),
+                         ["wcc:implementer: Plan 02-01 works for 91 min"])
+        self.assertEqual(progress.over_limit(run, began + 120 * 60, 90, said), [])
+        self.assertEqual(len(progress.over_limit(run, began + 182 * 60, 90, said)), 1)
+
+    def test_wait_returns_while_the_phase_goes_on(self):
+        path = self.pdir / "phases" / "run-02.jsonl"
+        path.write_text(_stream(*ProgressTests.RUNNING), encoding="utf-8")
+        process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True)
+        try:
+            (self.pdir / "phases" / "run-02.pid").write_text(f"{process.pid}\n")
+            _record(self.pdir, "02-01", "scan", 1, 33 * 60, 1)
+            out = progress.wait(self.pdir, "02", poll=0.05, cpu=lambda pid: None, quiet_minutes=10**7)
+            self.assertIn("over the plan limit of 90 min: wcc:implementer: Plan 02-01 works for", out[0])
+            self.assertIn("Runs: 02-01 scan: 1 failed (33 min)", out)
+            self.assertIsNone(process.poll())
+            seen = json.loads((self.pdir / "phases" / "run-02.seen").read_text())
+            self.assertIn("t2", seen["limits"])
+        finally:
+            process.kill()
+            process.wait()
+
+
+class StopTests(ProjectCase):
+    def test_stop_ends_what_the_phase_started_beyond_its_own_group(self):
+        inner = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True);time.sleep(60)"
+        process = subprocess.Popen([sys.executable, "-c", inner], start_new_session=True)
+        try:
+            (self.pdir / "phases" / "run-02.pid").write_text(f"{process.pid}\n")
+            deadline = time.time() + 5
+            while not phases.descendants(process.pid) and time.time() < deadline:
+                time.sleep(0.05)
+            below = phases.descendants(process.pid)
+            self.assertEqual(len(below), 1)
+            self.run_cli("run", "02-01", "scan", "--wait-seconds", "0.2", "--", "sleep", "60")
+            out = phases.stop(self.pdir, "02", docker=lambda *args: None, grace=2)
+            self.assertEqual(out[0], "phase 02 stopped")
+            self.assertIn("stopped: run 02-01 scan 1", out)
+            self.assertTrue(any("process(es) the phase had started" in line for line in out))
+            self.assertEqual(out[-1], "containers: not looked for (no docker command that answers)")
+            process.wait(timeout=5)
+            deadline = time.time() + 5
+            while phases._lives(below[0]) and time.time() < deadline:
+                time.sleep(0.05)
+            self.assertFalse(phases._lives(below[0]))
+            self.assertFalse(runs.of(self.pdir, "02-01", "scan")[-1].running)
+        finally:
+            process.kill()
+
+    def test_containers_of_the_plans_are_stopped_and_those_of_the_main_checkout_named(self):
+        calls = []
+
+        def docker(*args):
+            calls.append(args)
+            if args[0] == "ps":
+                return (f"aaa\tplan-db-1\t{self.root}/.claude/worktrees/02-01\n"
+                        f"bbb\tmy-app-1\t{self.root}\n"
+                        "ccc\tother-1\t/somewhere/else\n"
+                        "ddd\tplain\t\n")
+            return ""
+
+        out = phases.stop(self.pdir, "02", docker=docker)
+        self.assertEqual(out[0], "phase 02 is not running")
+        self.assertIn(("stop", "aaa"), calls)
+        self.assertIn("containers stopped: plan-db-1 (started from the plans' worktrees)", out)
+        self.assertIn("containers left running: my-app-1 - started from the main checkout, they may be the user's own", out)
+        self.assertNotIn("nothing of the phase is left running", out)
+
+
+class RunFromAWorktreeTests(GitProjectCase):
+    def test_a_run_started_in_a_worktree_lands_in_the_phase_folder_of_the_main_checkout(self):
+        _git(self.root, "add", ".project/STATUS.md")
+        _git(self.root, "commit", "-q", "-m", "documents")
+        self.run_cli("worktree", "add", "02-01")
+        tree = self.place / "02-01"
+        self.assertTrue((tree / ".project" / "STATUS.md").exists())
+        self.assertEqual(runs.home(tree / ".project"), self.pdir.resolve())
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cli.main(["--project", str(tree), "run", "02-01", "unit", "--", "echo", "here"])
+        self.assertEqual(code, 0, err.getvalue())
+        self.assertTrue((self.pdir / "phases" / "02" / "logs" / "02-01-unit-1.log").exists())
+        self.assertFalse((tree / ".project" / "phases").exists())
+
+
+class DropTests(GitProjectCase):
+    def setUp(self):
+        super().setUp()
+        _git(self.root, "checkout", "-q", "-b", "wcc/milestone-1")
+        _git(self.root, "checkout", "-q", "-b", "wcc/phase-02")
+        (self.root / "app.txt").write_text("two\n")
+        _git(self.root, "commit", "-q", "-am", "work of the phase")
+        self.run_cli("worktree", "add", "02-01")
+        (self.pdir / "phases" / "run-02.jsonl").write_text("{}\n")
+        self.roadmap = (self.pdir / "ROADMAP.md").read_text()
+
+    def drop(self, phase, yes):
+        return phases.drop(self.pdir, phase, yes, docker=lambda *args: None)
+
+    def test_without_yes_it_only_says_what_it_would_remove(self):
+        lines, clean = self.drop("02", False)
+        text = "\n".join(lines)
+        self.assertIn("this would be removed, with --yes", text)
+        self.assertIn(f"worktree: {(self.place / '02-01').resolve()}", text)
+        self.assertIn("branch: wcc/plan-02-01", text)
+        self.assertIn("branch: wcc/phase-02 (1 commit(s) that are in no other branch)", text)
+        self.assertTrue((self.place / "02-01").exists())
+        self.assertTrue((self.pdir / "phases" / "02").exists())
+
+    def test_with_yes_the_phase_is_gone_and_the_documents_stay(self):
+        lines, clean = self.drop("02", True)
+        self.assertTrue(clean, lines)
+        self.assertEqual(_git(self.root, "rev-parse", "--abbrev-ref", "HEAD").strip(), "wcc/milestone-1")
+        self.assertEqual(_git(self.root, "branch", "--list", "wcc/phase-02", "wcc/plan-02-*").strip(), "")
+        self.assertFalse((self.place / "02-01").exists())
+        self.assertFalse((self.pdir / "phases" / "02").exists())
+        self.assertFalse((self.pdir / "phases" / "run-02.jsonl").exists())
+        self.assertEqual((self.root / "app.txt").read_text(), "one\n")
+        self.assertEqual((self.pdir / "ROADMAP.md").read_text(), self.roadmap)
+        self.assertEqual(self.drop("02", True), (["nothing of phase 02 is in this checkout"], True))
+
+    def test_a_done_phase_is_not_removed(self):
+        code, _, err = self.run_cli("phase-drop", "01", "--yes")
+        self.assertEqual(code, 2)
+        self.assertIn("done and merged", err)
+
+    def test_uncommitted_work_on_the_phase_branch_stops_it(self):
+        (self.root / "app.txt").write_text("three\n")
+        with self.assertRaises(docs.WccError):
+            self.drop("02", True)
+        self.assertNotEqual(_git(self.root, "branch", "--list", "wcc/phase-02").strip(), "")
+        self.assertTrue((self.pdir / "phases" / "02").exists())
 
 
 if __name__ == "__main__":

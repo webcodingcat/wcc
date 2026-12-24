@@ -6,6 +6,10 @@ the lines the phase says, the agents it starts, their steps and their
 ends, the commands it runs in the background, and the result. Nothing here
 asks the running phase anything.
 
+A phase can also work in circles: an agent that runs longer than the
+plan limit makes `wait` return while the phase goes on, so whoever
+started it looks at the runs of that plan.
+
 Whether a phase works or hangs is read from three signs: the stream grows,
 a file in `phases/<id>/logs/` grows (the output of a long run), or the
 processes below the phase use the processor. Only when all three are
@@ -30,11 +34,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import terms
+from . import runs, terms
 from .docs import WccError, read, write
 
 STEP_MARK = "STEP:"
 QUIET_MINUTES = 20
+PLAN_MINUTES = 90  # an agent of a phase that works longer than this is looked at
 REPORT_MINUTES = 10  # how often `wait` and `follow` name what still runs
 CPU_EVERY = 30.0  # seconds between two looks at the processes
 CPU_SHARE = 0.05  # of one core: below it the processes only wait
@@ -219,6 +224,27 @@ def quiet_limit(pdir: Path) -> int:
     return int(m.group(1)) if m and int(m.group(1)) > 0 else QUIET_MINUTES
 
 
+def plan_limit(pdir: Path) -> int:
+    """Minutes one agent of a phase may work before `wait` returns to have
+    it looked at: `Plan limit: <n> min` in the project CLAUDE.md, for
+    projects whose plans hold runs of hours; otherwise ninety."""
+    try:
+        m = re.search(rf"{re.escape(terms.PLAN_LIMIT_KEY)}\s*(\d+)", read(pdir.parent / "CLAUDE.md"))
+    except OSError:
+        m = None
+    return int(m.group(1)) if m and int(m.group(1)) > 0 else PLAN_MINUTES
+
+
+def over_limit(run: Run, now: float, limit: int, said: Dict[str, float]) -> List[str]:
+    """The agents that work longer than the limit since they began or
+    since they were last named; notes in `said` that they are named now."""
+    late = [task for task, event in run.running.items()
+            if event.at and now - max(event.at, said.get(task, 0.0)) >= limit * 60]
+    for task in late:
+        said[task] = now
+    return [f"{run.running[task].text} works for {_minutes(now - run.running[task].at)}" for task in late]
+
+
 def logs_written(pdir: Path, phase: str) -> Optional[float]:
     """When a file in the phase's `logs/` folder was last written."""
     folder = pdir / "phases" / phase / terms.LOGS_DIR
@@ -306,7 +332,7 @@ def still_running(pdir: Path, run: Run, now: float) -> List[str]:
     for event in run.commands.values():
         text = f"command: {event.text}" + (f" ({_minutes(now - event.at)})" if event.at else "")
         out.append(text + (f", last output {_minutes(now - written)} ago" if written else ""))
-    return out
+    return out + runs.overview(pdir, run.phase, now, running_only=True)
 
 
 class Reporter:
@@ -318,6 +344,7 @@ class Reporter:
 
     def due(self, pdir: Path, run: Run, now: float) -> List[str]:
         tasks = list(run.running.items()) + list(run.commands.items())
+        tasks += [(str(r.path), Event(r.started, "command", r.name)) for r in runs.records(pdir, run.phase) if r.running]
         late = [task for task, event in tasks if now - max(event.at or now, self.said.get(task, 0.0)) >= self.every]
         if not late:
             return []
@@ -356,6 +383,7 @@ def summary(pdir: Path, run: Run, now: Optional[float] = None) -> List[str]:
         out.append(f"Plans: {done}")
     if not run.ended and (run.running or run.commands):
         out.append("Running: " + "; ".join(still_running(pdir, run, now)))
+    out += [f"Runs: {text}" for text in runs.overview(pdir, run.phase, now)]
     return out
 
 
@@ -380,6 +408,7 @@ def follow(pdir: Path, phase: Optional[str], lines: int, poll: float = 2.0) -> N
         print(text, flush=True)
     shown, quiet_said = len(run.events), 0.0
     signs, reporter, limit = Signs(pdir, run.phase), Reporter(), quiet_limit(pdir)
+    news = runs.News(pdir, run.phase)
     while not run.ended:
         time.sleep(poll)
         run = look(pdir, path)
@@ -387,6 +416,8 @@ def follow(pdir: Path, phase: Optional[str], lines: int, poll: float = 2.0) -> N
             print(line(event), flush=True)
         shown = len(run.events)
         now = time.time()
+        for text in news.lines():
+            print(f"{_clock(now)} .. {text}", flush=True)
         last = signs.last(run, now)
         if not run.ended and now - max(last, quiet_said) >= limit * 60:
             quiet_said = now
@@ -492,7 +523,8 @@ def stop(pdir: Path, phase: str) -> bool:
 
 
 def wait(pdir: Path, phase: Optional[str], quiet_minutes: Optional[int] = None, poll: float = 5.0,
-         echo=None, settle: float = 60.0, cpu=cpu_seconds, report: float = REPORT_MINUTES * 60) -> List[str]:
+         echo=None, settle: float = 60.0, cpu=cpu_seconds, report: float = REPORT_MINUTES * 60,
+         plan_minutes: Optional[int] = None) -> List[str]:
     """Returns when the phase's process ended, or when it went quiet: no
     line in the stream, no output in its `logs/` folder and no processor
     time used below it for `quiet_minutes` (default: the project's limit).
@@ -501,6 +533,11 @@ def wait(pdir: Path, phase: Optional[str], quiet_minutes: Optional[int] = None, 
     seconds is only waiting for something it left behind (a wake-up it
     scheduled); it is stopped, so the result stands and nobody waits for it.
 
+    It also returns, with the phase going on, when an agent works longer
+    than `plan_minutes` (default: the project's plan limit), once per span
+    of that length: the caller then reads from the runs whether the plan
+    turns in circles.
+
     `echo` gets every new line as it happens: the app shows the output of a
     running background command, so the user reads along without a turn."""
     path = run_file(pdir, phase)
@@ -508,11 +545,15 @@ def wait(pdir: Path, phase: Optional[str], quiet_minutes: Optional[int] = None, 
     try:
         seen = json.loads(read(seen_path))
         shown, quiet_said = int(seen.get("shown", 0)), float(seen.get("quiet", 0))
+        limit_said = {str(task): float(at) for task, at in (seen.get("limits") or {}).items()}
     except (OSError, ValueError, AttributeError, TypeError):
-        shown, quiet_said = 0, 0.0
+        shown, quiet_said, limit_said = 0, 0.0, {}
     if quiet_minutes is None:
         quiet_minutes = quiet_limit(pdir)
-    signs, reporter = Signs(pdir, path.stem[len("run-") :], cpu), Reporter(report)
+    if plan_minutes is None:
+        plan_minutes = plan_limit(pdir)
+    phase_id = path.stem[len("run-") :]
+    signs, reporter, news = Signs(pdir, phase_id, cpu), Reporter(report), runs.News(pdir, phase_id)
     while True:
         run = look(pdir, path)
         if not run.ended and run.waiting and _final(run) and time.time() - run.last_activity >= settle:
@@ -531,11 +572,19 @@ def wait(pdir: Path, phase: Optional[str], quiet_minutes: Optional[int] = None, 
         now = time.time()
         last = signs.last(run, now)
         if now - max(last, quiet_said) >= quiet_minutes * 60:
-            write(seen_path, json.dumps({"quiet": now, "shown": shown}) + "\n")
+            write(seen_path, json.dumps({"quiet": now, "shown": shown, "limits": limit_said}) + "\n")
             out = summary(pdir, run)
             out[0] += f" - no sign of work for {_minutes(now - last)} (no line, no output in logs/, no processor time): it may hang"
             return out + [line(e) for e in run.events[-3:]]
+        late = over_limit(run, now, plan_minutes, limit_said)
+        if late:
+            write(seen_path, json.dumps({"quiet": quiet_said, "shown": shown, "limits": limit_said}) + "\n")
+            out = summary(pdir, run)
+            out[0] += f" - over the plan limit of {plan_minutes} min: " + "; ".join(late)
+            return out
         if echo:
+            for text in news.lines():
+                echo(f"{_clock(now)} .. {text}")
             for text in reporter.due(pdir, run, now):
                 echo(text)
         time.sleep(poll)

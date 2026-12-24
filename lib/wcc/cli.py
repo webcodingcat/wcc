@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import List, Optional
 
-from . import check, docs, hooks, progress, terms, workspace, worktree
+from . import check, docs, hooks, phases, progress, runs, terms, workspace, worktree
 
 
 def plugin_version() -> Optional[str]:
@@ -229,7 +229,7 @@ def cmd_progress(args: argparse.Namespace) -> int:
         print("\n".join(progress.result(pdir, args.phase)))
     elif args.wait:
         out = progress.wait(pdir, args.phase, quiet_minutes=args.quiet_minutes, poll=2.0,
-                            echo=lambda text: print(text, flush=True))
+                            echo=lambda text: print(text, flush=True), plan_minutes=args.plan_minutes)
         print("\n".join(["--"] + out))
     elif args.follow:
         try:
@@ -241,6 +241,48 @@ def cmd_progress(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_run(args: argparse.Namespace) -> int:
+    pdir = runs.home(docs.project_dir(args.project))
+    # argparse hands over everything after the name: the options are read here, the command follows "--"
+    rest = list(args.command)
+    if "--" in rest:
+        options, command = rest[: rest.index("--")], rest[rest.index("--") + 1:]
+    elif rest and not rest[0].startswith("--"):
+        options, command = [], rest  # argparse drops a "--" that follows the name directly
+    else:
+        options, command = rest, []
+    stop, wait_seconds = False, runs.WAIT_SECONDS
+    while options:
+        option = options.pop(0)
+        if option == "--stop":
+            stop = True
+        elif option == "--wait-seconds" and options:
+            try:
+                wait_seconds = float(options.pop(0))
+            except ValueError:
+                raise docs.WccError("--wait-seconds takes a number") from None
+        else:
+            raise docs.WccError(f"'{option}' is no option of wcc run; the command follows `--`")
+    if command:
+        record = runs.start(pdir, args.plan, args.name, command)
+    else:
+        earlier = runs.of(pdir, args.plan, args.name)
+        if not earlier:
+            raise docs.WccError(f"no run {args.plan} {args.name}: start one with `wcc run {args.plan} {args.name} -- <command>`")
+        record = earlier[-1]
+    if stop:
+        stopped = runs.stop(record)
+        print(f"run {record.plan} {record.name} {record.n} " + ("stopped" if stopped else "is not running"))
+        return 0
+    lines, code = runs.report(pdir, runs.wait(record, wait_seconds))
+    print("\n".join(lines))
+    return code
+
+
+def cmd_run_child(args: argparse.Namespace) -> int:
+    return runs.supervise(Path(args.record))
+
+
 def cmd_phase_start(args: argparse.Namespace) -> int:
     pdir = docs.project_dir(args.project)
     pid = progress.start(pdir, args.id, args.model, args.permission_mode, args.resume, args.say,
@@ -250,9 +292,14 @@ def cmd_phase_start(args: argparse.Namespace) -> int:
 
 
 def cmd_phase_stop(args: argparse.Namespace) -> int:
-    stopped = progress.stop(docs.project_dir(args.project), args.id)
-    print(f"phase {args.id} stopped" if stopped else f"phase {args.id} is not running")
+    print("\n".join(phases.stop(docs.project_dir(args.project), args.id)))
     return 0
+
+
+def cmd_phase_drop(args: argparse.Namespace) -> int:
+    lines, clean = phases.drop(docs.project_dir(args.project), args.id, args.yes)
+    print("\n".join(lines))
+    return 0 if clean else 1
 
 
 def cmd_version(args: argparse.Namespace) -> int:
@@ -325,6 +372,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("checkout-setup", help="run the commands under 'Checkout setup' of CLAUDE.md in the main checkout").set_defaults(func=cmd_checkout_setup)
 
+    p = sub.add_parser("run", help="start a long run of a plan with its output in the phase's logs/, or wait for it; counts the failed ones")
+    p.add_argument("plan", help="the plan ID, or the phase ID for a run of the phase itself")
+    p.add_argument("name", help="what runs, one word: unit, e2e, scan")
+    p.add_argument("command", nargs=argparse.REMAINDER,
+                   help="-- <command> starts it and waits; nothing waits for the run that is going; --stop ends it; "
+                        "--wait-seconds <n> before the command sets how long to wait (default 540)")
+    p.set_defaults(func=cmd_run)
+    p = sub.add_parser("run-child")
+    p.add_argument("record")
+    p.set_defaults(func=cmd_run_child)
+
     p = sub.add_parser("phase-start", help="start the process that builds one phase; returns at once")
     p.add_argument("id")
     p.add_argument("--model", required=True)
@@ -333,9 +391,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--say", help="what to tell the process instead of the standard order (with --resume)")
     p.add_argument("--language", help="the language the user reads the progress lines in, e.g. German")
     p.set_defaults(func=cmd_phase_start)
-    p = sub.add_parser("phase-stop", help="stop the process of a phase")
+    p = sub.add_parser("phase-stop", help="stop the process of a phase, what its agents started, its long runs and the containers of its plans; says what is left")
     p.add_argument("id")
     p.set_defaults(func=cmd_phase_stop)
+    p = sub.add_parser("phase-drop", help="remove a phase that is not merged from this checkout: its worktrees, branches and folder; the documents stay")
+    p.add_argument("id")
+    p.add_argument("--yes", action="store_true", help="remove; without it, only say what would be removed")
+    p.set_defaults(func=cmd_phase_drop)
 
     p = sub.add_parser("progress", help="what the phase that runs in a process of its own is doing")
     p.add_argument("phase", nargs="?", help="phase ID; default: the run written to last")
@@ -343,6 +405,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--follow", "-f", action="store_true", help="stay and print new lines until the phase ends")
     p.add_argument("--wait", action="store_true", help="print each line as it happens; return when the phase ended (with its result) or when it went quiet")
     p.add_argument("--quiet-minutes", type=int, help="minutes without any sign of work after which --wait returns (default: 'Quiet limit:' in CLAUDE.md, else 20)")
+    p.add_argument("--plan-minutes", type=int, help="minutes one agent may work before --wait returns to have it looked at (default: 'Plan limit:' in CLAUDE.md, else 90)")
     p.add_argument("--result", action="store_true", help="the result of the ended phase and its session ID")
     p.set_defaults(func=cmd_progress)
 

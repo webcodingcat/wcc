@@ -1,0 +1,251 @@
+"""Stopping a phase with everything it started, and removing a phase.
+
+`progress.stop` ends the process of a phase. Its agents leave more
+behind: commands that run in a session of their own, long runs, and
+containers, which belong to the container service and to no process.
+`stop` here ends what belongs to the phase beyond doubt and names the
+rest. `drop` takes a phase that is not merged out of the checkout again:
+its worktrees, its branches, its folder.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import signal
+import subprocess
+import time
+from pathlib import Path
+from typing import Callable, Dict, List, Optional, Tuple
+
+from . import docs, progress, runs, terms, worktree
+from .docs import WccError
+
+DOCKER_FORMAT = '{{.ID}}\t{{.Names}}\t{{.Label "com.docker.compose.project.working_dir"}}'
+
+
+def _children() -> Dict[int, List[int]]:
+    try:
+        out = subprocess.run(["ps", "-A", "-o", "pid=,ppid="], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    found: Dict[int, List[int]] = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+            found.setdefault(int(parts[1]), []).append(int(parts[0]))
+    return found
+
+
+def descendants(pid: Optional[int]) -> List[int]:
+    """The processes below `pid`, read before it is stopped: afterwards
+    they belong to nobody."""
+    if not pid or progress.WINDOWS:
+        return []
+    children, found, todo = _children(), [], [pid]
+    while todo:
+        for child in children.get(todo.pop(), []):
+            found.append(child)
+            todo.append(child)
+    return found
+
+
+def _end(pids: List[int], grace: float) -> int:
+    """Ends the processes that still live; returns how many there were."""
+    living = [pid for pid in pids if _lives(pid)]
+    for pid in living:
+        _signal(pid, signal.SIGTERM)
+    deadline = time.time() + grace
+    while time.time() < deadline and any(_lives(pid) for pid in living):
+        time.sleep(0.1)
+    for pid in living:
+        if _lives(pid):
+            _signal(pid, signal.SIGKILL)
+    return len(living)
+
+
+def _signal(pid: int, sig: int) -> None:
+    try:
+        os.kill(pid, sig)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def _lives(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    try:
+        return os.waitpid(pid, os.WNOHANG) == (0, 0)
+    except ChildProcessError:
+        return True
+
+
+def _docker(*args: str) -> Optional[str]:
+    """The output of a docker command, or None where docker is not there."""
+    if not shutil.which("docker"):
+        return None
+    try:
+        out = subprocess.run(["docker", *args], capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout if out.returncode == 0 else None
+
+
+def _inside(path: str, folder: Path) -> bool:
+    try:
+        Path(path).resolve().relative_to(folder.resolve())
+        return True
+    except (ValueError, OSError):
+        return False
+
+
+def containers(root: Path, docker: Callable[..., Optional[str]] = _docker) -> Optional[Tuple[List[Tuple[str, str]], List[str]]]:
+    """The running Compose containers started from this project: those of
+    the plans' worktrees as (id, name), and the names of those started
+    from the main checkout. None where docker cannot be asked."""
+    out = docker("ps", "--format", DOCKER_FORMAT)
+    if out is None:
+        return None
+    places = [worktree.folder(root), worktree.old_folder(root)]
+    plans: List[Tuple[str, str]] = []
+    main: List[str] = []
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) != 3 or not parts[2]:
+            continue
+        if any(_inside(parts[2], place) for place in places):
+            plans.append((parts[0], parts[1]))
+        elif _inside(parts[2], root):
+            main.append(parts[1])
+    return plans, main
+
+
+def stop(pdir: Path, phase: str, docker: Callable[..., Optional[str]] = _docker, grace: float = 3.0) -> List[str]:
+    """Stops the process of the phase, what its agents started, its long
+    runs and the containers of its plans; says what it did and what is
+    left."""
+    below = descendants(progress._pid(pdir, phase)) if progress.alive(pdir, phase) else []
+    out = [f"phase {phase} stopped" if progress.stop(pdir, phase) else f"phase {phase} is not running"]
+    for record in runs.records(pdir, phase):
+        if record.running:
+            below += [record.pid] + descendants(record.pid)
+            runs.stop(record)
+            out.append(f"stopped: run {record.plan} {record.name} {record.n}")
+    ended = _end(below, grace)
+    if ended:
+        out.append(f"stopped: {ended} process(es) the phase had started")
+    found = containers(pdir.parent, docker)
+    if found is None:
+        out.append("containers: not looked for (no docker command that answers)")
+        return out
+    plans, main = found
+    if plans:
+        docker("stop", *[ident for ident, _ in plans])
+        out.append(f"containers stopped: {', '.join(name for _, name in plans)} (started from the plans' worktrees)")
+    if main:
+        out.append(f"containers left running: {', '.join(main)} - started from the main checkout, they may be the user's own")
+    if not main:
+        out.append("nothing of the phase is left running")
+    return out
+
+
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return worktree._git(root, *args)
+
+
+def _branches(root: Path, pattern: str, remote: bool = False) -> List[str]:
+    args = ["branch", "--list", "--format=%(refname:short)"] + (["-r"] if remote else []) + [pattern]
+    return [line.strip() for line in _git(root, *args).stdout.splitlines() if line.strip()]
+
+
+def _remove_tree(path: Path) -> List[str]:
+    failed: List[str] = []
+    shutil.rmtree(path, onerror=lambda func, name, exc: failed.append(str(name)))
+    return failed
+
+
+def drop(pdir: Path, phase: str, yes: bool = False, docker: Callable[..., Optional[str]] = _docker) -> Tuple[List[str], bool]:
+    """Removes what a phase that is not merged has left in this checkout.
+    Without `yes` it only says what it would remove. The planning
+    documents are not touched: which requirements and phases stay is
+    decided in the conversation."""
+    root = pdir.parent
+    try:
+        entry = docs.load_roadmap(pdir).find(phase)
+    except WccError:
+        entry = None
+    if entry is not None and entry.done:
+        raise WccError(f"phase {phase} is done and merged: taking it back changes the project, it is no removal")
+    branch = terms.PHASE_BRANCH_PREFIX + phase
+    has_branch = bool(_branches(root, branch))
+    plan_branches = _branches(root, f"{terms.PLAN_BRANCH_PREFIX}{phase}-*")
+    trees = {path: name for path, name in worktree.registered(root).items()
+             if name in plan_branches or path.name.startswith(f"{phase}-")}
+    folder = pdir / "phases" / phase
+    files = sorted((pdir / "phases").glob(f"run-{phase}.*"))
+    base = docs.status_field(pdir, "Base branch")
+    current = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    commits = 0
+    if has_branch and base:
+        counted = _git(root, "rev-list", "--count", f"{base}..{branch}")
+        commits = int(counted.stdout.strip() or 0) if counted.returncode == 0 else 0
+    pushed = _branches(root, f"*/{branch}", remote=True) + _branches(root, f"*/{terms.PLAN_BRANCH_PREFIX}{phase}-*", remote=True)
+
+    plan = [f"worktree: {path}" for path in trees]
+    plan += [f"branch: {name}" for name in plan_branches]
+    if has_branch:
+        plan.append(f"branch: {branch}" + (f" ({commits} commit(s) that are in no other branch)" if commits else ""))
+    if folder.exists():
+        plan.append(f"folder: {folder}")
+    plan += [f"file: {path}" for path in files]
+    if not plan:
+        return [f"nothing of phase {phase} is in this checkout"], True
+    if not yes:
+        out = [f"phase {phase}: this would be removed, with --yes:"] + [f"  {line}" for line in plan]
+        return out + [f"  on the host and not touched: {name}" for name in pushed], True
+
+    if current == branch:
+        if _git(root, "status", "--porcelain", "--untracked-files=no").stdout.strip():
+            raise WccError(f"the checkout is on {branch} with uncommitted changes: commit or discard them first")
+        if not base:
+            raise WccError(f"the checkout is on {branch} and STATUS.md names no base branch to go back to")
+        back = _git(root, "checkout", base)
+        if back.returncode != 0:
+            raise WccError(f"cannot go back to {base}: {worktree._last_line(back)}")
+    out = stop(pdir, phase, docker)
+    clean = True
+    for path in trees:
+        _git(root, "worktree", "remove", "--force", str(path))
+        if path.exists():
+            left = _remove_tree(path)
+            if path.exists():
+                out.append(f"left: {path} - {len(left)} file(s) this user cannot delete")
+                clean = False
+                continue
+        out.append(f"removed: {path}")
+    _git(root, "worktree", "prune")
+    for name in plan_branches + ([branch] if has_branch else []):
+        deleted = _git(root, "branch", "-D", name)
+        if deleted.returncode == 0:
+            out.append(f"branch deleted: {name}")
+        else:
+            out.append(f"branch kept: {name} - {worktree._last_line(deleted)}")
+            clean = False
+    if folder.exists():
+        left = _remove_tree(folder)
+        if folder.exists():
+            out.append(f"left: {folder} - {len(left)} file(s) this user cannot delete")
+            clean = False
+        else:
+            out.append(f"removed: {folder}")
+    for path in files:
+        path.unlink(missing_ok=True)
+    if files:
+        out.append(f"removed: {len(files)} file(s) of the run")
+    out += [f"on the host and not touched: {name}" for name in pushed]
+    out.append("ROADMAP.md, REQUIREMENTS.md and the other planning documents are as they were")
+    return out, clean

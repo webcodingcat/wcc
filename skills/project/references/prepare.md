@@ -243,7 +243,10 @@ builds, a long simulation), ask the user for the longest such silence and
 write `- Quiet limit: <minutes> min` under "Build and test commands" in
 the project CLAUDE.md, a third above it. `wcc progress --wait` reports a
 phase as possibly hanging only after that time without any sign of work;
-without the line it is twenty minutes.
+without the line it is twenty minutes. If a single plan of this project
+will hold runs of hours by nature, also write `- Plan limit: <minutes>
+min` there: `wcc progress --wait` returns to have a plan looked at when
+one agent works longer than that, ninety minutes without the line.
 
 ## Step 7: report
 

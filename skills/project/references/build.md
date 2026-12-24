@@ -164,14 +164,24 @@ that do not depend on it, if there are any.
 
 - The user asks how far it is: `wcc progress`, which names the step, the
   plans done, each agent and long command running with its last step,
-  and when something last happened.
+  the long runs of each plan with how they ended and the last line of
+  the one going, and when something last happened. Answer from that;
+  the phase's logs and worktrees are not yours to read.
 - The user noticed something in what is built: Check takes it and writes
   it to FEEDBACK.md; the next phase records it at its start.
 - The user wants to tell the running phase something now: send it to the
   session `wcc-phase-<id>` with SendMessage, in the user's words, in
   English. It reads the message at its next step.
-- The user wants to stop: `wcc phase-stop <id>`. The phase resumes at
+- The user wants to stop: `wcc phase-stop <id>`, which also ends what
+  the agents of the phase started, its long runs and the containers of
+  its plans, and prints what is left; pass that on. The phase resumes at
   its check marks when it is started again.
+- The user wants a phase that is not merged gone: `wcc phase-drop <id>`
+  says what it would remove (worktrees, branches, the phase folder), and
+  with `--yes`, on the user's word, removes it and prints what it could
+  not. Report by that output, never from memory. It leaves the documents
+  as they are: what becomes of the phase's requirements and its roadmap
+  entry is a change (`change.md`).
 - The user wants something larger than a question: a new feature, a
   change to the documents, a discussion with several rounds. It gets a
   session of its own, because this one is woken after every phase and
@@ -187,6 +197,14 @@ that do not depend on it, if there are any.
 - The context reminder names the upper level: nothing stops. As long as
   the user writes nothing, go on from phase to phase as before. From the
   user's next message on, a fresh session is offered, see below.
+- `wcc progress --wait` returned `over the plan limit`: the phase goes
+  on, and an agent of it has worked longer than a plan should. The lines
+  `Runs:` say how its long runs went. If one plan has three or more
+  failed runs, or the same run failed twice in a row with nothing passed
+  between, tell the phase (SendMessage, as above) to end that plan as
+  one that cannot be finished, with what it knows, and to finish the
+  rest; otherwise leave it. If the user is there, say in two lines what
+  is going on. Then wait again; the limit speaks once per span.
 - `wcc progress --wait` returned that the phase may hang: show its lines
   and ask whether to stop it or to leave it; if it is left, wait again.
 

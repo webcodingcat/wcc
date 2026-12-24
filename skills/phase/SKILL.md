@@ -83,10 +83,13 @@ where the project stands, in its fields and at most a few lines more
 
 Everything that reaches this session is sent again with every later call,
 for the hours the phase runs. Build, test and lint output goes to a file
-in `phases/<id>/logs/`, written while the command runs and not at its end
-(`> <file> 2>&1`, or `| tee <file>`): whoever follows the phase tells a
-long run from a hang by that folder growing. Read the summary and the
-failures only. Give agents references, not
+in `phases/<id>/logs/`, written while the command runs and not at its end:
+whoever follows the phase tells a long run from a hang by that folder
+growing. A command of more than a few minutes is started with `wcc run
+<id> <name> -- <command>` (`<name>` one word: `unit`, `lint`, `e2e`,
+`ci`), which writes there, waits up to nine minutes and says how the run
+ended or that it still runs; `wcc run <id> <name>` waits again. Read the
+summary and the failures only. Give agents references, not
 copies: the plan ID and the phase folder, not the plan text, the rows or
 the sections. Agents return a short result in a fixed form; ask for nothing
 more. When an agent is "waiting on its own background work", end
@@ -265,8 +268,9 @@ user would want to know is enough.
     no way around the refusal: the check decides anew for your call, in
     the user's view. Commit
     the documents. Then
-    start the unit suite and the linter over the whole project in the
-    background, output to `phases/<id>/logs/`, with the end-to-end selection of
+    start the unit suite and the linter over the whole project, each with
+    `wcc run <id> <name> --wait-seconds 5 -- <command>` so they run while
+    you go on, with the end-to-end selection of
     `references/e2e.md`. Note for each of these runs the commit it ran on
     and how long it took: the result names them under `Checks:`. The phase
     is closed only when the full unit suite and the linter were green on
@@ -295,7 +299,7 @@ user would want to know is enough.
     "Repository" in SPEC.md names a host, push the base branch to it, and
     nothing else: `main` gets only what Release merges. If it names a CI,
     wait for the run of that push with the waiting command of its tool,
-    in the background, output to `phases/<id>/logs/`, for at most thirty
+    started with `wcc run <id> ci`, for at most thirty
     minutes. A red run is a failure of this phase: fix it like a failure
     of the suite, on a branch of its own that is merged and pushed again,
     and wait for the new run. Where the cause lies outside the project (a

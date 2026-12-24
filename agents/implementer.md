@@ -82,14 +82,17 @@ you return wakes the main session again and again.
 
 - Up to about nine minutes: run it in the foreground with a matching
   `timeout` (at most 600000 ms).
-- Longer, such as an end-to-end run: start it in the background with its
-  output in a file in `logs/` of the phase folder, written while it runs
-  (whoever follows the phase tells a long run from a hang by that file
-  growing), and a last line with its exit code (`... > "$LOG" 2>&1;
-  echo "EXIT=$?" >> "$LOG"`), then wait in the foreground with `until grep
-  -q '^EXIT=' "$LOG"; do sleep 20; done; tail -n 40 "$LOG"` and a timeout of
-  600000 ms; call it again if it runs out. Do not start a call with
-  `sleep`, and do not use `tail -f` or `Monitor`.
+- Longer, such as an end-to-end run: `wcc run <plan ID> <name> --
+  <command>` from your worktree, with one word for what runs (`unit`,
+  `e2e`, `scan`). It starts the command with its output in `logs/` of
+  the phase folder, waits up to nine minutes and prints how the run
+  ended with the end of its output, or that it still runs; then wait
+  again with `wcc run <plan ID> <name>`, as often as it takes, each call
+  with a timeout of 600000 ms. Whoever follows the phase sees the run,
+  its number and the earlier ones. The tool counts the failed long runs
+  of your plan: when it says the repair attempts are used up, stop and
+  report. `wcc run <plan ID> <name> --stop` ends a run. Do not start a
+  call with `sleep`, and do not use `tail -f` or `Monitor`.
 - Before you return, stop every background command of yours (`TaskStop`).
 
 ## Result
