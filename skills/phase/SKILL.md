@@ -139,7 +139,8 @@ command, without reading them, and delete them. A group marked
 `(experiment)` goes to the `feasibility-checker` instead, with the phase
 ID and its group, counted with the researchers; write its result into
 `research/EXPERIMENTS.md`, one entry per checked assumption with what is
-needed to repeat the check, and delete `research/experiments/`. Then
+needed to repeat the check and its marks `tried` and `proposed, not
+tried` as they are, and delete `research/experiments/`. Then
 continue the planner with `RESEARCH.md` and the new `EXPERIMENTS.md`
 entries. Without research, use its first result.
 
@@ -185,7 +186,9 @@ user would want to know is enough.
    waves, tasks, sizes and `Reads:`, and the shared "Interfaces") and the
    test map `phases/<id>/TESTS.md`, and returns the waves. Its result is
    what you coordinate with. Record its decisions in DECISIONS.md. Plans it
-   marked `[!]` are plans that cannot be finished. For a feedback,
+   marked `[!]` are plans that cannot be finished; a question it marked
+   them with, also one about a success criterion, goes under "Open
+   decisions". For a feedback,
    backlog, tooling or need phase, also give it the path of
    `references/feedback.md`, `references/backlog.md`,
    `references/tooling.md` or `references/needs.md` of this skill; it
@@ -244,8 +247,10 @@ user would want to know is enough.
 
    Commit, then run the `code-reviewer` once with the plan ID (or the
    group), the phase folder and the commits, fixes of failures outside the
-   plan included. Fix blockers, write
-   decisions to "Open decisions", and take backlog items in as
+   plan included, and with what the implementer returned under `Not run:`
+   and `Accepted:`. Fix blockers, write
+   decisions to "Open decisions", record each wide exception the review
+   let pass in DECISIONS.md with what it leaves out, and take backlog items in as
    `references/backlog.md` says: most reviews add none. Then `wcc plan
    tick <plan ID>` marks the plan and its tasks `[x]`. No second review
    round.
@@ -301,7 +306,8 @@ user would want to know is enough.
 
 ## Plans that cannot be finished
 
-A plan gets three repair attempts after its first implementation. It stops
+A plan gets three repair attempts after its first implementation; a
+failed run of more than about ten minutes is one of them. It stops
 at once when a stop condition of the project CLAUDE.md is met. Do not end
 the phase then: mark it `[!]` with the reason and what was tried, leave its
 branch unmerged, skip the plans that depend on it and finish all others.
@@ -419,12 +425,14 @@ Blocked: <plan, reason and the exact decision or action needed, or none>
 Needs: <per plan that waits for another project: the plan, that project as "References" in SPEC.md names it, and what it lacks in one sentence that stands on its own; or none>
 Manual checks: <how many this phase added>
 Checks: <unit, linter, e2e and CI, each with its result and the commit it ran on>
+Accepted: <findings of a check taken as none: how many, the file that lists them, and each wide exception; or none>
 Not committed: <files left untouched in the working tree, or none>
 Left over: <worktree folders that could not be removed and why, or none>
 ```
 
 `Checks:` is one line and says what was really run, so the reader need
-not trust a "green": for the unit suite its number of tests, the result,
+not trust a "green": for the unit suite its number of tests, how many of
+them were skipped, the result,
 the duration of the full run and the short commit, with `(head)` when
 nothing but planning documents changed after that commit (`git diff
 --quiet <commit> HEAD -- . ':!.project'` says so: the close itself still
@@ -435,4 +443,5 @@ were selected and their result; for the CI `green`, `red` with the job,
 `not awaited` with the reason, or `none`. For example: `Checks: unit 1105
 green in 11:49 at 9dc1773 (head); linter green at 9dc1773 (head); e2e 7 of
 24 selected, green; CI green`. A check that did not run is named as not
-run.
+run, and one that skipped, cut off or refused a part nobody decided to
+leave out is not green.

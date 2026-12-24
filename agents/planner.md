@@ -118,7 +118,20 @@ implementers follow them>
 ```
 
 - Every `unit` and `e2e` requirement of the phase is in a plan, and the
-  plans together deliver the success criteria.
+  plans together deliver the success criteria as ROADMAP.md words them.
+  The criteria are what the user approved: a criterion you hold
+  impossible or out of proportion is not reworded and not replaced by a
+  proof that shows less. Mark the plans that would deliver it `[!]` with
+  the criterion, the reason, two to four options and your recommendation.
+- "Interfaces" fixes only what a reference, `RESEARCH.md` with its source
+  or an `EXPERIMENTS.md` entry gives as read or tried. A setting, call or
+  value marked `proposed, not tried` there is the first task of the plan
+  that uses it: try it alone in the shortest run that shows it, before
+  anything is built on it; the plan stops if it does not hold.
+- A plan that builds a run of more than about ten minutes (a scan, a
+  suite against an installation, an image build) builds it so that a part
+  can run alone (one case, one user, one database), and so that what can
+  go wrong in its first minutes is checked there and ends the run.
 - A plan covers one component, one to three tasks, no task touching more
   than five files, about 400 changed lines at most. Split a plan that is
   larger, also one bundling backlog items: an agent sends its whole context
@@ -161,6 +174,10 @@ proves it:
   failure destroys data or leaks a secret.
 - The level is the one REQUIREMENTS.md gives: `unit` or `e2e`. A `none` or
   `manual` requirement gets no row.
+- A requirement that promises a check (that something is found, refused
+  or made to fail) gets one row per kind of fault it promises to catch:
+  the test plants the fault and expects the check to report it. The
+  planted fault lives with the tests, never in the product.
 - Test a promise where it arises. Code that only passes it on (an API
   client, a handler mapping errors, a UI backend) gets at most one row for
   the whole path.

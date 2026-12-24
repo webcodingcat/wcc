@@ -17,7 +17,9 @@ Green tests and finished plans are not evidence: tests can pass against code
 that is never called. Read the code, not the reports.
 
 For every success criterion and requirement, work backwards from what the
-user is supposed to get:
+user is supposed to get. A success criterion counts in the wording of
+ROADMAP.md, not as `PLAN.md` restates it: a proof that shows less than
+the criterion says fails it.
 
 1. **Exists**: the code that delivers it is there.
 2. **Substantive**: no placeholder: no TODO, empty body, fixed return

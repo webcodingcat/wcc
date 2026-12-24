@@ -40,7 +40,12 @@ the turn with it:
     run.
   - `unit`: logic, validation, mapping, formats. Seconds.
   - `none`: wiring, registration, configuration or data types that the
-    tests of the behaviour around them cover. No test of its own.
+    tests of the behaviour around them cover. No test of its own. Never
+    for a requirement that promises that something is found, refused or
+    made to fail (a check, a gate, a limit): that is behaviour, and with
+    `none` only whoever builds it would show that it works. It is `unit`
+    or `e2e`, proven by a fault planted for each kind it promises to
+    catch.
   - `manual`: only what no test can judge (a look, a feel); the user checks
     it at the end of the milestone.
   Choose the cheapest level that proves the promise. For a large project,
@@ -87,6 +92,10 @@ Use the templates in `../assets/`.
   email", not a feature with a list of details. A feature with several
   promises becomes several requirements. IDs are a category prefix and a
   number (`AUTH-01`), grouped by category, never changed or reused.
+- A requirement says what holds, not which tool shows it: "no address
+  answers without a login", not "a scanner attacks the installation". The
+  tool is a choice of the stack or of the phase, and a requirement that
+  names it is fulfilled by running the tool, whatever the tool looked at.
 - Every requirement of the milestone states its test level.
 - Detail the first milestone. What the target vision will need goes under
   "Later" without a level; what is excluded under "Out of scope" with the

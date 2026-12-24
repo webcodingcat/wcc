@@ -49,7 +49,8 @@ The words wcc uses:
   `does not fit, see plan`, "Findings", "Findings from manual testing",
   "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`, `N<n>`, `Needs:`, `needs <project>:`,
   `WORKSPACE.md`, "In flight", `wcc workspace`,
-  "Checkout setup", `Quiet limit:`, `Checks:`, `Left over:`,
+  "Checkout setup", `Quiet limit:`, `Checks:`, `Left over:`, `Accepted:`,
+  `Not run:`, `tried`, `proposed, not tried`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
   `Context`/`Options`/`Recommendation`/`Affects`, "Open manual checks",
   "Open decisions", `Start`/`Setup`/`Steps`/`Expected`, `Cost of change`,
@@ -757,6 +758,78 @@ own. Read them as the modes and steps of `/wcc:project` they became.
 - **Findings about the tests get no tests about the tests.** The proof is
   that existing tests stay green, plus a measurement.
 
+### Checks a project builds
+
+Phase 39 of the fourth project was to add a scanner against the running
+installation, an analysis that follows input through the code and a
+code-scanning workflow. It ran twelve hours, the user stopped it and had
+everything deleted. What follows is what the plugin let happen; 0.44.0
+holds the rules, 0.45.0 the tool.
+
+- **A check starts from what it protects.** The user had asked whether
+  penetration tests and fuzzing make sense. The session answered with a
+  tool, and three minutes after "yes, build it in" the requirement read
+  "a scanner attacks the installation, logged in as the administrator".
+  The review of a change that adds phases was left out "because it is
+  only one requirement". Half a day into the phase the user asked what
+  an attack protects when the attacker is the administrator anyway; they
+  had wanted the data protected against the unauthorised and against
+  accounts with few rights. So a change that adds a check first shows
+  what is protected against whom, what the check can and cannot show,
+  what it costs and what is there already, and a requirement says what
+  holds, never the tool. The project then planned fast tests over every
+  address instead, which answer the user's question in seconds.
+- **Whoever builds a check does not prove it alone.** All five
+  requirements had the level `none`, which is for wiring: no row in the
+  test map, no test-writer. The implementer built the scan and showed
+  once, by hand, that it fails. `wcc tests` printed "0 rows, 0 without a
+  test", and the phase called that right. Every rule against SQL
+  injection was skipped by a wrong setting through two passing runs and
+  two reviews. A requirement that promises that something is found or
+  refused is behaviour: a test-writer plants the fault before the check
+  exists.
+- **Success criteria are not reworded.** The roadmap said "a planted
+  finding of medium risk makes the run fail"; the planner made it "one
+  accepted entry taken out of the accept list", which shows that the
+  list works and nothing about the scanner. A planted injection would
+  have shown the skipped rules in the first run. A criterion the planner
+  doubts is the user's question, and the verifier and the reviewer hold
+  the proof against the roadmap's wording.
+- **Green means it ran.** The scanner logged "skipped plugin" and
+  "invalid value" for its own configuration and cut eight attack rules
+  off after three minutes each; the runs passed and were reported green.
+  The cap came from the experiment and was recorded nowhere. Whoever
+  reports a run names what it skipped, cut off or refused, a limit that
+  costs coverage is a decision, and the reviewer of a plan that builds a
+  check reads the log of its run.
+- **Research says what it tried.** The feasibility-checker ran its
+  experiment with one setting and proposed the opposite one without
+  running it; the planner fixed the proposal under "Interfaces", and the
+  implementer built it with names the tool does not know. Results mark
+  what was tried and what is only proposed, and a proposal is the first,
+  short task of the plan that uses it.
+- **The builder does not judge the findings.** All findings of the
+  scanner and 120 of the analysis were ruled false positives by the
+  Sonnet implementers that had to finish their plans; ten exceptions
+  silenced the analysis, one of them "nearly all of the file findings",
+  and the review passed in a minute. The reviewer checks each reason in
+  the code. The first rule sent every exception wider than one place to
+  the user; they asked whether the reviewer could not judge that first,
+  so it passes what can hide nothing, has the rest narrowed, and only
+  what cannot be narrowed becomes an open decision.
+- **A long run is not repeated to see.** One plan made ten scan runs;
+  three of 32 minutes failed on the same abort, one after a change of
+  the logging only. The runner had no way to scan one user alone, so
+  every attempt began again with the two others. "Three repair attempts"
+  was there and read as not counting experiments. Each failed run of
+  more than about ten minutes counts, the cause is shown with the
+  shortest command first, and a plan that builds such a run builds it so
+  a part runs alone.
+- **Agents do not push.** A plan pushed a throwaway branch with a
+  planted injectable workflow to the public repository, to see the
+  code scanning find it, and deleted it; the coordinating session later
+  told the user that nothing of the phase had ever been on the host.
+
 ### Implementation
 
 - **One milestone per run, started by the user.** Every phase reads the
@@ -1087,6 +1160,8 @@ asks only where a line could be a rule of the project.
 | Number of agents at the same time | "four" in steps 7 and 8 and in "Prepare" of `skills/phase/SKILL.md` |
 | How tests are planned and how many | Step 2 of `agents/planner.md` (test map), `agents/test-writer.md`, "Tests" in `project-CLAUDE.md` |
 | End-to-end rules, what runs when | `skills/phase/references/e2e.md`, "Tests" in `project-CLAUDE.md` |
+| What is asked before a check is planned | "A check" in `references/change.md`; the rule for `none` and for naming no tool in `references/design.md` |
+| How a check is proven, what counts as green, who accepts a finding | Step 2 of `agents/planner.md` (rows for planted faults), step 4 of `agents/implementer.md`, the blockers of `agents/code-reviewer.md`, "After the phase" in `skills/phase/SKILL.md` |
 | Stricter or looser reviews | `agents/code-reviewer.md`, `agents/verifier.md`, `agents/spec-reviewer.md` |
 | What enters the backlog, how it is worked off | `skills/phase/references/backlog.md`, the reviewer and verifier, "Backlog" in `references/change.md`, template `BACKLOG.md` |
 | Manual checks and findings | `references/check.md`, `skills/phase/references/feedback.md`, "Manual requirements" in `skills/phase/SKILL.md` |
@@ -1210,7 +1285,8 @@ vision (a re-implementation of an existing API with many resource types).
    have not run either. A session in a workspace gets no context
    reminder: the hook starts only where `.project/STATUS.md` exists. How
    a project gets the unreleased state of the one it builds on is left
-   to "References" in its SPEC.md and has not been tried.
+   to "References" in its SPEC.md and has not been tried. The rules of
+   0.44.0 for checks a project builds have not run in a phase.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of

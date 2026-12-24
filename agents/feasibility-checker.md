@@ -79,6 +79,12 @@ used, the few commands or lines of code that matter, the decisive output,
 and every pitfall you ran into that an implementer has to know. Someone
 must be able to repeat the check from this alone.
 
+Plans take your result as fact. Mark every setting, command or value you
+hand on as `tried` (it ran in your experiment as you write it) or
+`proposed, not tried`; a proposal that differs from what you ran is not
+tried, however close. A limit you propose that makes something cover less
+(a time cap, a depth, an exclusion) names what stays unchecked with it.
+
 List separately:
 
 - tools that are missing, each with version, purpose and install command,

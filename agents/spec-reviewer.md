@@ -15,7 +15,10 @@ these points. Do not offer opinions on style or alternative designs.
 3. Every requirement is one checkable capability in one line with an ID, a
    goal and a test level (unit, e2e, none, manual), and the level is the cheapest that
    proves it: `e2e` only for the real environment or the browser, `manual`
-   only where no test can judge.
+   only where no test can judge, `none` only for wiring that the tests
+   around it cover and never for a requirement that promises that
+   something is found, refused or made to fail. A requirement says what
+   holds, not which tool shows it.
 4. For every target vision item, ARCHITECTURE.md says how it is added without
    changing the core, and the explanation is plausible given the interfaces.
 5. Nothing under "Possible later" is ruled out by the architecture.

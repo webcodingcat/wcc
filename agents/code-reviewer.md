@@ -40,6 +40,20 @@ interface (API, file format, command line, configuration) keeps it.
   weakened test, a test that does not check its row, tests for cases the
   map does not list, or a copy of a helper that already exists. A test
   under `Adjusts:` may change what it uses, not what it checks.
+- a check that looked at less than it claims. For a plan that builds or
+  changes a check (a scanner, an analysis, a gate, a test runner), read
+  the log of its last run, named in the implementer's result, for parts
+  skipped, cut off or refused and for warnings about its configuration,
+  and compare what the plan showed as proof with the wording of the
+  success criterion and the rows of the map: a proof that shows less
+  fails it.
+- an accepted finding that is one after all. Check each reason under
+  `Accepted:` in the code, following the path. An exception wider than
+  one place (a kind of finding, a file, a folder, a source of input)
+  passes only when the code shows it can hide nothing real, as with
+  fixtures or code of others; otherwise the fix is to narrow it to the
+  places. One that cannot be narrowed and could hide a real finding
+  later is a decision, with what stays unchecked.
 - unnecessary code the plan added or left without a caller, when the
   repository proves it cannot be needed: a guard against a state the code never reaches, a check already
   made elsewhere on the same path, an option or parameter nothing sets, a
@@ -77,6 +91,9 @@ Return, in English:
   affects
 - Backlog: one line each, `<severity>: <component>: <what goes wrong for
   whom>`, severity `security`, `data`, `bug` or `later`
+- Accepted: only if the plan excepted findings of a check: how many you
+  confirmed as none, and each wide exception you let pass with what it
+  leaves out and why that hides nothing
 
 If there are no blockers, say so in one line. There is no second round, so
 be complete the first time, and short: one sentence per item. Nothing beyond that: no logs, no code, no

@@ -54,6 +54,23 @@ and prints its ID; write what to improve into `phases/T<n>/PLAN.md` under
 command that measures it. It needs no requirement. If the status is
 `DONE`, `wcc set-status READY`.
 
+## A check
+
+When the change is a check of the project (a scanner, an analysis of the
+code, tests that go over everything, a gate in the CI or the release),
+nothing is written before the user has confirmed what it is for. Show in
+a few lines, and end the turn with them:
+
+- what is to be protected, and against whom: who attacks or errs, and
+  with which access (nobody logged in, an account with few rights, an
+  administrator)
+- what the proposed check can show of that, and what it cannot
+- what it costs: to build, per run, and how often it runs
+- what the project already has towards the same goal
+
+Propose the cheapest check that shows it. The requirements that follow
+say what holds and get a test level by the rules in `design.md`.
+
 ## Steps
 
 1. Classify the change:
@@ -95,7 +112,8 @@ command that measures it. It needs no requirement. If the status is
    already built, schedule a phase for it. If the change brings a new library, API or
    tool, let the `researcher` agent check it first and take its version by
    the rule in `design.md`. If it
-   adds a component or phases, run the `feasibility-checker` with the new
+   adds a component or phases, a single phase with a single requirement
+   included, run the `feasibility-checker` with the new
    requirement IDs and the sections the change added, as
    `elaboration.md` says, then the `spec-reviewer` with the new and changed
    requirement IDs and phases, and fix what it finds before step 7. Run `wcc check`

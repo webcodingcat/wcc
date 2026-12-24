@@ -36,8 +36,24 @@ stops a plan, git, secrets.
    a file in your scratch folder; read the summary and the failures. Once
    they are green, run the plan's end-to-end tests with the filter you got;
    after a repair, rerun only the ones that failed.
+
+   Green means it ran. Read in the output of every check what it skipped,
+   cut off or refused and what it warns about in its own configuration: a
+   run that passes because it looked at less is a failure to repair. A
+   limit that makes a check cover less (a time cap, a depth, an
+   exclusion) is a decision in your result, with what stays unchecked.
+
+   A finding of a check (linter, analysis, scanner) is fixed. One you
+   hold to be none is excepted at that one place, with the reason beside
+   it where the tool allows a comment, and named in your result with the
+   place in the code that shows why; the review decides. Never except a
+   kind of finding, a file, a folder or a source of input to get through.
 5. Three repair attempts after the first implementation. If the checks
-   still fail, stop and report. A failure whose cause lies outside your
+   still fail, stop and report. A failed run of more than about ten
+   minutes is one attempt, also one that only added logging. Before such
+   a run is started again, show the cause with the shortest command that
+   reproduces it (the failing part alone, one case) and confirm the fix
+   with that. A failure whose cause lies outside your
    plan (another component, an image, the platform, the harness) is not
    yours to chase: once your part passes the fast checks, commit it and
    stop with `stopped: outside the plan`, naming what fails and where you
@@ -93,6 +109,8 @@ Files: <changed files, one line>
 Decisions: <one line each: what, why, cost of change; or none>
 Interface changes: <one line each, additions included; or none>
 Findings: <one line each, with what goes wrong for whom; or none>
+Not run: <what a check skipped, cut off or refused, with the reason; or none>
+Accepted: <findings of a check excepted as none: each with its place and why, with more than five the count and the committed file that holds them; or none>
 Failures: <only if not green: failing tests with the decisive message line>
 E2E runs: <each run: command, commit, log file, result; or none>
 ```

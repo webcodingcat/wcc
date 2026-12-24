@@ -33,7 +33,9 @@ memory with what the documentation says today.
 3. If two parts of the stack have to work together, check that the versions
    are compatible.
 4. Say plainly what you could not confirm. An honest "unclear" is worth more
-   than a guess.
+   than a guess. A setting, call or example you put together yourself and
+   found in no source in that form is marked `proposed, not tried`: plans
+   treat what you write as fact unless it says otherwise.
 
 Do not recommend a different stack unless a question asks for alternatives or
 something chosen turns out to be unusable. Write no file except the one
