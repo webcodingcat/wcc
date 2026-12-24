@@ -504,6 +504,13 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   project the user confirmed the shared router on purpose). The rule
   stands in the project CLAUDE.md, so it holds for every list in every
   skill.
+- **A line says what it means, and a message asks what a person can
+  hold.** After the read of the fourth project's unused code a session
+  put about thirty decisions into one message, answerable with "all as
+  recommended", many as the codes of the report it had read: "B7, B9",
+  "C10, C11 `property_info.yaml`". The user could not tell what was
+  meant. A code is a handle for the answer, and what nobody would decide
+  otherwise is done and reported.
 - **Lists hold only what is open.** In the reference project's
   twenty-fifth phase about half of the list repeated what a requirement,
   a decision of the day before and ARCHITECTURE.md already settled (the
@@ -777,7 +784,10 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   product code holds only what the product uses. A place where a test
   replaces something stays allowed when the product passes through it
   with the real thing, because a clock or a path that can be passed in
-  is ordinary design.
+  is ordinary design. The session that then planned the checks proposed
+  none for queries put together from input, because tests do not read
+  source files; the project's code analysis ran in every build. "A
+  check" names it since.
 
 ### Checks a project builds
 

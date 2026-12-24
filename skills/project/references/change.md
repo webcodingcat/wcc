@@ -68,7 +68,10 @@ a few lines, and end the turn with them:
 - what it costs: to build, per run, and how often it runs
 - what the project already has towards the same goal
 
-Propose the cheapest check that shows it. The requirements that follow
+Propose the cheapest check that shows it. What is decided by the source
+alone (how a query is put together, where output is left unescaped) is a
+rule of the code analysis or the linter the project already runs, not a
+test: tests do not read source files. The requirements that follow
 say what holds and get a test level by the rules in `design.md`.
 
 ## Steps
