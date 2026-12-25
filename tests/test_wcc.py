@@ -1287,6 +1287,25 @@ class EntryTests(ProjectCase):
         self.run_cli("tidy", "--yes", "--days", "0")
         self.assertNotIn("E5 ", self.run_cli("list", "experiments")[1])
 
+    def test_entries_written_into_the_format_block_are_read_and_named(self):
+        path = self.pdir / "DECISIONS.md"
+        new = ("## 2026-02-01 The page is cached\n\n- Type: decision\n- Phase: 02\n- What: Cached.\n"
+               "- Why: Speed.\n- Cost of change: medium\n\n"
+               "## 2026-02-02 The label is short\n\n- Type: decision\n- Phase: 01\n- What: Short.\n"
+               "- Why: Room.\n- Cost of change: low\n\n")
+        path.write_text(path.read_text().replace("```\n## <date>", "```\n" + new + "## <date>", 1))
+        listed = self.run_cli("list", "decisions")[1]
+        self.assertIn("The page is cached", listed)
+        shown = self.run_cli("show", "page is cached")[1]
+        self.assertIn("Cost of change: medium", shown)
+        self.assertNotIn("<short title>", shown)
+        self.assertIn("2 entries stand inside the code block", self.run_cli("check")[1])
+        self.assertIn("removed: 3 decisions", self.run_cli("tidy", "--yes")[1])  # a bare phase number counts
+        text = path.read_text()
+        self.assertLess(text.index("## <date> <short title>"), text.index("The page is cached"))
+        self.assertNotIn("The label is short", text)
+        self.assertNotIn("stand inside the code block", self.run_cli("check")[1])
+
     def test_status_says_when_tidying_is_worth_it(self):
         self.assertNotIn("Tidy:", self.run_cli("status")[1])
         with mock.patch.object(cli.entries, "WORTH", 5):

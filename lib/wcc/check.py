@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 from typing import List, Tuple
 
-from . import docs, terms
+from . import docs, entries, terms
 
 PLACEHOLDER_RE = re.compile(r"<(?:[a-z][^<>\n|]*|\.\.\.)>")
 FENCE_RE = re.compile(r"^[ \t]*```.*?^[ \t]*```[ \t]*$", re.S | re.M)
@@ -74,6 +74,12 @@ def check_documents(pdir: Path) -> Tuple[List[str], List[str]]:
 
     if (pdir / "DECISIONS.md").exists():
         _check_decisions(pdir, errors)
+        inside = entries.in_format_block(pdir / "DECISIONS.md", entries.DECISION_RE)
+        if inside:
+            warnings.append(
+                f"DECISIONS.md: {inside} entries stand inside the code block that shows the format; "
+                "move them below it"
+            )
     if (pdir / "REQUIREMENTS.md").exists() and (pdir / "ROADMAP.md").exists():
         _check_coverage(pdir, errors, warnings)
     return errors, warnings

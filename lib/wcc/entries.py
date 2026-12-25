@@ -50,23 +50,45 @@ class Entry:
 
 
 def load(path: Path, pattern: re.Pattern) -> Tuple[str, List[Entry]]:
-    """The text before the first entry, and the entries."""
+    """The text before the first entry, and the entries. An entry written
+    into the code block that shows the format is an entry all the same;
+    what follows it of the block is head."""
     if not path.exists():
         return "", []
     head: List[str] = []
     entries: List[Entry] = []
-    fenced = False
+    fenced = format_block = to_head = False
     for line in docs.read(path).splitlines(keepends=True):
         if line.lstrip().startswith("```"):
             fenced = not fenced
-        m = None if fenced else pattern.match(line.rstrip("\n"))
+            format_block = fenced and (not entries or to_head)
+        m = pattern.match(line.rstrip("\n")) if format_block or not fenced else None
         if m:
             entries.append(Entry(m.group(1), m.group(2), line))
-        elif entries:
+            to_head = False
+        elif format_block and entries and line.startswith("## "):
+            to_head = True
+            head.append(line)
+        elif entries and not to_head:
             entries[-1].text += line
         else:
             head.append(line)
     return "".join(head), entries
+
+
+def in_format_block(path: Path, pattern: re.Pattern) -> int:
+    """How many entries stand inside the code block that shows the format."""
+    count, fenced, seen = 0, False, False
+    for line in docs.read(path).splitlines() if path.exists() else []:
+        if line.lstrip().startswith("```"):
+            if fenced:
+                return count
+            fenced = True
+        elif fenced and pattern.match(line):
+            count += 1
+        elif not fenced and pattern.match(line):
+            return 0
+    return count
 
 
 def decisions(pdir: Path) -> List[Entry]:
@@ -291,7 +313,7 @@ def decisions_to_go(pdir: Path) -> Tuple[List[Entry], List[Entry]]:
     built = _built(pdir)
     go, stay = [], []
     for entry in decisions(pdir):
-        phase = re.fullmatch(r"phase (\S+)", entry.field("Phase"))
+        phase = re.fullmatch(r"(?:phase )?(\d{2,}|[FBTN]\d+)", entry.field("Phase"))
         low = entry.field("Cost of change").lower().startswith("low")
         kind = entry.field("Type") in ("decision", "assumption")
         named = re.search(r"\buser\b", entry.text, re.I)

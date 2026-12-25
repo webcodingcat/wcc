@@ -1140,6 +1140,16 @@ holds the rules, 0.45.0 the tool.
   verifier reads that. The user also wanted the skill to notice the size by itself:
   `wcc status` prints `Tidy:` and `Large:`, and every call of
   `/wcc:project` offers the clean-up once, not Build alone.
+- **An entry inside the format block is an entry.** DECISIONS.md shows
+  its format in a code block at the top, and "newest entries first"
+  puts a new entry above the first heading, which is the sample's. From
+  the upgrade to 0.48.0 on, the sessions of the fourth project wrote 21
+  entries into that block, and the tool, which skips headings in code
+  blocks, did not list them: in phase 47 an agent asked `wcc show` for a
+  decision of phase 46 and got nothing. Since 0.53.1 the tool reads
+  them, `wcc check` warns, and `wcc tidy --yes` writes them below the
+  block. The same phases wrote `Phase: 47` where the format says `phase
+  47`; `wcc tidy` takes both.
 - **What is finished is deleted, not filed.** Full entries of finished
   phases, worked-off backlog items and revoked decisions first moved to
   ROADMAP-DONE.md, BACKLOG-DONE.md and DECISIONS-DONE.md, files no skill
