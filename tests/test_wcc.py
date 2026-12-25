@@ -1321,6 +1321,28 @@ class WorkspaceTests(unittest.TestCase):
         out = self.run_cli(self.top, "status")[1]
         self.assertIn("In flight:\n- module 03-02: needs a hook for menus from core (phase N1 there)", out)
 
+    def test_a_line_in_flight_says_what_the_other_roadmap_says(self):
+        self.run_cli(self.top, "workspace", "init")
+        path = self.top / "WORKSPACE.md"
+        path.write_text(path.read_text().replace("- none", "\n".join((
+            "- module FILE-01: needs the download with an owner from core (phase 01 there)",
+            "- module 03-02: needs a hook for menus from core (phases 02 and 03 there)",
+            "- module 03-03: needs a card from core (phases 01 and 02 there)",
+            "- module 03-04: needs a slot from core (phase N7 there)",
+            "- module: uses what phase 01 added to core, not released there yet",
+            "- notes 01-01: needs a list from elsewhere (phase 01 there)"))))
+        out = self.run_cli(self.top, "workspace")[1]
+        self.assertIn("(phase 01 there) -> phase 01 of core is done: what waited for it can be built", out)
+        self.assertIn("(phases 02 and 03 there) -> waits: phase 02, 03 of core is open", out)
+        self.assertIn("(phases 01 and 02 there) -> waits: phase 02 of core is open; phase 01 of core is done\n", out)
+        self.assertIn("(phase N7 there) -> phase N7 is not in the roadmap of core", out)
+        self.assertIn("- module: uses what phase 01 added to core, not released there yet\n", out)
+        self.assertIn("-> no roadmap of elsewhere to look it up in", out)
+        for name in ("core", "module"):
+            out = self.run_cli(self.top / name, "status")[1]
+            self.assertIn("In flight: module FILE-01: needs the download with an owner from core (phase 01 there) -> phase 01", out)
+            self.assertNotIn("notes 01-01", out)
+
     def test_an_own_claude_md_is_kept_and_extended(self):
         (self.top / "CLAUDE.md").write_text("# mine\n\nown rule\n")
         self.assertIn("appended: CLAUDE.md", self.run_cli(self.top, "workspace", "init")[1])

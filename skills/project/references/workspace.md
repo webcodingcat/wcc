@@ -27,7 +27,10 @@ and the manifest shows the dependency, add it as a change of that project
 
 ## Every call
 
-`wcc status` prints one line per project and what is in flight. Run the
+`wcc status` prints one line per project and what is in flight, each
+line with what the roadmap of the other project says about the phases it
+waits for. A line whose phases are done names work that can be built now:
+say so, with the project and the phase that was waiting. Run the
 steps "At the start of every call" of the project skill for each project
 that has something waiting there (an upgrade, a handover, a clarification),
 with `wcc --project <folder>` for the tool and the files in `<folder>/.project/`.
@@ -46,6 +49,15 @@ Then take what the user said:
   project and becomes requirements and phases there. Where a part of one
   project needs a part of another, the entry of the phase that needs it says so in
   words ("after phase 12 of core"), and it is built after it.
+- **Something that is no part of any project here** (a product of its
+  own, a module of its own, a repository of its own): look first in the
+  DECISIONS.md and `decisions/` of the projects for what was agreed about
+  it. If the documents do not say whether it is a project of its own or
+  a part of one that exists, that is the one question to ask. For a new
+  project, make its folder here, run `wcc --project <folder> init`, and
+  go on in it with Problem as the project skill describes it; it names
+  the projects it builds on under "References" in its SPEC.md, and what
+  it finds lacking in them becomes a change of that project.
 - **A wish that does not say where it belongs**: look in the
   ARCHITECTURE.md of the projects for the component it touches before you
   ask.

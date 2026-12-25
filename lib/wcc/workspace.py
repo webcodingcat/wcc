@@ -9,6 +9,7 @@ the projects. A session in one project finds its neighbours through it.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,6 +82,51 @@ def in_flight(folder: Path) -> List[str]:
     return [line[2:].strip() for line in lines[start:end] if line.startswith("- ") and line.strip() != "- none"]
 
 
+FLIGHT_RE = re.compile(r"\bfrom\s+(\S+)\s+\(phases?\s+([^)]*?)\s+there\)")
+FLIGHT_ID_RE = re.compile(r"\b(?:[FBTN]\d+|\d{2,})\b")
+
+
+def flight_state(folder: Path, line: str) -> str:
+    """What the roadmap of the other project says about the phases a line
+    of "In flight" waits for; empty where the line names none."""
+    m = FLIGHT_RE.search(line)
+    if not m:
+        return ""
+    name, ids = m.group(1), FLIGHT_ID_RE.findall(m.group(2))
+    if not ids:
+        return ""
+    try:
+        roadmap = docs.load_roadmap(folder / name / terms.PROJECT_DIR)
+    except (WccError, OSError):
+        return f"no roadmap of {name} to look it up in"
+    done, open_, gone = [], [], []
+    for phase_id in ids:
+        try:
+            (done if roadmap.find(phase_id).done else open_).append(phase_id)
+        except WccError:
+            gone.append(phase_id)
+    parts = []
+    if open_:
+        parts.append(f"waits: phase {', '.join(open_)} of {name} is open")
+    if done:
+        parts.append(f"phase {', '.join(done)} of {name} is done" + ("" if open_ or gone else ": what waited for it can be built"))
+    if gone:
+        parts.append(f"phase {', '.join(gone)} is not in the roadmap of {name}")
+    return "; ".join(parts)
+
+
+def flight_lines(folder: Path, project: Optional[str] = None) -> List[str]:
+    """The lines of "In flight", each with what the other roadmap says;
+    with a project, only the lines that name it."""
+    out = []
+    for line in in_flight(folder):
+        if project and not re.search(rf"(?<![\w-]){re.escape(project)}(?![\w-])", line):
+            continue
+        state = flight_state(folder, line)
+        out.append(f"{line} -> {state}" if state else line)
+    return out
+
+
 def init(folder: Path) -> List[str]:
     """Marks a folder as workspace; keeps the files it has."""
     if (folder / terms.PROJECT_DIR).is_dir():
@@ -132,7 +178,7 @@ def _project_line(project: Project) -> str:
 def overview(folder: Path) -> List[str]:
     out = [f"Workspace: {folder}"]
     out += [f"- {_project_line(p)}" for p in projects(folder)] or ["- no wcc project in a subfolder"]
-    waiting = in_flight(folder)
+    waiting = flight_lines(folder)
     if waiting:
         out.append("In flight:")
         out += [f"- {line}" for line in waiting]

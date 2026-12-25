@@ -90,6 +90,8 @@ def cmd_status(args: argparse.Namespace) -> int:
     if folder:
         others = [p.name for p in workspace.projects(folder) if p.path.resolve() != pdir.parent.resolve()]
         print(f"Workspace: {folder} (with {', '.join(others) or 'no other project'}); `wcc workspace` lists it")
+        for line in workspace.flight_lines(folder, pdir.parent.name):
+            print(f"In flight: {line}")
     if (pdir / terms.FEEDBACK_FILE).exists():
         print(f"Feedback: {terms.FEEDBACK_FILE} waits for the next phase")
     if (pdir / terms.HANDOVER_FILE).exists():

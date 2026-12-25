@@ -101,6 +101,12 @@ after a green one counts as green. `Left over:` names folders the user has to de
   project" before anything is asked.
 - `MANUAL_CHECK` or `DONE`: the milestone is built. Say so, and go to
   Check for the collected manual checks, then to Release.
+
+In a workspace `wcc status` prints lines `In flight:`. One that says the
+phase just closed is done means a phase of another project can be built
+now: name the project and the phase in the report. When the milestone is
+built and a line says this project still waits for phases of another,
+say that too, with the project and its phases.
 - the process ended without the fixed result, or with an error: show the last lines of `run-<id>.err` and of `wcc progress <id>`, and ask whether to start
   the phase again; it resumes at its check marks.
 

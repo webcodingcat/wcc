@@ -120,7 +120,7 @@ skills and agents call it instead of reading, counting or editing.
 
 | Command | Does |
 |---------|------|
-| `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version, worktrees not proven or left over |
+| `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version, worktrees not proven or left over, in a workspace what is in flight for this project |
 | `wcc init` | creates the project CLAUDE.md and the first files in `.project/`; keeps what exists |
 | `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py`, and `DONE` only with no manual check open (`--force` otherwise) |
 | `wcc next-id phase\|F\|B\|T\|N\|Q` | next free number, counting the `Done:` lines |
@@ -133,7 +133,7 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc phase-drop <id> [--yes]` | says what a phase that is not merged has left in the checkout (worktrees, branches, phase folder, run files) and with `--yes` removes it; refuses a done phase; leaves the documents |
 | `wcc run <plan> <name> -- <command>` | starts a long run detached with its output in `phases/<id>/logs/`, waits up to nine minutes and says how it ended or that it still runs; without a command waits again, `--stop` ends it; numbers the runs, names the commit a run began on, says for a run of the phase itself when files were not committed then, and counts the failed ones of more than ten minutes as repair attempts |
 | `wcc worktree add\|remove <plan>`, `list`, `proven` | creates the worktree of a plan in `.claude/worktrees/` on its branch, copies `.env` into it and runs "Checkout setup" of the project CLAUDE.md; runs "Checkout cleanup" in it, removes it and its merged branch without force and says what is left; lists worktrees and leftover folders; notes that the setup's trial run passed |
-| `wcc workspace`, `wcc workspace init` | the projects next to this one, each with state, next phase and repository, and what is in flight between them; marks the folder above projects as workspace |
+| `wcc workspace`, `wcc workspace init` | the projects next to this one, each with state, next phase and repository, and what is in flight between them, each line with whether the phases it waits for are done in the other roadmap; marks the folder above projects as workspace |
 | `wcc checkout-setup` | runs the "Checkout setup" commands in the main checkout |
 | `wcc progress [id]` | what that process is doing: step, plans done, agents and background commands running with their last step, the long runs of each plan with how they ended, last activity; `--follow` stays and prints, `--wait` prints the same, names every ten minutes what still runs, and returns at the end with the result, stopping a process that lingers after it, when the phase shows no sign of work (stream, `logs/`, processor time) for the quiet limit, or, with the phase going on, when an agent works longer than the plan limit |
 | `wcc hook <name>` | the hooks |
@@ -1195,6 +1195,23 @@ holds the rules, 0.45.0 the tool.
   version of the core, so the module's release was to wait for the
   core's; the user found that blocks too much while the core has no
   release at all. It is a sentence in the one question Release asks.
+- **A line in flight says when the waiting is over.** The example
+  module of the fourth project had two requirements that waited for
+  planned phases of the core, as words in its roadmap and as lines in
+  WORKSPACE.md. The core built both phases in a session of its own;
+  nobody said that the module's phase could now be built, and the core
+  reported its milestone as built while a requirement of its own waited
+  for two phases of the module. The user took the module's roadmap for
+  out of date. The tool now reads the roadmap of the other project for
+  every line, `wcc status` of a project prints the lines that name it,
+  and Build passes them on. The lines are not removed by it: they also
+  say what should not be released first.
+- **A new project can begin in the workspace.** The user brought an
+  idea for demo data into the workspace session. The rules knew wishes
+  for projects that exist and the adoption of code; the session found an
+  earlier decision that this is a module of its own, made the folder and
+  began with Problem, which was right and its own idea. `workspace.md`
+  names the way since 0.49.0.
 - **STATUS.md says where the project stands.** In the fourth project
   "Current state" had grown to 45 lines, thirty of them "Since phase
   <n>, run <command>" for the user's own installation, read again by
@@ -1402,7 +1419,11 @@ vision (a re-implementation of an existing API with many resource types).
    close; the note on files not committed did not come up. T1 brought
    the fast run from 16:41 to about 3:30 with eight processes, in four
    and a half hours and for 18 dollars, three hours of it measuring.
-   Nothing of 0.48.0 has run in a project.
+   The upgrade to 0.48.0 ran in the fourth project: it wrote
+   "Checkout cleanup" with a script of about seventy lines in the test
+   folder, tried it with a probe worktree, and named 83 old test
+   databases without deleting them. Nothing of 0.49.0 has run in a
+   project.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of
