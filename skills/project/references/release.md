@@ -5,8 +5,8 @@ of its phases. `main` gets it only here. The phase folders are not in
 git; Release deletes them, because no skill reads them any more and
 their plans and assumptions are out of date. What still
 holds lives in DECISIONS.md, ARCHITECTURE.md, `research/EXPERIMENTS.md`,
-`decisions/` and the documentation; those stay
-as they are. The milestone branch stays
+`decisions/` and the documentation; of the first and the third, what
+the built code says by now goes too (`wcc tidy`). The milestone branch stays
 for later fixes; after a feedback phase Release runs again. A project
 whose base branch is `main` itself skips the merge.
 
@@ -51,7 +51,8 @@ Find, without changing anything:
    that git does not list included, each with its size.
 5. **Merge**: whether the base branch is a milestone branch that `main`
    (or the default branch) does not contain yet.
-6. **Scratch**: `research/experiments/`, if it exists.
+6. **Scratch**: `research/experiments/`, if it exists; and what `wcc
+   tidy --days 0` says can go.
 7. **Stray files**: untracked files that `.gitignore` does not cover
    (`git status --porcelain`), each with its path and size. Look into
    each one before naming it, so the user can decide.
@@ -98,6 +99,9 @@ out of this run.
    version, if one is published. `wcc next-id` numbers new phases on from
    that line.
 3. Delete `research/experiments/` and the stray files the user agreed to.
+   Then `wcc tidy --yes --days 0`: the decisions of the built phases
+   with a low cost of change and the confirmed experiments nothing names
+   any more are in the code now, and it prints how many went.
 4. Remove each worktree with `wcc worktree remove <name>`, never by
    force. A worktree git refuses because of changes is named and kept.
    Then `git worktree prune`. A folder left over that git does not list

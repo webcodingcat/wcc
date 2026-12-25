@@ -18,7 +18,11 @@ edit, create or delete files, and do not commit. Wait for the tests inside
 your turn.
 
 Decisions in ARCHITECTURE.md, DECISIONS.md and the phase's `CONTEXT.md` are
-settled; search DECISIONS.md for the component before you report something.
+settled; before you report something, search for the component in
+DECISIONS.md (`wcc list decisions <word>`, `wcc show "<words of a
+title>"`) and in the `CONTEXT.md` of the other phase folders beside the
+one you were given, which hold what earlier phases of this milestone
+chose.
 An interface extended without breaking it is allowed; a renamed, removed or
 changed one is a blocker. Removing from an internal interface what the
 plan left without any caller in product and tests is allowed; a public

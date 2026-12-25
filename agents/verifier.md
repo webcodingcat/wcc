@@ -44,8 +44,9 @@ milestone.
 8. **Architecture true**: for every component the phase changed, compare its
    sections in ARCHITECTURE.md with the code (signatures, fields,
    endpoints, schema, formats, stated rules), searching the whole file for
-   the names. For each difference, look in DECISIONS.md, the plan and the
-   commits for what explains it.
+   the names. For each difference, look in DECISIONS.md, the plan, the
+   `CONTEXT.md` of the phase folders and the commits for what explains
+   it.
 
 Do not review style, naming or structure.
 

@@ -1176,6 +1176,86 @@ class WorktreeTests(GitProjectCase):
         self.assertEqual(code, 2)
 
 
+class EntryTests(ProjectCase):
+    """Phase 01 is done, 02 and 03 are open; phase 00 is in no roadmap any more."""
+
+    def setUp(self):
+        super().setUp()
+        def decision(title, phase, cost="low", kind="assumption", why="It is the simplest form."):
+            return (f"## 2026-01-0{len(self.made) + 1} {title}\n\n- Type: {kind}\n- Phase: {phase}\n"
+                    f"- What: {title}.\n- Why: {why}\n- Cost of change: {cost}\n\n")
+        self.made = []
+        for args in (("The button sits left", "phase 01"), ("The archive is a zip", "phase 01", "high"),
+                     ("The list is sorted by name", "phase 01", "low", "decision", "User: \"nach Namen\"."),
+                     ("The form has two fields", "phase 02"), ("Old colours", "phase 00"),
+                     ("The stack is Python", "spec"), ("Tabs go", "phase 01", "low", "approval")):
+            self.made.append(decision(*args))
+        head = "# DECISIONS\n\n```\n## <date> <short title>\n```\n\n<!-- Entries follow below this line, newest first. -->\n\n"
+        (self.pdir / "DECISIONS.md").write_text(head + "".join(self.made), encoding="utf-8")
+        def experiment(n, title, result="confirmed", status="valid", day="2026-01-02"):
+            return (f"## E{n} {title}\n\n- Result: {result}\n- Checked on: {day}, with a tool\n- By: experiment\n"
+                    f"- Status: {status}\n\nHow it was checked:\n\n```\n## not a heading\n```\n\n")
+        today = __import__("datetime").date.today().isoformat()
+        (self.pdir / "research").mkdir()
+        (self.pdir / "research" / "EXPERIMENTS.md").write_text("# EXPERIMENTS: demo\n\nWhat was tried.\n\n" + "".join((
+            experiment(1, "A zip can be appended to"), experiment(2, "The clock can be set", "refuted"),
+            experiment(3, "Locks work on the share", status="superseded (they do not, 2026-01-03)"),
+            experiment(4, "The queue keeps its order"), experiment(5, "A page renders in 10 ms", day=today),
+            experiment(6, "The login survives a restart", status="valid; repeat after phase 03"),
+            experiment(7, "Two writers do not collide"), experiment(8, "A hook can veto"))), encoding="utf-8")
+        (self.pdir / "ARCHITECTURE.md").write_text(
+            "# ARCHITECTURE\n\n## Overview\n\nTwo parts (E4).\n\n## Components\n\n### Core: storage\n\n"
+            "- Purpose: files.\n\n### Core: login\n\n- Purpose: accounts.\n", encoding="utf-8")
+        (self.pdir / "phases" / "02" / "CONTEXT.md").write_text("- storage: built as E7 found\n", encoding="utf-8")
+
+    def test_titles_are_listed_and_one_entry_is_printed(self):
+        out = self.run_cli("list", "decisions")[1]
+        self.assertEqual(len(out.splitlines()), 7)
+        self.assertIn("2026-01-02 The archive is a zip [assumption, high, phase 01]\n", out)
+        self.assertEqual(self.run_cli("list", "decisions", "NAMEN")[1].count("\n"), 1)
+        self.assertEqual(self.run_cli("list", "experiments", "clock")[1], "E2 The clock can be set [refuted; valid]\n")
+        self.assertEqual(self.run_cli("list", "architecture")[1], "Overview\nComponents\n  Core: storage\n  Core: login\n")
+        out = self.run_cli("show", "E4")[1]
+        self.assertTrue(out.startswith("## E4 The queue keeps its order\n"))
+        self.assertIn("## not a heading", out)
+        self.assertNotIn("E5", out)
+        self.assertEqual(self.run_cli("show", "AUTH-01")[1].count("\n"), 1)
+        self.assertIn("- Cost of change: high", self.run_cli("show", "archive zip")[1])
+        self.assertEqual(self.run_cli("show", "core login")[1], "### Core: login\n\n- Purpose: accounts.\n")
+        self.assertIn("### Core: storage", self.run_cli("show", "Components")[1])
+        self.assertEqual(self.run_cli("show", "E99")[0], 2)
+        self.assertEqual(self.run_cli("show", "no such title")[0], 2)
+
+    def test_tidy_removes_what_a_built_phase_no_longer_needs(self):
+        before = (self.pdir / "DECISIONS.md").read_text()
+        out = self.run_cli("tidy", "--names")[1]
+        self.assertIn("can go: 2 decisions", out)
+        self.assertIn("; 5 stay", out)
+        self.assertIn("can go: 3 experiments", out)
+        self.assertEqual((self.pdir / "DECISIONS.md").read_text(), before)
+        self.assertIn("removed: 2 decisions", self.run_cli("tidy", "--yes")[1])
+        left = [line.split(" [")[0][11:] for line in self.run_cli("list", "decisions")[1].splitlines()]
+        self.assertEqual(left, ["The archive is a zip", "The list is sorted by name", "The form has two fields",
+                                "The stack is Python", "Tabs go"])
+        self.assertIn("## <date> <short title>", (self.pdir / "DECISIONS.md").read_text())
+        # refuted, cited in ARCHITECTURE.md, checked today, to be repeated, named by an open phase
+        self.assertEqual([line.split()[0] for line in self.run_cli("list", "experiments")[1].splitlines()],
+                         ["E2", "E4", "E5", "E6", "E7"])
+        self.assertIn("Numbers up to E8 are used.", (self.pdir / "research" / "EXPERIMENTS.md").read_text())
+        self.assertEqual(self.run_cli("next-id", "E")[1].strip(), "E9")
+        self.assertIn("removed: 0 decisions", self.run_cli("tidy", "--yes")[1])
+        self.assertEqual(self.run_cli("check")[0], 0)
+
+    def test_a_release_takes_every_confirmed_experiment_nothing_names(self):
+        self.run_cli("tidy", "--yes", "--days", "0")
+        self.assertNotIn("E5 ", self.run_cli("list", "experiments")[1])
+
+    def test_status_says_when_tidying_is_worth_it(self):
+        self.assertNotIn("Tidy:", self.run_cli("status")[1])
+        with mock.patch.object(cli.entries, "WORTH", 5):
+            self.assertIn("Tidy: 2 decisions and 3 experiments of built phases can go", self.run_cli("status")[1])
+
+
 class ToolingPhaseAndStateTests(ProjectCase):
     def test_a_tooling_phase_is_inserted_and_numbered(self):
         code, out, _ = self.run_cli("insert-phase", "T", "Tooling: fast tests on several cores")

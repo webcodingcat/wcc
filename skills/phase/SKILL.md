@@ -141,7 +141,7 @@ When all are done, join the parts into `RESEARCH.md` with one shell
 command, without reading them, and delete them. A group marked
 `(experiment)` goes to the `feasibility-checker` instead, with the phase
 ID and its group, counted with the researchers; write its result into
-`research/EXPERIMENTS.md`, one entry per checked assumption with what is
+`research/EXPERIMENTS.md`, numbered on from `wcc next-id E`, one entry per checked assumption with what is
 needed to repeat the check and its marks `tried` and `proposed, not
 tried` as they are, and delete `research/experiments/`. Then
 continue the planner with `RESEARCH.md` and the new `EXPERIMENTS.md`
@@ -152,10 +152,13 @@ nothing to install yourself: the plans that need it are marked `[!]` with
 the install command, like every plan that cannot be finished.
 
 Take the planner's assumptions and technical choices as they are, without
-showing them: write them to `phases/<id>/CONTEXT.md`, one line each, and
-the assumptions also to DECISIONS.md, one entry each with `Type:
-assumption` and its cost of change, because nobody confirmed them and the
-phase folder does not outlast the milestone. In step 5, do not record a
+showing them: write them to `phases/<id>/CONTEXT.md`, one line each that
+begins with the component it concerns. An assumption whose later change
+costs more than a low price goes to DECISIONS.md as well, one entry with
+`Type: assumption` and its cost of change: nobody confirmed it, and the
+phase folder does not outlast the milestone. One with a low cost stays
+in `CONTEXT.md` alone, where the reviewers of this milestone look; after
+the release the code and its tests say it. In step 5, do not record a
 decision of the planner that only repeats one of them.
 
 A question the planner returns is one it may not decide. Write it under
@@ -188,7 +191,9 @@ user would want to know is enough.
    with both and the phase ID. It writes `phases/<id>/PLAN.md` (plans with
    waves, tasks, sizes and `Reads:`, and the shared "Interfaces") and the
    test map `phases/<id>/TESTS.md`, and returns the waves. Its result is
-   what you coordinate with. Record its decisions in DECISIONS.md. Plans it
+   what you coordinate with. Record its decisions as the assumptions
+   above: all in `CONTEXT.md`, in DECISIONS.md those that cost more than
+   a low price to change. Plans it
    marked `[!]` are plans that cannot be finished; a question it marked
    them with, also one about a success criterion, goes under "Open
    decisions". For a feedback,
@@ -341,7 +346,8 @@ is never committed, and Release deletes it: what has to outlast the
 milestone goes into DECISIONS.md, ARCHITECTURE.md or the documentation,
 and no committed file names a path inside it. Implementation agents do not edit the
 documents under "Documentation" in SPEC.md either. Agents return decisions
-and findings and you write them down. When an agent reports an interface
+and findings and you write them down: a decision with a low cost of
+change as a line in `CONTEXT.md`, any other in DECISIONS.md. When an agent reports an interface
 change, update ARCHITECTURE.md before the next plan starts, searching the
 whole file for the name. When an agent reports behaviour that contradicts
 a `valid` entry of `research/EXPERIMENTS.md`, set that entry to

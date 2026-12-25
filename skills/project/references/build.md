@@ -125,6 +125,12 @@ the next phase in the same turn. Note the duration as `- Fast tests:
 <duration>` under "Current state" in STATUS.md and say it again only when
 it has grown by half since that note.
 
+If `wcc status` prints `Tidy:`, say in the report how many decisions and
+experiments of built phases can go from the planning documents, that the
+code and the git history keep what they say, and that the user's word
+removes them. This is an offer like the one above. On a yes, between two
+phases: `wcc tidy --yes`, then commit the two files on the base branch.
+
 Never start an item of "Later" or the next milestone on your own.
 
 ## A phase needs another project

@@ -48,7 +48,7 @@ The words wcc uses:
   `Adjusts:`, `Tests:`, `TESTS.md`, `CHECKS.md`, `CONTEXT.md`, `Result:`,
   `does not fit, see plan`, "Findings", "Findings from manual testing",
   "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`, `N<n>`, `Needs:`, `needs <project>:`,
-  `WORKSPACE.md`, "In flight", `Next phase waits:`, `wcc workspace`,
+  `WORKSPACE.md`, "In flight", `Next phase waits:`, `Tidy:`, `Numbers up to E<n> are used.`, `wcc workspace`,
   "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Delivery build:`, `Checks:`, `Left over:`, `Accepted:`,
   `Not run:`, `tried`, `proposed, not tried`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
@@ -120,10 +120,12 @@ skills and agents call it instead of reading, counting or editing.
 
 | Command | Does |
 |---------|------|
-| `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version, worktrees not proven or left over, in a workspace what is in flight for this project and whether the next phase waits for another project |
+| `wcc status` | status, next phase, open checks and decisions, backlog per severity, how many entries `wcc tidy` could remove (from a hundred on), waiting handover or feedback, older project version, worktrees not proven or left over, in a workspace what is in flight for this project and whether the next phase waits for another project |
 | `wcc init` | creates the project CLAUDE.md and the first files in `.project/`; keeps what exists |
 | `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py`, and `DONE` only with no manual check open (`--force` otherwise) |
-| `wcc next-id phase\|F\|B\|T\|N\|Q` | next free number, counting the `Done:` lines |
+| `wcc next-id phase\|F\|B\|T\|N\|Q\|E` | next free number, counting the `Done:` lines; for experiments also the numbers `wcc tidy` removed |
+| `wcc list decisions\|experiments\|architecture [word …]`, `wcc show <key> …` | the titles of the entries or sections, one line each, with words only those that hold them all; one entry in full: an experiment by its number, a requirement by its ID, a decision or a section of ARCHITECTURE.md by words of its title |
+| `wcc tidy [--yes] [--names] [--days <n>]` | counts, and with `--yes` removes, the decisions of built phases with a low cost of change that do not name the user, and the experiments that are superseded, or confirmed, older than three days and named in no other document and no folder of an open phase |
 | `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present; warns when "Current state" in STATUS.md has more than ten lines |
 | `wcc tests <phase>` | looks for every test of TESTS.md in the code |
 | `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage; with `--did` sets "Last done" and "Next" in STATUS.md |
@@ -1098,6 +1100,27 @@ holds the rules, 0.45.0 the tool.
   phase; no agent had yet taken a revoked entry for valid, the rule
   came before that. An entry that revokes or changes one names it under
   `Replaces:`, and the old one is deleted.
+- **What the code says is not kept twice.** After 54 phases of the
+  fourth project, whose first milestone is the whole product,
+  DECISIONS.md had 955 entries and 386 KB and EXPERIMENTS.md 202 entries
+  and 394 KB; nothing was to be removed before the release, and the
+  user worried about the tokens. Measured over a day, 71 of 109 agents
+  read planning documents, 14 KB at the median and 106 KB at most, so
+  the cost was small and the growth was the problem: three quarters of
+  the decisions were choices of single phases at a low cost of change
+  (where a checkbox sits, how a command asks), which the code and its
+  tests say. Since 0.52.0 such a choice is written only into the
+  phase's `CONTEXT.md`, where the reviewers of the milestone look and
+  which goes with the phase folder at the release; `wcc tidy` removes
+  what is there already, at every release and before on the user's
+  word, which Build offers when `wcc status` counts a hundred. The risk
+  taken: a reviewer may report a deliberate choice of an earlier phase
+  as a fault. The user asked for the experiments too, because the code
+  confirms most of them: a confirmed one goes when no document and no
+  open phase names it, a refuted one stays, since nothing in the code
+  says what was tried in vain. The user also asked whether the tool
+  could print one entry; agents had listed headings with Grep and read
+  by line numbers, so `wcc list` and `wcc show` do it.
 - **What is finished is deleted, not filed.** Full entries of finished
   phases, worked-off backlog items and revoked decisions first moved to
   ROADMAP-DONE.md, BACKLOG-DONE.md and DECISIONS-DONE.md, files no skill
@@ -1290,6 +1313,7 @@ asks only where a line could be a rule of the project.
 | When a plan counts as too long, what a long run is | `PLAN_MINUTES` in `lib/wcc/progress.py`, `LONG_RUN_SECONDS` and `ATTEMPTS` in `lib/wcc/runs.py`; per project `Plan limit:` in the project CLAUDE.md; "While a phase runs" in `references/build.md` |
 | What a stop ends, what a removed phase takes along | `lib/wcc/phases.py` |
 | When a phase counts as quiet | `QUIET_MINUTES`, `REPORT_MINUTES`, `CPU_SHARE` in `lib/wcc/progress.py`; per project `Quiet limit:` in the project CLAUDE.md, written by step 6 of `references/prepare.md` |
+| Which decisions and experiments `wcc tidy` removes, from how many on `wcc status` says so | `decisions_to_go`, `experiments_to_go`, `DAYS` and `WORTH` in `lib/wcc/entries.py`; which assumptions a phase records where: "Prepare" in `skills/phase/SKILL.md` |
 | Length of "Current state" | `STATE_LINES_MAX` in `lib/wcc/terms.py` |
 | Work on the development environment | `skills/phase/references/tooling.md`, "Development environment" in `references/change.md` |
 | Number of agents at the same time | "four" in steps 7 and 8 and in "Prepare" of `skills/phase/SKILL.md` |
@@ -1445,7 +1469,10 @@ vision (a re-implementation of an existing API with many resource types).
    databases without deleting them. Of 0.49.0 the way of a new
    project in the workspace ran, for the demo module, and the lines in
    flight showed their state; Build has not passed one on yet. Nothing
-   of 0.50.0 or 0.51.0 has run in a project.
+   of 0.50.0, 0.51.0 or 0.52.0 has run in a project; `wcc tidy`
+   was only counted on the fourth project (681 of 949 decisions and 73
+   of 206 experiments could go), and whether reviewers find a choice in
+   the `CONTEXT.md` of an earlier phase is untried.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of

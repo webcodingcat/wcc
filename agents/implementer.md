@@ -12,8 +12,8 @@ to fix. The worktree is ready to run: its `.env` is there and the
 If it lacks something a fresh checkout needs, report that instead of
 fetching it from the main checkout. Read your entry in `PLAN.md` with its tasks, "Interfaces" there,
 your rows of the test map (`TESTS.md`, column Plan) and their tests, the
-sections, `research/EXPERIMENTS.md` entries and reference parts its
-`Reads:` line names,
+sections, `research/EXPERIMENTS.md` entries (`wcc show E<n>` prints one)
+and reference parts its `Reads:` line names,
 `CONTEXT.md` and `RESEARCH.md`. The commands of your checks are in the
 project CLAUDE.md. The planning documents are in `.project/`. The rules of the
 project CLAUDE.md apply in full: no questions, what is allowed and what

@@ -42,7 +42,8 @@ with the rejected alternatives and the sources in DECISIONS.md.
    itself needs elevated rights, write that into "Machine prerequisites".
 
    When no check waits any more, write `research/EXPERIMENTS.md` from
-   `../assets/EXPERIMENTS.md`: one entry per checked assumption, with what
+   `../assets/EXPERIMENTS.md`: one entry per checked assumption, numbered
+   on from `wcc next-id E`, with what
    is needed to repeat the check. Refer to the entry (`E<n>`) in
    DECISIONS.md wherever a decision rests on it. Then delete
    `research/experiments/`: the code of an experiment is not reused, only

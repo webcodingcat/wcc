@@ -18,9 +18,18 @@ change code, commit or switch branches.
   in SPEC.md "Stack", "References", "Accounts and secrets", "Machine
   prerequisites", "Documentation"; in ARCHITECTURE.md "Overview" and what the phase
   touches; in DECISIONS.md the entries naming a component or requirement of
-  the phase and every entry with `Cost of change: high`.
+  the phase and every entry with `Cost of change: high`. `wcc list
+  decisions <word>` and `wcc list architecture <word>` print the titles
+  of the entries and sections that hold a word, `wcc show "<words of a
+  title>"` prints one, `wcc show <requirement ID>` a requirement.
+- The `CONTEXT.md` of the other phase folders, with Grep for the
+  components the phase touches: what earlier phases of this milestone
+  chose and did not record elsewhere.
 - ROADMAP.md: the entry of the phase with its success criteria.
-- `research/EXPERIMENTS.md`: the `valid` entries on what the phase uses.
+- `research/EXPERIMENTS.md`: the `valid` entries on what the phase uses,
+  found with `wcc list experiments <word>` and read with `wcc show
+  E<n>`. An entry another document names and the file no longer has was
+  confirmed and built; the code is its record.
 - UI-SPEC.md if the phase builds user interface; the code the phase
   touches, a file of more than 400 lines by its parts.
 - Each reference under "References" in SPEC.md: the part the phase touches,

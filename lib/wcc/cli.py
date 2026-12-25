@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import List, Optional
 
-from . import check, docs, hooks, phases, progress, runs, terms, workspace, worktree
+from . import check, docs, entries, hooks, phases, progress, runs, terms, workspace, worktree
 
 
 def plugin_version() -> Optional[str]:
@@ -96,6 +96,9 @@ def cmd_status(args: argparse.Namespace) -> int:
         if nxt:
             for what in workspace.waiting(folder, pdir.parent.name, nxt.id, nxt.requirements):
                 print(f"Next phase waits: {nxt.id} for {what}, open there")
+    gone = entries.tidy_count(pdir)
+    if sum(gone) >= entries.WORTH:
+        print(f"Tidy: {gone[0]} decisions and {gone[1]} experiments of built phases can go; `wcc tidy` says which")
     if (pdir / terms.FEEDBACK_FILE).exists():
         print(f"Feedback: {terms.FEEDBACK_FILE} waits for the next phase")
     if (pdir / terms.HANDOVER_FILE).exists():
@@ -111,7 +114,26 @@ def cmd_set_status(args: argparse.Namespace) -> int:
 
 
 def cmd_next_id(args: argparse.Namespace) -> int:
-    print(docs.next_id(docs.project_dir(args.project), args.kind))
+    pdir = docs.project_dir(args.project)
+    print(entries.next_experiment(pdir) if args.kind == "E" else docs.next_id(pdir, args.kind))
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    for line in entries.listing(docs.project_dir(args.project), args.kind, args.words):
+        print(line)
+    return 0
+
+
+def cmd_show(args: argparse.Namespace) -> int:
+    pdir = docs.project_dir(args.project)
+    print("\n".join(entries.show(pdir, key) for key in args.keys), end="")
+    return 0
+
+
+def cmd_tidy(args: argparse.Namespace) -> int:
+    for line in entries.tidy(docs.project_dir(args.project), args.yes, args.days, args.names):
+        print(line)
     return 0
 
 
@@ -329,8 +351,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_set_status)
 
     p = sub.add_parser("next-id", help="the next free number")
-    p.add_argument("kind", choices=("phase", *terms.PHASE_KINDS, "Q"))
+    p.add_argument("kind", choices=("phase", *terms.PHASE_KINDS, "Q", "E"))
     p.set_defaults(func=cmd_next_id)
+
+    p = sub.add_parser("list", help="the titles of the decisions, the experiments or the sections of ARCHITECTURE.md, one line each")
+    p.add_argument("kind", choices=("decisions", "experiments", "architecture"))
+    p.add_argument("words", nargs="*", help="only entries that hold all of these words")
+    p.set_defaults(func=cmd_list)
+    p = sub.add_parser("show", help="print one entry: an experiment (E157), a requirement (AUTH-03), or a decision or section of ARCHITECTURE.md by words of its title")
+    p.add_argument("keys", nargs="+")
+    p.set_defaults(func=cmd_show)
+    p = sub.add_parser("tidy", help="say which decisions and experiments of built phases can go; with --yes remove them")
+    p.add_argument("--yes", action="store_true", help="remove; without it, only count")
+    p.add_argument("--names", action="store_true", help="name each entry that goes")
+    p.add_argument("--days", type=int, default=entries.DAYS, help="keep confirmed experiments checked in the last days (default %(default)s; 0 at a release)")
+    p.set_defaults(func=cmd_tidy)
 
     sub.add_parser("check", help="check the planning documents against each other").set_defaults(func=cmd_check)
 

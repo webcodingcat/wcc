@@ -1,7 +1,9 @@
 # DECISIONS
 
 Every decision Claude takes without asking, and every assumption, is recorded
-here, as long as it holds. Newest entries first.
+here, as long as it holds. Newest entries first. What a phase chose at a
+low cost of change stays in its phase folder (`CONTEXT.md`) and goes
+with it; `wcc tidy` removes such entries of built phases from here.
 
 Format:
 
