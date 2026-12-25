@@ -1329,6 +1329,7 @@ class WorkspaceTests(unittest.TestCase):
             "- module 03-02: needs a hook for menus from core (phases 02 and 03 there)",
             "- module 03-03: needs a card from core (phases 01 and 02 there)",
             "- module 03-04: needs a slot from core (phase N7 there)",
+            "- module 03-05: needs a page from core (phases 01 to 03 there)",
             "- module: uses what phase 01 added to core, not released there yet",
             "- notes 01-01: needs a list from elsewhere (phase 01 there)"))))
         out = self.run_cli(self.top, "workspace")[1]
@@ -1336,6 +1337,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn("(phases 02 and 03 there) -> waits: phase 02, 03 of core is open", out)
         self.assertIn("(phases 01 and 02 there) -> waits: phase 02 of core is open; phase 01 of core is done\n", out)
         self.assertIn("(phase N7 there) -> phase N7 is not in the roadmap of core", out)
+        self.assertIn("(phases 01 to 03 there) -> waits: phase 02, 03 of core is open; phase 01 of core is done\n", out)
         self.assertIn("- module: uses what phase 01 added to core, not released there yet\n", out)
         self.assertIn("-> no roadmap of elsewhere to look it up in", out)
         for name in ("core", "module"):

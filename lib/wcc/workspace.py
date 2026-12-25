@@ -84,6 +84,17 @@ def in_flight(folder: Path) -> List[str]:
 
 FLIGHT_RE = re.compile(r"\bfrom\s+(\S+)\s+\(phases?\s+([^)]*?)\s+there\)")
 FLIGHT_ID_RE = re.compile(r"\b(?:[FBTN]\d+|\d{2,})\b")
+FLIGHT_RANGE_RE = re.compile(r"\b(\d{2,})\s*(?:to|-|\u2013)\s*(\d{2,})\b")
+
+
+def _flight_ids(text: str) -> List[str]:
+    """The phases a line names; "46 to 49" stands for every number between."""
+    def spell(m):
+        first, last = int(m.group(1)), int(m.group(2))
+        if not first < last <= first + 50:
+            return m.group(0)
+        return ", ".join(f"{n:0{len(m.group(1))}d}" for n in range(first, last + 1))
+    return FLIGHT_ID_RE.findall(FLIGHT_RANGE_RE.sub(spell, text))
 
 
 def flight_state(folder: Path, line: str) -> str:
@@ -92,7 +103,7 @@ def flight_state(folder: Path, line: str) -> str:
     m = FLIGHT_RE.search(line)
     if not m:
         return ""
-    name, ids = m.group(1), FLIGHT_ID_RE.findall(m.group(2))
+    name, ids = m.group(1), _flight_ids(m.group(2))
     if not ids:
         return ""
     try:
