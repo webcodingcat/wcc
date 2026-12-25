@@ -53,6 +53,7 @@ VERSION_KEY = "wcc version:"
 QUIET_KEY = "Quiet limit:"
 PLAN_LIMIT_KEY = "Plan limit:"
 CHECKOUT_SETUP_HEADING = "## Checkout setup"
+CHECKOUT_CLEANUP_HEADING = "## Checkout cleanup"
 
 # "Current state" in STATUS.md holds its five fields and little else.
 STATE_LINES_MAX = 10

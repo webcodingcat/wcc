@@ -22,6 +22,22 @@ Format:
 
 Newest entries first.
 
+## 0.48.0 A worktree that goes takes along what it made outside its folder
+
+- Detect: the project CLAUDE.md has a section "Checkout setup" and no
+  section "Checkout cleanup", while the setup commands or the test
+  configuration make something outside the checkout's folder that is
+  named after the checkout (a test database per worktree or per test
+  worker, a volume).
+- Do: write "Checkout cleanup" after "Checkout setup", as step 5 of
+  `prepare.md` describes it, and try it once: `wcc worktree add probe-1`,
+  the fast tests there, `wcc worktree remove probe-1`, then look that
+  what the worktree made is gone and what the main checkout uses is
+  still there. Delete nothing that was there before.
+- Follow-up: tell the user what earlier worktrees have left (how many
+  databases or volumes, how much space) with the one command that
+  removes them; running it is theirs to say.
+
 ## 0.47.0 The delivery build is a check of every phase
 
 - Detect: "Build and test commands" of the project CLAUDE.md has no line

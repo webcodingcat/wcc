@@ -4,8 +4,9 @@ A worktree holds what is committed and nothing else: no `.env`, no
 installed packages. `add` makes one that runs: it copies the secret files
 (`.env`, and what the project's deny rules protect) without showing them
 to anybody and runs the commands the project CLAUDE.md
-lists under "Checkout setup". `remove` takes it away again and says what it
-could not delete; `leftovers` finds the folders git no longer knows.
+lists under "Checkout setup". `remove` runs the commands under "Checkout
+cleanup", which take away what the setup made outside the folder, takes
+the worktree away again and says what it could not delete; `leftovers` finds the folders git no longer knows.
 """
 
 from __future__ import annotations
@@ -66,9 +67,9 @@ def registered(root: Path) -> Dict[Path, str]:
     return found
 
 
-def setup_commands(root: Path) -> List[str]:
-    """The lines of the first code block under "Checkout setup" in the
-    project CLAUDE.md, without comments."""
+def setup_commands(root: Path, heading: str = terms.CHECKOUT_SETUP_HEADING) -> List[str]:
+    """The lines of the first code block under "Checkout setup" (or the
+    heading named) in the project CLAUDE.md, without comments."""
     path = root / "CLAUDE.md"
     if not path.exists():
         return []
@@ -76,7 +77,7 @@ def setup_commands(root: Path) -> List[str]:
     found = inside = False
     for line in read(path).splitlines():
         if not found:
-            found = line.startswith(terms.CHECKOUT_SETUP_HEADING)
+            found = line.startswith(heading)
         elif line.strip().startswith("```"):
             if inside:
                 break
@@ -98,18 +99,42 @@ def has_setup_section(root: Path) -> bool:
                for line in read(path).splitlines())
 
 
+def _shell(command: str, where: Path) -> subprocess.CompletedProcess:
+    shell = shutil.which("sh")
+    if shell:
+        return subprocess.run([shell, "-c", command], cwd=where, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+    return subprocess.run(command, shell=True, cwd=where, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+
+
+def run_cleanup(root: Path, where: Path) -> Tuple[List[str], bool]:
+    """Runs the "Checkout cleanup" commands in a worktree that is about to
+    go: they take away what "Checkout setup" and the runs made outside the
+    folder (a database, a volume). A command that fails is named and the
+    others still run, because the worktree goes either way. Returns the
+    lines to print and whether all of them passed."""
+    commands = setup_commands(root, terms.CHECKOUT_CLEANUP_HEADING)
+    out: List[str] = []
+    for command in commands:
+        try:
+            result = _shell(command, where)
+            failed = None if result.returncode == 0 else f"exit code {result.returncode}: {_last_line(result)}"
+        except OSError as exc:
+            failed = str(exc)
+        if failed:
+            out.append(f"left: what `{command}` removes - it failed in {where} ({failed})")
+    if commands and not out:
+        return [f"checkout cleanup: {len(commands)} command(s) run"], True
+    return out, not out
+
+
 def run_setup(root: Path, where: Path) -> int:
     """Runs the "Checkout setup" commands in a checkout. Returns their number."""
     commands = setup_commands(root)
-    shell = shutil.which("sh")
     for command in commands:
         try:
-            if shell:
-                result = subprocess.run([shell, "-c", command], cwd=where, capture_output=True, text=True,
-                                        encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
-            else:
-                result = subprocess.run(command, shell=True, cwd=where, capture_output=True, text=True,
-                                        encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+            result = _shell(command, where)
         except OSError as exc:
             raise WccError(f"checkout setup: `{command}` cannot be run in {where}: {exc}") from exc
         if result.returncode != 0:
@@ -193,15 +218,20 @@ def remove(pdir: Path, name: str) -> Tuple[List[str], bool]:
             return [f"left: {path} - git does not list it as a worktree, so it was not touched"], False
         return [f"no worktree {name}"], True
     branch = known[path.resolve()]
+    out: List[str] = []
+    clean = True
+    # git refuses a worktree with work that is not committed; one that
+    # stays keeps what its tests need
+    if not _git(path, "status", "--porcelain").stdout.strip():
+        out, clean = run_cleanup(root, path)
     for env in secret_files(root):
         # the copies `add` made; a project that tracks the file keeps git's own
         if (path / env).is_file() and not _tracked(path, env):
             (path / env).unlink()
     result = _git(root, "worktree", "remove", str(path))
     if result.returncode != 0:
-        return [f"left: {path} - {_last_line(result)}"], False
-    out = [f"removed: {path}"]
-    clean = True
+        return out + [f"left: {path} - {_last_line(result)}"], False
+    out.append(f"removed: {path}")
     if path.exists():
         out.append(f"left: {path} - git let go of it, but files remain that this user cannot delete")
         clean = False

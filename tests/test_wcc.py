@@ -1056,6 +1056,36 @@ class WorktreeTests(GitProjectCase):
         self.assertEqual(_git(self.root, "branch", "--list", "wcc/plan-*").strip(), "")
         self.assertIn("no worktree 02-01", self.run_cli("worktree", "remove", "02-01")[1])
 
+    def test_remove_runs_the_checkout_cleanup_and_names_what_a_failed_command_leaves(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        (self.root / ".git" / "info" / "exclude").write_text("outside/\n")
+        with open(self.root / "CLAUDE.md", "a", encoding="utf-8") as handle:
+            handle.write("\n## Checkout cleanup\n\n```\n# what the setup made outside the folder\n"
+                         f"basename \"$PWD\" >> {outside}/gone\n```\n")
+        _git(self.root, "commit", "-q", "-am", "cleanup")
+        self.run_cli("worktree", "add", "02-01")
+        path = self.place / "02-01"
+        (path / "app.txt").write_text("two\n")
+        code, out, _ = self.run_cli("worktree", "remove", "02-01")
+        self.assertEqual(code, 1)
+        self.assertFalse((outside / "gone").exists(), "a worktree that stays keeps what it needs")
+        _git(path, "checkout", "-q", "app.txt")
+        code, out, err = self.run_cli("worktree", "remove", "02-01")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("checkout cleanup: 1 command(s) run", out)
+        self.assertEqual((outside / "gone").read_text().strip(), "02-01")
+
+        text = (self.root / "CLAUDE.md").read_text().replace(f"basename \"$PWD\" >> {outside}/gone", "echo no server >&2; exit 3")
+        (self.root / "CLAUDE.md").write_text(text)
+        _git(self.root, "commit", "-q", "-am", "cleanup fails")
+        self.run_cli("worktree", "add", "02-02")
+        code, out, _ = self.run_cli("worktree", "remove", "02-02")
+        self.assertEqual(code, 1, out)
+        self.assertIn("left: what `echo no server >&2; exit 3` removes", out)
+        self.assertIn("no server", out)
+        self.assertFalse((self.place / "02-02").exists(), "the worktree goes all the same")
+
     def test_remove_keeps_work_that_is_not_committed_and_a_branch_that_is_not_merged(self):
         self.run_cli("worktree", "add", "02-01")
         path = self.place / "02-01"

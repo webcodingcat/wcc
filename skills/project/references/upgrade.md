@@ -46,7 +46,7 @@ describes:
   compare only that part. Go section by section:
   - a rule of the template that is missing or worded differently in the
     project: take the template wording.
-  - the sections "Checkout setup" and "Build and test commands": keep the
+  - the sections "Checkout setup", "Checkout cleanup" and "Build and test commands": keep the
     project's content; it was written by the setup for this project.
   - lines that name something of this project (a path, a command, a tool, a
     service, a requirement) or that no template would contain: they were

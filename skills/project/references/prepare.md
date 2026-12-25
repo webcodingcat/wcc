@@ -188,6 +188,13 @@ Run build, linter and tests. All three must succeed. Then:
   the block in every plan's worktree, and a phase runs it in the main
   checkout after its merges. A project that needs no such command has no
   such section
+- if a command of "Checkout setup" or a test run makes something outside
+  the checkout's folder that is named after the checkout (a database, a
+  volume, a cache folder elsewhere), write the section "Checkout cleanup"
+  after it: one code block with the commands that take exactly that away,
+  run in the worktree. Each succeeds when there is nothing to remove, and
+  none touches what the main checkout or another worktree uses. `wcc
+  worktree remove` runs the block before the worktree goes
 - write a section "Prerequisites and setup" into the project README, so
   someone without this plugin can set up their machine too, with the
   same commands as what to run after pulling
@@ -219,7 +226,7 @@ same time, with nobody there to help. Try it once now, while the user is:
 3. Try to read `.env` in one of them with the Read tool. It must be
    refused; do not look for another way to read it.
 4. `wcc worktree remove probe-1` and `probe-2`. Both must report nothing
-   left.
+   left, and what "Checkout cleanup" is to take away must be gone.
 
 Fix what fails, then repeat from 1:
 

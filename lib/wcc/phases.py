@@ -219,6 +219,10 @@ def drop(pdir: Path, phase: str, yes: bool = False, docker: Callable[..., Option
     out = stop(pdir, phase, docker)
     clean = True
     for path in trees:
+        if path.is_dir():
+            lines, passed = worktree.run_cleanup(root, path)
+            out += lines
+            clean = clean and passed
         _git(root, "worktree", "remove", "--force", str(path))
         if path.exists():
             left = _remove_tree(path)
