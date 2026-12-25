@@ -1212,6 +1212,17 @@ holds the rules, 0.45.0 the tool.
   earlier decision that this is a module of its own, made the folder and
   began with Problem, which was right and its own idea. `workspace.md`
   names the way since 0.49.0.
+- **A draft names what it uses of another project without a promise.**
+  The first draft of the demo module of the fourth project said that
+  everything works without a change to the core, after a read of the
+  core's code. It was true, and the module would have written members,
+  roles, passwords and mass mails through services the core's handbook
+  promises to no module, acting as the administrator by a way described
+  nowhere. The user asked what was to be documented there, and from the
+  answer came five phases of the core: its services check rights and
+  input themselves, a command acts as the system, the handbook describes
+  the services. Nothing in the draft had put that question, so since
+  0.50.0 it is a point of the draft.
 - **STATUS.md says where the project stands.** In the fourth project
   "Current state" had grown to 45 lines, thirty of them "Since phase
   <n>, run <command>" for the user's own installation, read again by
@@ -1422,8 +1433,10 @@ vision (a re-implementation of an existing API with many resource types).
    The upgrade to 0.48.0 ran in the fourth project: it wrote
    "Checkout cleanup" with a script of about seventy lines in the test
    folder, tried it with a probe worktree, and named 83 old test
-   databases without deleting them. Nothing of 0.49.0 has run in a
-   project.
+   databases without deleting them. Of 0.49.0 the way of a new
+   project in the workspace ran, for the demo module, and the lines in
+   flight showed their state; Build has not passed one on yet. Nothing
+   of 0.50.0 has run in a project.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of

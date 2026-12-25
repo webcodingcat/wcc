@@ -55,6 +55,13 @@ the turn with it:
 - the phases of the first milestone, each with what the user can observe
   when it is done
 - what the user has to provide: accounts, keys, tools, elevated rights
+- what the project uses of another project or system that this one does
+  not promise to those who build on it (its documentation for them does
+  not name it, or names it as internal): each such use in one line, with
+  what happens when it changes there, and one question for all of them:
+  use it at the project's own risk, or have it promised there, which is a
+  change of that project. "Works without a change there" is said only of
+  what is promised.
 - the decisions with high consequences (data schema, file and save
   formats, public URLs and API shapes, authentication), each as a
   question if a real alternative exists
