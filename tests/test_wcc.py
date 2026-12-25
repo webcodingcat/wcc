@@ -1345,6 +1345,19 @@ class WorkspaceTests(unittest.TestCase):
             self.assertIn("In flight: module FILE-01: needs the download with an owner from core (phase 01 there) -> phase 01", out)
             self.assertNotIn("notes 01-01", out)
 
+    def test_status_says_that_the_next_phase_waits_for_another_project(self):
+        self.run_cli(self.top, "workspace", "init")
+        path = self.top / "WORKSPACE.md"
+        nxt = docs.load_roadmap(self.top / "module" / ".project").next_phase()
+        path.write_text(path.read_text().replace("- none", "\n".join((
+            f"- module {nxt.id}: needs a hook for menus from core (phases 02 to 03 there)",
+            f"- module {nxt.id}-02: needs a slot from core (phase 02 there)",
+            f"- module {nxt.id}: needs the download from core (phase 01 there)"))))
+        out = self.run_cli(self.top / "module", "status")[1]
+        self.assertEqual(out.count("Next phase waits:"), 1)
+        self.assertIn(f"Next phase waits: {nxt.id} for phase 02, 03 of core, open there\n", out)
+        self.assertNotIn("Next phase waits:", self.run_cli(self.top / "core", "status")[1])
+
     def test_an_own_claude_md_is_kept_and_extended(self):
         (self.top / "CLAUDE.md").write_text("# mine\n\nown rule\n")
         self.assertIn("appended: CLAUDE.md", self.run_cli(self.top, "workspace", "init")[1])

@@ -138,6 +138,21 @@ def flight_lines(folder: Path, project: Optional[str] = None) -> List[str]:
     return out
 
 
+def waiting(folder: Path, project: str, phase_id: str, requirements: List[str]) -> List[str]:
+    """What a phase of a project still waits for in other projects: the
+    lines of "In flight" that begin with the project and the phase or one
+    of its requirements, and name phases that are open there."""
+    out = []
+    for line in in_flight(folder):
+        m = re.match(rf"{re.escape(project)}\s+([^\s:]+):", line)
+        if not m or m.group(1) not in [phase_id, *requirements]:
+            continue
+        state = flight_state(folder, line)
+        if state.startswith("waits: "):
+            out.append(state[len("waits: "):].split(";")[0].replace(" is open", ""))
+    return out
+
+
 def init(folder: Path) -> List[str]:
     """Marks a folder as workspace; keeps the files it has."""
     if (folder / terms.PROJECT_DIR).is_dir():

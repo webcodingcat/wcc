@@ -35,8 +35,15 @@ The user is here now and not while the phases run.
 
 ## Starting a phase
 
-Take the next phase from `wcc status`. How it runs depends on what the
-setup found:
+Take the next phase from `wcc status`. If it prints `Next phase waits:`,
+the phase builds on phases of another project that are open there: do not
+start it. Tell the user which phases of which project it waits for and
+ask one question: build them there first, or leave it. On a yes, and if
+that project is set up and `READY` or `IN_PROGRESS`, start its phases up
+to the last one waited for like any phase, with `--project <its folder>`,
+one after another, and report each; then go on here. Otherwise say what
+that project needs first. How a phase runs depends on what the setup
+found:
 
 **In a process of its own**, when `claude auth status` reports a login:
 
@@ -102,13 +109,14 @@ after a green one counts as green. `Left over:` names folders the user has to de
 - `MANUAL_CHECK` or `DONE`: the milestone is built. Say so, and go to
   Check for the collected manual checks, then to Release.
 
+- the process ended without the fixed result, or with an error: show the last lines of `run-<id>.err` and of `wcc progress <id>`, and ask whether to start
+  the phase again; it resumes at its check marks.
+
 In a workspace `wcc status` prints lines `In flight:`. One that says the
 phase just closed is done means a phase of another project can be built
 now: name the project and the phase in the report. When the milestone is
 built and a line says this project still waits for phases of another,
 say that too, with the project and its phases.
-- the process ended without the fixed result, or with an error: show the last lines of `run-<id>.err` and of `wcc progress <id>`, and ask whether to start
-  the phase again; it resumes at its check marks.
 
 If `Checks:` gives more than five minutes for the full fast run, say so
 in the report, with the duration, and offer a tooling phase that shortens

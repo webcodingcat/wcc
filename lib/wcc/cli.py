@@ -59,6 +59,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         if value:
             print(f"{name}: {value}")
 
+    nxt = None
     if (pdir / "ROADMAP.md").exists():
         roadmap = docs.load_roadmap(pdir)
         current = roadmap.current_milestone()
@@ -92,6 +93,9 @@ def cmd_status(args: argparse.Namespace) -> int:
         print(f"Workspace: {folder} (with {', '.join(others) or 'no other project'}); `wcc workspace` lists it")
         for line in workspace.flight_lines(folder, pdir.parent.name):
             print(f"In flight: {line}")
+        if nxt:
+            for what in workspace.waiting(folder, pdir.parent.name, nxt.id, nxt.requirements):
+                print(f"Next phase waits: {nxt.id} for {what}, open there")
     if (pdir / terms.FEEDBACK_FILE).exists():
         print(f"Feedback: {terms.FEEDBACK_FILE} waits for the next phase")
     if (pdir / terms.HANDOVER_FILE).exists():

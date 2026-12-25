@@ -48,7 +48,7 @@ The words wcc uses:
   `Adjusts:`, `Tests:`, `TESTS.md`, `CHECKS.md`, `CONTEXT.md`, `Result:`,
   `does not fit, see plan`, "Findings", "Findings from manual testing",
   "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`, `N<n>`, `Needs:`, `needs <project>:`,
-  `WORKSPACE.md`, "In flight", `wcc workspace`,
+  `WORKSPACE.md`, "In flight", `Next phase waits:`, `wcc workspace`,
   "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Delivery build:`, `Checks:`, `Left over:`, `Accepted:`,
   `Not run:`, `tried`, `proposed, not tried`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
@@ -120,7 +120,7 @@ skills and agents call it instead of reading, counting or editing.
 
 | Command | Does |
 |---------|------|
-| `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version, worktrees not proven or left over, in a workspace what is in flight for this project |
+| `wcc status` | status, next phase, open checks and decisions, backlog per severity, waiting handover or feedback, older project version, worktrees not proven or left over, in a workspace what is in flight for this project and whether the next phase waits for another project |
 | `wcc init` | creates the project CLAUDE.md and the first files in `.project/`; keeps what exists |
 | `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py`, and `DONE` only with no manual check open (`--force` otherwise) |
 | `wcc next-id phase\|F\|B\|T\|N\|Q` | next free number, counting the `Done:` lines |
@@ -1206,6 +1206,15 @@ holds the rules, 0.45.0 the tool.
   every line, `wcc status` of a project prints the lines that name it,
   and Build passes them on. The lines are not removed by it: they also
   say what should not be released first.
+- **A phase that waits for another project is not started.** The demo
+  module of the fourth project was approved while its first phase
+  builds on four phases of the core that were only planned. `wcc
+  status` showed the line in flight, and nothing kept Build in the
+  module from starting the phase. Since 0.51.0 the tool says `Next
+  phase waits:` when a line in flight begins with the project and the
+  next phase, or one of its requirements, and names phases open in the
+  other roadmap; Build then asks whether to build those first. A line
+  for a single plan is left to "A phase needs another project".
 - **A new project can begin in the workspace.** The user brought an
   idea for demo data into the workspace session. The rules knew wishes
   for projects that exist and the adoption of code; the session found an
@@ -1436,7 +1445,7 @@ vision (a re-implementation of an existing API with many resource types).
    databases without deleting them. Of 0.49.0 the way of a new
    project in the workspace ran, for the demo module, and the lines in
    flight showed their state; Build has not passed one on yet. Nothing
-   of 0.50.0 has run in a project.
+   of 0.50.0 or 0.51.0 has run in a project.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of
