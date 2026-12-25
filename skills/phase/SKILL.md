@@ -59,10 +59,12 @@ make every later phase slower and are not a better result.
 
 - STATUS.md: the first line, "Current state" and "Open decisions"; the
   rest only when the status needs it.
-- ROADMAP.md: the section of the current milestone. Finished phases there
-  are one line each.
+- ROADMAP.md: the entry of the phase, with `wcc phase-show <id>`, which
+  adds its requirements; the section of the current milestone only when
+  you need the phases around it.
 - `phases/<id>/PLAN.md`: the plan entries and their check marks, when you
-  need them; `TESTS.md` only with Grep for one plan's rows.
+  need them; one plan with its rows of `TESTS.md` by `wcc plan show <plan
+  ID>`.
 
 Do not read REQUIREMENTS.md, SPEC.md, ARCHITECTURE.md, DECISIONS.md,
 EXPERIMENTS.md or the code to plan: the `planner` does, and every plan
@@ -284,7 +286,7 @@ user would want to know is enough.
     is closed only when the full unit suite, the linter and the delivery
     build were green on
     the last commit that changed anything outside `.project/`; a run
-    before that commit, or of a part, does not stand in for it. While it runs, run the `verifier` with the phase
+    before that commit, or of a part, does not stand in for it. While it runs, write `wcc phase-show <id>` into `phases/<id>/PHASE.md` (the verifier has no shell and reads the roadmap entry and the requirements there), and run the `verifier` with the phase
     ID, the phase folder and the changed files (at the last phase of a
     milestone, say so: it checks all requirements of the milestone too); it
     only reads code.

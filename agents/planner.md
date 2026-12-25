@@ -20,12 +20,15 @@ change code, commit or switch branches.
   touches; in DECISIONS.md the entries naming a component or requirement of
   the phase and every entry with `Cost of change: high`. `wcc list
   decisions <word>` and `wcc list architecture <word>` print the titles
-  of the entries and sections that hold a word, `wcc show "<words of a
-  title>"` prints one, `wcc show <requirement ID>` a requirement.
+  of the entries and sections that hold a word (`spec` and `ui` for
+  SPEC.md and UI-SPEC.md), `wcc show "<words of a title>"` prints one,
+  `wcc show <requirement ID>` a requirement.
 - The `CONTEXT.md` of the other phase folders, with Grep for the
   components the phase touches: what earlier phases of this milestone
   chose and did not record elsewhere.
-- ROADMAP.md: the entry of the phase with its success criteria.
+- ROADMAP.md: the entry of the phase with its success criteria; `wcc
+  phase-show <id>` prints it with its requirements and those of category
+  `DOC`.
 - `research/EXPERIMENTS.md`: the `valid` entries on what the phase uses,
   found with `wcc list experiments <word>` and read with `wcc show
   E<n>`. An entry another document names and the file no longer has was
@@ -88,7 +91,7 @@ group `(experiment)` when its answer has to be tried on this machine or
 the running instance rather than read. Each group goes to an agent of its
 own, so a long run through unrelated
 documentation does not carry everything it read into every later turn.
-In step 2, name a part of `RESEARCH.md` in `Reads:` by its group.
+In step 2, name a part of `RESEARCH.md` in `Reads:` by its heading.
 
 If you list research, return only Settled, Research and Tools: the
 assumptions are made after the research, so they rest on what it found. You are then continued with
@@ -117,9 +120,11 @@ implementers follow them>
 - [ ] 03-01 <title>
   - Wave: 1 | Depends on: - | Review: alone
   - Requirements: AUTH-01, AUTH-02 | Tests: <test files from TESTS.md>
-  - Reads: <sections of REQUIREMENTS, SPEC, ARCHITECTURE, UI-SPEC, the
-    E<n> entries of EXPERIMENTS.md and the parts of a reference this plan
-    needs>
+  - Reads: <what this plan needs and no more, in the form the tool
+    resolves: requirements by ID (`AUTH-01`, `AUTH-03 to AUTH-05`),
+    sections of SPEC, ARCHITECTURE and UI-SPEC, decisions and parts of
+    RESEARCH.md by their heading in double quotes, experiments as E<n>;
+    then the parts of a reference and the source files>
   - Size: ~250 lines in 4 files
   - Adjusts: <existing tests that only use something this plan removes>
   - [ ] <task: what, in which files>

@@ -15,12 +15,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from . import docs
+from . import docs, runs, terms
 from .docs import WccError
 
 DECISIONS = "DECISIONS.md"
 EXPERIMENTS = "research/EXPERIMENTS.md"
 ARCHITECTURE = "ARCHITECTURE.md"
+SECTIONED = {"architecture": ARCHITECTURE, "spec": "SPEC.md", "ui": "UI-SPEC.md"}
+LARGE_KB = 150  # from this size on, `wcc status` names a planning document
 DECISION_RE = re.compile(r"^## (\d{4}-\d{2}-\d{2}) +(.*?)\s*$")
 EXPERIMENT_RE = re.compile(r"^## (E\d+)\b *(.*?)\s*$")
 FIELD_RE = re.compile(r"^- ([A-Z][\w ]*?):\s*(.*)$")
@@ -88,13 +90,13 @@ def listing(pdir: Path, kind: str, words: List[str]) -> List[str]:
     if kind == "experiments":
         return [f"{e.key} {e.title} [{e.field('Result') or '?'}; {e.field('Status') or '?'}]"
                 for e in experiments(pdir) if _has(e, words)]
-    return [f"{'  ' * (level - 2)}{title}" for level, title, text in _sections(pdir)
+    return [f"{'  ' * (level - 2)}{title}" for level, title, text in _sections(pdir, SECTIONED[kind])
             if all(w.lower() in text.lower() for w in words)]
 
 
-def _sections(pdir: Path) -> List[Tuple[int, str, str]]:
-    """The sections of ARCHITECTURE.md of the second and third level, each with its text."""
-    path = pdir / ARCHITECTURE
+def _sections(pdir: Path, name: str = ARCHITECTURE) -> List[Tuple[int, str, str]]:
+    """The sections of a document of the second and third level, each with its text."""
+    path = name if isinstance(name, Path) else pdir / name
     if not path.exists():
         return []
     out: List[List] = []
@@ -132,12 +134,124 @@ def show(pdir: Path, key: str) -> str:
         raise WccError(f"no requirement {key} in REQUIREMENTS.md")
     words = key.lower().split()
     found = [e.text for e in decisions(pdir) if all(w in f"{e.key} {e.title}".lower() for w in words)]
-    found += [text for _level, title, text in _sections(pdir) if all(w in title.lower() for w in words)]
+    for name in SECTIONED.values():
+        found += [text for _level, title, text in _sections(pdir, name) if all(w in title.lower() for w in words)]
     if not found:
-        raise WccError(f"no decision and no section of {ARCHITECTURE} has '{key}' in its title; `wcc list decisions <word>` searches the entries")
+        raise WccError(f"no decision and no section of {', '.join(SECTIONED.values())} has '{key}' in its title; `wcc list decisions <word>` searches the entries")
     if len(found) > 5:
         raise WccError(f"{len(found)} titles have '{key}'; name more of the title")
     return "\n".join(text.rstrip() + "\n" for text in found)
+
+
+READS_RE = re.compile(r"Reads:(.*?)(?=\n\s*- (?:\[|[A-Z][\w ]*:)|\Z)", re.S)
+RANGE_RE = re.compile(rf"\b([A-Z][A-Z0-9]*)-(\d+) to (?:\1-)?(\d+)\b")
+
+
+def reads(pdir: Path, folder: Path, entry: str) -> str:
+    """What the `Reads:` line of a plan names, each piece in full: sections
+    and decisions by their quoted titles, experiments by number,
+    requirements by ID, parts of the phase's RESEARCH.md by their headings."""
+    m = READS_RE.search(entry)
+    if not m:
+        return ""
+    text = " ".join(m.group(1).split())
+    out: List[str] = []
+    missing: List[str] = []
+    seen = set()
+
+    def add(piece: str) -> None:
+        if piece not in seen:
+            seen.add(piece)
+            out.append(piece.rstrip())
+
+    wanted = [f"{cat}-{n:0{len(a)}d}" for cat, a, b in RANGE_RE.findall(text) for n in range(int(a), int(b) + 1)]
+    wanted += re.findall(docs.REQ_ID, text)
+    lines = {}
+    if (pdir / "REQUIREMENTS.md").exists():
+        lines = {r.group(1): line.rstrip() for line in docs.read(pdir / "REQUIREMENTS.md").splitlines()
+                 for r in [re.match(rf"- ({docs.REQ_ID})\b", line)] if r}
+    found = [lines[i] for i in dict.fromkeys(wanted) if i in lines]
+    if found:
+        add("\n".join(found))
+    research = _sections(pdir, folder / "RESEARCH.md")
+    valid = {e.key: e.text for e in experiments(pdir)}
+    bare = re.sub(r'"[^"]*"', "", text)
+    bare = re.sub(r"\bE(\d+) to E(\d+)\b", lambda r: ", ".join(f"E{n}" for n in range(int(r.group(1)), int(r.group(2)) + 1)), bare)
+    for key in dict.fromkeys(re.findall(r"\bE\d+\b", bare)):
+        part = valid.get(key) or next((t for _l, title, t in research if re.match(rf"{key}\b", title)), None)
+        add(part) if part else missing.append(key)
+    titled = [(f"{e.key} {e.title}", e.text) for e in decisions(pdir)]
+    for name in SECTIONED.values():
+        titled += [(title, t) for _l, title, t in _sections(pdir, name)]
+    titled += [(title, t) for _l, title, t in research]
+    for phrase in dict.fromkeys(re.findall(r'"([^"]+)"', text)):
+        hits = [t for title, t in titled if phrase.replace("`", "").lower() in title.replace("`", "").lower()]
+        for part in hits[:3]:
+            add(part)
+        if not hits:
+            missing.append(f'"{phrase}"')
+    if missing:
+        out.append("Not found, look for it yourself: " + ", ".join(missing))
+    return "\n\n".join(out)
+
+
+def plan(pdir: Path, plan_id: str, with_reads: bool = False) -> str:
+    """What whoever works on a plan reads of the phase folder: the entry of
+    the plan, the shared "Interfaces" and its rows of the test map."""
+    folder = runs.home(pdir) / "phases" / plan_id.rsplit("-", 1)[0]
+    path = folder / "PLAN.md"
+    if not path.exists():
+        raise WccError(f"{path} is missing")
+    lines = docs.read(path).splitlines()
+    head = re.compile(rf"^- \[[ x!]\] {re.escape(plan_id)}\b")
+    start = next((i for i, line in enumerate(lines) if head.match(line)), None)
+    if start is None:
+        raise WccError(f"no plan {plan_id} in {path}")
+    end = start + 1
+    while end < len(lines) and (lines[end].startswith(" ") or not lines[end].strip()):
+        end += 1
+    out = ["\n".join(lines[start:end]).rstrip()]
+    a, b = docs.section(lines, "## Interfaces")
+    if a >= 0 and "\n".join(lines[a:b]).strip():
+        out.append("## Interfaces\n\n" + "\n".join(lines[a:b]).strip())
+    tests = folder / "TESTS.md"
+    if tests.exists():
+        table = [line for line in docs.read(tests).splitlines() if line.startswith("|")]
+        rows = [line for line in table[2:] if line.rstrip().rstrip("|").rsplit("|", 1)[-1].strip() == plan_id]
+        if rows:
+            out.append("\n".join(["## Test map", ""] + table[:2] + rows))
+    if with_reads:
+        named = reads(pdir, folder, out[0])
+        if named:
+            out.append("## What the plan reads\n\n" + named)
+    return "\n\n".join(out) + "\n"
+
+
+def phase(pdir: Path, phase_id: str) -> str:
+    """The roadmap entry of a phase, its requirements, and those of category DOC."""
+    roadmap = docs.load_roadmap(pdir)
+    entry = roadmap.find(phase_id)
+    requirements, _coverage = docs.load_requirements(pdir)
+    own = [r for r in requirements if r.id in entry.requirements]
+    doc = [r for r in requirements if r.id.startswith("DOC-") and r.id not in entry.requirements and r.milestone is not None]
+    lines = {m.group(1): line.rstrip() for line in docs.read(pdir / "REQUIREMENTS.md").splitlines()
+             for m in [re.match(rf"- ({docs.REQ_ID})\b", line)] if m}
+    out = ["\n".join(roadmap.lines[entry.start:entry.end]).rstrip()]
+    for title, group in (("Requirements", own), ("Documentation, held at every close", doc)):
+        if group:
+            out.append("\n".join([f"## {title}", ""] + [lines[r.id] for r in group if r.id in lines]))
+    return "\n\n".join(out) + "\n"
+
+
+def large(pdir: Path) -> List[str]:
+    """The planning documents every phase searches that have grown large."""
+    out = []
+    for name in (DECISIONS, EXPERIMENTS, ARCHITECTURE, "REQUIREMENTS.md", "SPEC.md"):
+        path = pdir / name
+        size = path.stat().st_size // 1024 if path.exists() else 0
+        if size >= LARGE_KB:
+            out.append(f"{name} {size} KB")
+    return out
 
 
 def next_experiment(pdir: Path) -> str:
@@ -163,7 +277,8 @@ def _open_phase_text(pdir: Path) -> str:
     """What the folders of phases not done yet say: their plans may name an experiment."""
     built = _built(pdir)
     text = ""
-    for folder in sorted((pdir / "phases").glob("*")) if (pdir / "phases").is_dir() else []:
+    phases = runs.home(pdir) / "phases"
+    for folder in sorted(phases.glob("*")) if phases.is_dir() else []:
         if folder.is_dir() and not built(folder.name):
             for path in folder.glob("*.md"):
                 text += docs.read(path)

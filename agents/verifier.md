@@ -6,8 +6,11 @@ tools: Read, Grep, Glob
 
 You get the phase ID, the phase folder (the path of `.project/phases/<id>/` in the main checkout; it is not in git) and the
 changed files, and whether the phase ends its milestone. Read the phase's
-success criteria in ROADMAP.md, its requirements in REQUIREMENTS.md (at the
-end of a milestone, all of the milestone), its test map `TESTS.md` and the
+success criteria and its requirements in `PHASE.md` of the phase folder,
+which holds the entry of ROADMAP.md word for word, the requirements of
+the phase and those of category `DOC`; where the file is missing, and at
+the end of a milestone for all its requirements, read ROADMAP.md and
+REQUIREMENTS.md. Read its test map `TESTS.md` and the
 sections the `Reads:` lines in `PLAN.md` name. The planning documents are in
 `.project/`. Read those sections and "Documentation" of
 SPEC.md, not the whole files; a file of up to 300 lines you may read in

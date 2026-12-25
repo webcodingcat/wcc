@@ -1226,6 +1226,43 @@ class EntryTests(ProjectCase):
         self.assertEqual(self.run_cli("show", "E99")[0], 2)
         self.assertEqual(self.run_cli("show", "no such title")[0], 2)
 
+    def test_a_plan_and_a_phase_are_printed_with_what_belongs_to_them(self):
+        (self.pdir / "phases" / "02" / "PLAN.md").write_text(
+            "# Phase 02: Login\n\n## Interfaces\n\n- `login(name, password)`\n\n## Plans\n\n"
+            "- [ ] 02-01 Form\n  Wave: 1\n  - [ ] Task one\n\n- [ ] 02-02 Session\n  - Wave: 1\n"
+            "  - Reads: REQUIREMENTS.md AUTH-01 to AUTH-02; ARCHITECTURE.md \"Core: login\" (accounts);\n"
+            "    DECISIONS.md \"The archive is a zip\"; E4, E7 to E9, E99; RESEARCH.md \"Session cookies\", \"No such part\"\n"
+            "  - Size: ~40 lines\n  - [ ] Task\n\n## Close\n\n- [ ] merge\n")
+        (self.pdir / "phases" / "02" / "RESEARCH.md").write_text(
+            "## Session cookies\n\nLax by default.\n\n## E9 A hook can veto twice\n\nIt can.\n\n## Other\n\nNot asked for.\n")
+        (self.pdir / "phases" / "02" / "TESTS.md").write_text(
+            "# Tests\n\n| Requirement | Behaviour | Level | Test | Plan |\n|---|---|---|---|---|\n"
+            "| AUTH-01 | signs up | unit | t.py: a | 02-01 |\n| AUTH-02 | logs in | unit | t.py: b | 02-02 |\n")
+        out = self.run_cli("plan", "show", "02-01")[1]
+        self.assertTrue(out.startswith("- [ ] 02-01 Form\n  Wave: 1\n  - [ ] Task one\n\n## Interfaces\n\n- `login(name, password)`"))
+        self.assertIn("| AUTH-01 | signs up", out)
+        self.assertNotIn("02-02", out)
+        self.assertNotIn("merge", out)
+        self.assertEqual(self.run_cli("plan", "show", "02-09")[0], 2)
+        self.assertNotIn("What the plan reads", self.run_cli("plan", "show", "02-02")[1])
+        out = self.run_cli("plan", "show", "02-02", "--reads")[1]
+        for part in ("## What the plan reads\n\n- AUTH-01 ", "- AUTH-02 ", "### Core: login\n", "- Cost of change: high",
+                     "## E4 The queue keeps", "## E7 Two writers", "## E8 A hook can veto\n", "## E9 A hook can veto twice", "Lax by default."):
+            self.assertIn(part, out)
+        self.assertNotIn("Not asked for", out)
+        self.assertNotIn("Core: storage", out)
+        self.assertTrue(out.endswith('Not found, look for it yourself: E99, "No such part"\n'))
+        out = self.run_cli("phase-show", "02")[1]
+        self.assertTrue(out.startswith("- [ ] 02 Login. Requirements: AUTH-01, AUTH-02."))
+        self.assertIn("2. a user can log in\n\n## Requirements\n\n- AUTH-01 ", out)
+        self.assertNotIn("UI-01", out)
+
+    def test_status_names_a_planning_document_that_has_grown_large(self):
+        self.assertNotIn("Large:", self.run_cli("status")[1])
+        with (self.pdir / "ARCHITECTURE.md").open("a") as handle:
+            handle.write("x" * 160 * 1024)
+        self.assertIn("Large: ARCHITECTURE.md 160 KB\n", self.run_cli("status")[1])
+
     def test_tidy_removes_what_a_built_phase_no_longer_needs(self):
         before = (self.pdir / "DECISIONS.md").read_text()
         out = self.run_cli("tidy", "--names")[1]

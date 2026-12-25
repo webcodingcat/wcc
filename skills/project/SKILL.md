@@ -49,7 +49,18 @@ project. Translate what the user said; keep the meaning, not the wording.
    open, work what it holds into the documents, and delete it.
 4. Check the result file of every question noted as "In clarification"
    (see "Clarification sessions").
-5. Choose the mode from the status and from what the user said, name it in
+5. If it prints `Tidy:` or `Large:`, the planning documents have grown,
+   and every phase searches them. Say it in your answer of this call, in
+   one or two sentences, in whichever mode, as an offer that does not
+   keep the work from going on, and not again in this session once the
+   user has passed over it. `Tidy:` counts decisions and experiments of
+   built phases that the code and its tests say by now: on a yes, and
+   while no phase runs, `wcc tidy --yes` and a commit of the two files;
+   the git history keeps them. `Large:` names a file that is big beyond
+   that: offer to go through it (`change.md`) for what describes the
+   inside of a component, which belongs in a code comment, and for what
+   is said twice.
+6. Choose the mode from the status and from what the user said, name it in
    one line, and read its file in `references/`.
 
 | State | The user | Mode | Read |

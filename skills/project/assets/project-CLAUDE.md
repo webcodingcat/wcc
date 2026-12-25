@@ -48,10 +48,12 @@ conversation, ask when something is unclear.
 - Ask no questions. Decide with the simplest solution that fits the
   requirements and SPEC.md,
   record it in DECISIONS.md with its "Cost of change", and continue.
-- `wcc list decisions|experiments|architecture <word>` prints the titles
+- `wcc list decisions|experiments|architecture|spec|ui <word>` prints the titles
   of the entries that hold a word, `wcc show E<n>`, `wcc show <requirement
-  ID>` or `wcc show "<words of a title>"` one entry. Use them instead of
-  reading these files.
+  ID>` or `wcc show "<words of a title>"` one entry, `wcc phase-show
+  <id>` a phase with its requirements, `wcc plan show <plan ID>` a plan
+  with the shared interfaces and its rows of the test map. Use them
+  instead of reading or searching these files.
 - A decision with high consequences (data schema, file formats, public
   URLs and API shapes, authentication, anything needing a migration) that
   REQUIREMENTS.md, SPEC.md, ARCHITECTURE.md and DECISIONS.md do not settle

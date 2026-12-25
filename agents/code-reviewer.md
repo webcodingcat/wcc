@@ -6,8 +6,10 @@ tools: Read, Grep, Glob, Bash
 
 You get the ID of a plan (or of a group of small plans of one component),
 the phase folder (the path of `.project/phases/<id>/` in the main checkout; it is not in git) and the commits to review. Read
-the plan's entry in `PLAN.md`, its rows of the test map (`TESTS.md`, column
-Plan) and the sections its `Reads:` line names. The planning documents are
+the plan's entry in `PLAN.md` and its rows of the test map (`TESTS.md`, column
+Plan) and what its `Reads:` line names: `wcc plan show <plan ID> --reads`
+prints all of it with the shared "Interfaces" and names what it did not
+find. The planning documents are
 in `.project/`. Read those sections, not the whole
 files; a file of up to 300 lines you may read in full. Read a large source
 file by its parts: list its functions with Grep, then read the ranges the

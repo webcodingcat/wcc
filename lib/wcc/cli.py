@@ -99,6 +99,9 @@ def cmd_status(args: argparse.Namespace) -> int:
     gone = entries.tidy_count(pdir)
     if sum(gone) >= entries.WORTH:
         print(f"Tidy: {gone[0]} decisions and {gone[1]} experiments of built phases can go; `wcc tidy` says which")
+    big = entries.large(pdir)
+    if big:
+        print(f"Large: {', '.join(big)}")
     if (pdir / terms.FEEDBACK_FILE).exists():
         print(f"Feedback: {terms.FEEDBACK_FILE} waits for the next phase")
     if (pdir / terms.HANDOVER_FILE).exists():
@@ -128,6 +131,16 @@ def cmd_list(args: argparse.Namespace) -> int:
 def cmd_show(args: argparse.Namespace) -> int:
     pdir = docs.project_dir(args.project)
     print("\n".join(entries.show(pdir, key) for key in args.keys), end="")
+    return 0
+
+
+def cmd_plan_show(args: argparse.Namespace) -> int:
+    print(entries.plan(docs.project_dir(args.project), args.plan, args.reads), end="")
+    return 0
+
+
+def cmd_phase_show(args: argparse.Namespace) -> int:
+    print(entries.phase(docs.project_dir(args.project), args.id), end="")
     return 0
 
 
@@ -354,8 +367,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("kind", choices=("phase", *terms.PHASE_KINDS, "Q", "E"))
     p.set_defaults(func=cmd_next_id)
 
-    p = sub.add_parser("list", help="the titles of the decisions, the experiments or the sections of ARCHITECTURE.md, one line each")
-    p.add_argument("kind", choices=("decisions", "experiments", "architecture"))
+    p = sub.add_parser("list", help="the titles of the decisions, the experiments or the sections of ARCHITECTURE.md, SPEC.md or UI-SPEC.md, one line each")
+    p.add_argument("kind", choices=("decisions", "experiments", *entries.SECTIONED))
     p.add_argument("words", nargs="*", help="only entries that hold all of these words")
     p.set_defaults(func=cmd_list)
     p = sub.add_parser("show", help="print one entry: an experiment (E157), a requirement (AUTH-03), or a decision or section of ARCHITECTURE.md by words of its title")
@@ -389,6 +402,10 @@ def build_parser() -> argparse.ArgumentParser:
     t = plan.add_parser("tick", help="check a plan and its tasks in PLAN.md")
     t.add_argument("plan")
     t.set_defaults(func=cmd_plan_tick)
+    t = plan.add_parser("show", help="the entry of a plan, the shared interfaces and its rows of the test map")
+    t.add_argument("plan")
+    t.add_argument("--reads", action="store_true", help="also print in full what the plan's `Reads:` line names")
+    t.set_defaults(func=cmd_plan_show)
 
     p = sub.add_parser("backlog", help="the backlog")
     backlog = p.add_subparsers(dest="backlog_command", required=True)
@@ -433,6 +450,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--say", help="what to tell the process instead of the standard order (with --resume)")
     p.add_argument("--language", help="the language the user reads the progress lines in, e.g. German")
     p.set_defaults(func=cmd_phase_start)
+    p = sub.add_parser("phase-show", help="the roadmap entry of a phase with its requirements and those of category DOC")
+    p.add_argument("id")
+    p.set_defaults(func=cmd_phase_show)
     p = sub.add_parser("phase-stop", help="stop the process of a phase, what its agents started, its long runs and the containers of its plans; says what is left")
     p.add_argument("id")
     p.set_defaults(func=cmd_phase_stop)

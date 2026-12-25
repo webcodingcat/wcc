@@ -48,7 +48,7 @@ The words wcc uses:
   `Adjusts:`, `Tests:`, `TESTS.md`, `CHECKS.md`, `CONTEXT.md`, `Result:`,
   `does not fit, see plan`, "Findings", "Findings from manual testing",
   "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`, `N<n>`, `Needs:`, `needs <project>:`,
-  `WORKSPACE.md`, "In flight", `Next phase waits:`, `Tidy:`, `Numbers up to E<n> are used.`, `wcc workspace`,
+  `WORKSPACE.md`, "In flight", `Next phase waits:`, `Tidy:`, `Large:`, `Numbers up to E<n> are used.`, `wcc workspace`,
   "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Delivery build:`, `Checks:`, `Left over:`, `Accepted:`,
   `Not run:`, `tried`, `proposed, not tried`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
@@ -120,11 +120,12 @@ skills and agents call it instead of reading, counting or editing.
 
 | Command | Does |
 |---------|------|
-| `wcc status` | status, next phase, open checks and decisions, backlog per severity, how many entries `wcc tidy` could remove (from a hundred on), waiting handover or feedback, older project version, worktrees not proven or left over, in a workspace what is in flight for this project and whether the next phase waits for another project |
+| `wcc status` | status, next phase, open checks and decisions, backlog per severity, how many entries `wcc tidy` could remove (from a hundred on), planning documents of 150 KB and more, waiting handover or feedback, older project version, worktrees not proven or left over, in a workspace what is in flight for this project and whether the next phase waits for another project |
 | `wcc init` | creates the project CLAUDE.md and the first files in `.project/`; keeps what exists |
 | `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py`, and `DONE` only with no manual check open (`--force` otherwise) |
 | `wcc next-id phase\|F\|B\|T\|N\|Q\|E` | next free number, counting the `Done:` lines; for experiments also the numbers `wcc tidy` removed |
-| `wcc list decisions\|experiments\|architecture [word …]`, `wcc show <key> …` | the titles of the entries or sections, one line each, with words only those that hold them all; one entry in full: an experiment by its number, a requirement by its ID, a decision or a section of ARCHITECTURE.md by words of its title |
+| `wcc list decisions\|experiments\|architecture\|spec\|ui [word …]`, `wcc show <key> …` | the titles of the entries or sections, one line each, with words only those that hold them all; one entry in full: an experiment by its number, a requirement by its ID, a decision or a section of ARCHITECTURE.md, SPEC.md or UI-SPEC.md by words of its title |
+| `wcc plan show <plan> [--reads]`, `wcc phase-show <id>` | the entry of a plan with the shared "Interfaces" and its rows of the test map, from a worktree too, with `--reads` also everything its `Reads:` line names, in full, and what was not found; the roadmap entry of a phase with its requirements and those of category `DOC` |
 | `wcc tidy [--yes] [--names] [--days <n>]` | counts, and with `--yes` removes, the decisions of built phases with a low cost of change that do not name the user, and the experiments that are superseded, or confirmed, older than three days and named in no other document and no folder of an open phase |
 | `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present; warns when "Current state" in STATUS.md has more than ten lines |
 | `wcc tests <phase>` | looks for every test of TESTS.md in the code |
@@ -185,6 +186,7 @@ folders; a plain `rg` needs `--hidden`, which the project CLAUDE.md says.
 | `phases/<id>/TESTS.md` | Test map | Claude |
 | `phases/<id>/RESEARCH.md` | What the researcher found, with sources | Claude |
 | `phases/<id>/CHECKS.md` | Manual checks with guide and `Result:` | Claude |
+| `phases/<id>/PHASE.md` | The roadmap entry of the phase and its requirements, written by `wcc phase-show` for the verifier | Claude |
 | `phases/<id>/feedback/` | Images for findings of a feedback phase | Claude |
 | `phases/<id>/logs/` | Output of the long runs of a phase, written while they run; `wcc progress` reads from its growth that the phase works | Claude |
 
@@ -1120,7 +1122,24 @@ holds the rules, 0.45.0 the tool.
   open phase names it, a refuted one stays, since nothing in the code
   says what was tried in vain. The user also asked whether the tool
   could print one entry; agents had listed headings with Grep and read
-  by line numbers, so `wcc list` and `wcc show` do it.
+  by line numbers, so `wcc list` and `wcc show` do it. Measured on the
+  same day, most of what agents read of the planning was the phase's
+  own PLAN.md: 81 searches and 37 reads, 930 KB, by agents looking for
+  their plan. `wcc plan show` prints a plan with the interfaces and its
+  rows of the test map, `wcc phase-show` a phase with its requirements
+  (0.53.0). The research of a phase, 50 KB in two phases looked at, was
+  read whole or searched by each agent, while the planner already named
+  in `Reads:` the headings a plan needs; `--reads` resolves that line,
+  for the research as for sections, decisions, experiments and
+  requirements, so an agent gets in one call what it was told to read.
+  Four plans of the fourth project gave 7 to 31 KB that way. The
+  verifier only reads and has no shell; the user proposed an exception
+  for `wcc`. An agent's `tools:` takes whole tools, so a shell for `wcc`
+  is a shell for everything, and the tool itself also writes. So the
+  phase writes `wcc phase-show` into `PHASE.md` of its folder and the
+  verifier reads that. The user also wanted the skill to notice the size by itself:
+  `wcc status` prints `Tidy:` and `Large:`, and every call of
+  `/wcc:project` offers the clean-up once, not Build alone.
 - **What is finished is deleted, not filed.** Full entries of finished
   phases, worked-off backlog items and revoked decisions first moved to
   ROADMAP-DONE.md, BACKLOG-DONE.md and DECISIONS-DONE.md, files no skill
@@ -1313,7 +1332,7 @@ asks only where a line could be a rule of the project.
 | When a plan counts as too long, what a long run is | `PLAN_MINUTES` in `lib/wcc/progress.py`, `LONG_RUN_SECONDS` and `ATTEMPTS` in `lib/wcc/runs.py`; per project `Plan limit:` in the project CLAUDE.md; "While a phase runs" in `references/build.md` |
 | What a stop ends, what a removed phase takes along | `lib/wcc/phases.py` |
 | When a phase counts as quiet | `QUIET_MINUTES`, `REPORT_MINUTES`, `CPU_SHARE` in `lib/wcc/progress.py`; per project `Quiet limit:` in the project CLAUDE.md, written by step 6 of `references/prepare.md` |
-| Which decisions and experiments `wcc tidy` removes, from how many on `wcc status` says so | `decisions_to_go`, `experiments_to_go`, `DAYS` and `WORTH` in `lib/wcc/entries.py`; which assumptions a phase records where: "Prepare" in `skills/phase/SKILL.md` |
+| Which decisions and experiments `wcc tidy` removes, from how many on `wcc status` says so, from which size a document counts as large | `decisions_to_go`, `experiments_to_go`, `DAYS`, `WORTH` and `LARGE_KB` in `lib/wcc/entries.py`; what the conversation offers then: step 5 of "At the start of every call" in `skills/project/SKILL.md`; which assumptions a phase records where: "Prepare" in `skills/phase/SKILL.md` |
 | Length of "Current state" | `STATE_LINES_MAX` in `lib/wcc/terms.py` |
 | Work on the development environment | `skills/phase/references/tooling.md`, "Development environment" in `references/change.md` |
 | Number of agents at the same time | "four" in steps 7 and 8 and in "Prepare" of `skills/phase/SKILL.md` |
@@ -1469,7 +1488,7 @@ vision (a re-implementation of an existing API with many resource types).
    databases without deleting them. Of 0.49.0 the way of a new
    project in the workspace ran, for the demo module, and the lines in
    flight showed their state; Build has not passed one on yet. Nothing
-   of 0.50.0, 0.51.0 or 0.52.0 has run in a project; `wcc tidy`
+   of 0.50.0 to 0.53.0 has run in a project; `wcc tidy`
    was only counted on the fourth project (681 of 949 decisions and 73
    of 206 experiments could go), and whether reviewers find a choice in
    the `CONTEXT.md` of an earlier phase is untried.
