@@ -22,6 +22,21 @@ Format:
 
 Newest entries first.
 
+## 0.47.0 The delivery build is a check of every phase
+
+- Detect: "Build and test commands" of the project CLAUDE.md has no line
+  `- Delivery build:`, while the project hands out something that is
+  built: "Release" in SPEC.md, a release workflow, a `Dockerfile` or a
+  packaging script says so.
+- Do: find the command the release builds with, without what only
+  development installs, and run it once. If it passes, write `- Delivery
+  build: <command>` under "Build and test commands" and add the command
+  to the CI workflow next to the fast commands. If it fails, write
+  neither and add a backlog item of severity `bug` that says what does
+  not build. A project that hands out its source as it is gets nothing.
+- Follow-up: tell the user how long the build took, because every phase
+  runs it at its close from now on, and what failed if it did.
+
 ## 0.41.0 Worktrees inside the project, a short "Current state"
 
 - Detect: `.gitignore` has no line `.claude/worktrees/`; or

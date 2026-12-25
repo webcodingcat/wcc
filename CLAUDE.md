@@ -49,7 +49,7 @@ The words wcc uses:
   `does not fit, see plan`, "Findings", "Findings from manual testing",
   "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`, `N<n>`, `Needs:`, `needs <project>:`,
   `WORKSPACE.md`, "In flight", `wcc workspace`,
-  "Checkout setup", `Quiet limit:`, `Plan limit:`, `Checks:`, `Left over:`, `Accepted:`,
+  "Checkout setup", `Quiet limit:`, `Plan limit:`, `Delivery build:`, `Checks:`, `Left over:`, `Accepted:`,
   `Not run:`, `tried`, `proposed, not tried`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
   `Context`/`Options`/`Recommendation`/`Affects`, "Open manual checks",
@@ -131,7 +131,7 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
 | `wcc phase-start <id>`, `wcc phase-stop <id>` | starts the `claude -p` process of a phase detached, its event stream going to `phases/run-<id>.jsonl`; stops it with what its agents started, its long runs and the containers of its plans' worktrees, and names what is left |
 | `wcc phase-drop <id> [--yes]` | says what a phase that is not merged has left in the checkout (worktrees, branches, phase folder, run files) and with `--yes` removes it; refuses a done phase; leaves the documents |
-| `wcc run <plan> <name> -- <command>` | starts a long run detached with its output in `phases/<id>/logs/`, waits up to nine minutes and says how it ended or that it still runs; without a command waits again, `--stop` ends it; numbers the runs and counts the failed ones of more than ten minutes as repair attempts |
+| `wcc run <plan> <name> -- <command>` | starts a long run detached with its output in `phases/<id>/logs/`, waits up to nine minutes and says how it ended or that it still runs; without a command waits again, `--stop` ends it; numbers the runs, names the commit a run began on, says for a run of the phase itself when files were not committed then, and counts the failed ones of more than ten minutes as repair attempts |
 | `wcc worktree add\|remove <plan>`, `list`, `proven` | creates the worktree of a plan in `.claude/worktrees/` on its branch, copies `.env` into it and runs "Checkout setup" of the project CLAUDE.md; removes it and its merged branch without force and says what is left; lists worktrees and leftover folders; notes that the setup's trial run passed |
 | `wcc workspace`, `wcc workspace init` | the projects next to this one, each with state, next phase and repository, and what is in flight between them; marks the folder above projects as workspace |
 | `wcc checkout-setup` | runs the "Checkout setup" commands in the main checkout |
@@ -365,6 +365,27 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   check, which was true: the close commits STATUS.md and ROADMAP.md after
   its last run. So the head is the last commit that changed anything
   outside `.project/`.
+- **What users get is built at every close.** Phase 42 of the fourth
+  project added a check at the start of the application that loads a
+  class only the development packages bring. Unit suite, linter and CI
+  ran with those packages and were green; the image and the release
+  archive, installed without them, no longer built. Only the end-to-end
+  tests build the image, and the phase had rightly selected none. The
+  next phase found it by chance, in an experiment. A wider end-to-end
+  selection was considered and left out: the phase could not have known
+  that its change touches the build, and "all when in doubt" adds eleven
+  minutes to every phase. So the setup names the command that builds
+  what is handed out, the way the release does (`Delivery build:`), and
+  the close and the CI run it beside the suite and the linter.
+- **A run on files not committed stands for no commit.** In the same
+  phase the verifier's blockers were being fixed in the main checkout,
+  and forty seconds before that agent ended the phase started the full
+  suite again there: both used one test database, three tests failed,
+  and the run could not have counted anyway, because the fix was not
+  committed. The order was in the skill. `wcc run` now notes the commit
+  a run begins on and says at once, for a run of the phase itself, that
+  files were not committed; a plan runs its checks before it commits and
+  gets no such line.
 - **A phase waits for its CI.** It used to push and leave the run to the
   next phase, so that no phase waits for a hosted runner. Then a red run
   is found by a phase that knows nothing of the change, or by nobody
@@ -1208,6 +1229,8 @@ asks only where a line could be a rule of the project.
 | What a phase assumes and what it leaves to the user | "Prepare" in `skills/phase/SKILL.md`, step 1 of `agents/planner.md` |
 | Plans, tasks, waves, size limits | Step 2 of `agents/planner.md` |
 | Where plans are built, how a checkout becomes runnable | `WORKTREES_DIR` in `lib/wcc/terms.py`, `lib/wcc/worktree.py`; step 8 of `skills/phase/SKILL.md`; steps 5 and 6 of `references/prepare.md`; per checkout `git config wcc.worktrees <path>` |
+| The build of what users get as a check | The bullet on `Delivery build:` in step 5 of `references/prepare.md`; step 10 and "After the phase" of `skills/phase/SKILL.md` |
+| What `wcc run` says about files not committed | `state_of` and `report` in `lib/wcc/runs.py` |
 | What a phase reports about its checks, how long it waits for the CI | "After the phase" and step 10 of `skills/phase/SKILL.md`; "When a phase ends" in `references/build.md` |
 | When a plan counts as too long, what a long run is | `PLAN_MINUTES` in `lib/wcc/progress.py`, `LONG_RUN_SECONDS` and `ATTEMPTS` in `lib/wcc/runs.py`; per project `Plan limit:` in the project CLAUDE.md; "While a phase runs" in `references/build.md` |
 | What a stop ends, what a removed phase takes along | `lib/wcc/phases.py` |
@@ -1349,8 +1372,15 @@ vision (a re-implementation of an existing API with many resource types).
    `wcc run` (fifteen calls, one failed long run counted and shown);
    untried are `wcc run` used by an agent, the wake at the plan limit,
    the stop of containers (tried only with docker replaced; Compose
-   only) and `wcc phase-drop` outside the tests. The rules of 0.46.0
-   have not run in a phase.
+   only) and `wcc phase-drop` outside the tests. On 2026-12-25 the
+   fourth project built a backlog phase and two security phases under
+   0.46.1, 17 to 29 dollars and about two hours each: agents used `wcc
+   run` thirteen times, a blocked phase was resumed after the user's
+   answers and closed, the test-writers planted the faults before the
+   checks existed, the reviewers refused product code that went past a
+   new rule and checked the exceptions at their places, and `Accepted:`
+   named them. The wake at the plan limit did not come up. Nothing of
+   0.47.0 has run in a project.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of

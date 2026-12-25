@@ -86,8 +86,8 @@ for the hours the phase runs. Build, test and lint output goes to a file
 in `phases/<id>/logs/`, written while the command runs and not at its end:
 whoever follows the phase tells a long run from a hang by that folder
 growing. A command of more than a few minutes is started with `wcc run
-<id> <name> -- <command>` (`<name>` one word: `unit`, `lint`, `e2e`,
-`ci`), which writes there, waits up to nine minutes and says how the run
+<id> <name> -- <command>` (`<name>` one word: `unit`, `lint`, `build`,
+`e2e`, `ci`), which writes there, waits up to nine minutes and says how the run
 ended or that it still runs; `wcc run <id> <name>` waits again. Read the
 summary and the failures only. Give agents references, not
 copies: the plan ID and the phase folder, not the plan text, the rows or
@@ -268,12 +268,16 @@ user would want to know is enough.
     no way around the refusal: the check decides anew for your call, in
     the user's view. Commit
     the documents. Then
-    start the unit suite and the linter over the whole project, each with
+    start the unit suite and the linter over the whole project and, where
+    the project CLAUDE.md names a `Delivery build:`, that command, each with
     `wcc run <id> <name> --wait-seconds 5 -- <command>` so they run while
     you go on, with the end-to-end selection of
-    `references/e2e.md`. Note for each of these runs the commit it ran on
-    and how long it took: the result names them under `Checks:`. The phase
-    is closed only when the full unit suite and the linter were green on
+    `references/e2e.md`. `wcc run` names the commit each run began on and
+    says when files were not committed then; such a run does not count, so
+    start these runs only when nobody changes the main checkout any more.
+    Note for each how long it took: the result names them under `Checks:`. The phase
+    is closed only when the full unit suite, the linter and the delivery
+    build were green on
     the last commit that changed anything outside `.project/`; a run
     before that commit, or of a part, does not stand in for it. While it runs, run the `verifier` with the phase
     ID, the phase folder and the changed files (at the last phase of a
@@ -281,7 +285,7 @@ user would want to know is enough.
     only reads code.
 
     Once the suite has ended, fix its failures and the verifier's blockers
-    like plans, then rerun as `references/e2e.md` says ("After a fix").
+    like plans, commit, then rerun as `references/e2e.md` says ("After a fix").
     Write the verifier's decisions to "Open decisions" and take its backlog
     items in like a review's. For each architecture difference: where a
     decision, a plan or an allowed addition explains the code, update
@@ -428,7 +432,7 @@ Open decisions: <Q<n> and its question, one per line, or none>
 Blocked: <plan, reason and the exact decision or action needed, or none>
 Needs: <per plan that waits for another project: the plan, that project as "References" in SPEC.md names it, and what it lacks in one sentence that stands on its own; or none>
 Manual checks: <how many this phase added>
-Checks: <unit, linter, e2e and CI, each with its result and the commit it ran on>
+Checks: <unit, linter, delivery build, e2e and CI, each with its result and the commit it ran on>
 Accepted: <findings of a check taken as none: how many, the file that lists them, and each wide exception; or none>
 Not committed: <files left untouched in the working tree, or none>
 Left over: <worktree folders that could not be removed and why, or none>
@@ -442,10 +446,12 @@ nothing but planning documents changed after that commit (`git diff
 --quiet <commit> HEAD -- . ':!.project'` says so: the close itself still
 commits STATUS.md and ROADMAP.md) and `(behind head)` when anything else
 did;
-the same for the linter; for the end-to-end tests how many of how many
+the same for the linter and, where the project has one, the delivery
+build (`build`); for the end-to-end tests how many of how many
 were selected and their result; for the CI `green`, `red` with the job,
 `not awaited` with the reason, or `none`. For example: `Checks: unit 1105
-green in 11:49 at 9dc1773 (head); linter green at 9dc1773 (head); e2e 7 of
+green in 11:49 at 9dc1773 (head); linter green at 9dc1773 (head); build
+green at 9dc1773 (head); e2e 7 of
 24 selected, green; CI green`. A check that did not run is named as not
 run, and one that skipped, cut off or refused a part nobody decided to
 leave out is not green.

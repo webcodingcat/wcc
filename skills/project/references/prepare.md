@@ -172,6 +172,13 @@ Run build, linter and tests. All three must succeed. Then:
   package, module or directory (for example `go test ./internal/store/...`):
   a phase checks each plan that way and runs the full commands only at
   its close
+- if the project hands out something that is built (an image, an archive,
+  a package, a binary), write the command that builds it the way the
+  release does, without what only development installs, as a line `-
+  Delivery build: <command>` there. It builds and starts nothing. The
+  tests and the linter run with the development packages; this command is
+  what shows that what users get still builds. A phase runs it at its
+  close. A project that hands out its source as it is has no such line
 - write the section "Checkout setup" into the project CLAUDE.md, before
   "Build and test commands": one code block with the commands that make a
   fresh checkout run, in order, each a clean install or build from what
@@ -185,7 +192,7 @@ Run build, linter and tests. All three must succeed. Then:
   someone without this plugin can set up their machine too, with the
   same commands as what to run after pulling
 - if "Repository" in SPEC.md names a CI, write its workflow with exactly
-  these fast commands and the tool versions of SPEC.md, on pushes to
+  these fast commands, the delivery build and the tool versions of SPEC.md, on pushes to
   `main` and `wcc/milestone-*` and on pull requests. A workflow the
   project already has is kept; it only gets pushes to `wcc/milestone-*`
   as a trigger, because a phase waits for the run of its push. What the host runs

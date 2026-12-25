@@ -242,7 +242,8 @@ def cmd_progress(args: argparse.Namespace) -> int:
 
 
 def cmd_run(args: argparse.Namespace) -> int:
-    pdir = runs.home(docs.project_dir(args.project))
+    checkout = docs.project_dir(args.project).parent  # a worktree or the main checkout: where the command works
+    pdir = runs.home(checkout / terms.PROJECT_DIR)
     # argparse hands over everything after the name: the options are read here, the command follows "--"
     rest = list(args.command)
     if "--" in rest:
@@ -264,7 +265,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         else:
             raise docs.WccError(f"'{option}' is no option of wcc run; the command follows `--`")
     if command:
-        record = runs.start(pdir, args.plan, args.name, command)
+        record = runs.start(pdir, args.plan, args.name, command, checkout=checkout)
     else:
         earlier = runs.of(pdir, args.plan, args.name)
         if not earlier:

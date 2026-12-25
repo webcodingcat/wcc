@@ -40,6 +40,8 @@ class Record:
     started: float
     ended: Optional[float] = None
     code: Optional[int] = None
+    commit: Optional[str] = None  # the head of the checkout when the run began
+    dirty: int = 0  # files outside the planning documents that were not committed then
 
     @property
     def log(self) -> Path:
@@ -74,6 +76,11 @@ class Record:
     @property
     def long_failure(self) -> bool:
         return self.failed and self.seconds() >= LONG_RUN_SECONDS
+
+    @property
+    def of_phase(self) -> bool:
+        """A run of the phase itself, as its close starts them, not of a plan."""
+        return "-" not in self.plan
 
 
 def alive(pid: Optional[int]) -> bool:
@@ -111,6 +118,24 @@ def home(pdir: Path) -> Path:
     return pdir
 
 
+def state_of(checkout: Path) -> Tuple[Optional[str], int]:
+    """The short head of the checkout and how many files outside the
+    planning documents are not committed. A run on such files stands for
+    no commit, whatever it says."""
+    def git(*args: str) -> Optional[str]:
+        try:
+            out = subprocess.run(["git", "-C", str(checkout), *args], capture_output=True, text=True)
+        except OSError:
+            return None
+        return out.stdout if out.returncode == 0 else None
+
+    head = git("rev-parse", "--short", "HEAD")
+    if head is None:
+        return None, 0
+    changed = git("status", "--porcelain", "--", ".", f":(exclude){terms.PROJECT_DIR}") or ""
+    return head.strip() or None, len([line for line in changed.splitlines() if line.strip()])
+
+
 def phase_of(plan: str) -> str:
     return plan.split("-", 1)[0]
 
@@ -131,14 +156,15 @@ def _load(path: Path) -> Optional[Record]:
     try:
         data = json.loads(read(path))
         return Record(path, data["plan"], data["name"], int(data["n"]), data.get("pid"), float(data["started"]),
-                      data.get("ended"), data.get("code"))
+                      data.get("ended"), data.get("code"), data.get("commit"), int(data.get("dirty") or 0))
     except (OSError, ValueError, KeyError, TypeError):
         return None  # still being written, or not ours
 
 
 def _save(record: Record, command: Optional[List[str]] = None, cwd: Optional[str] = None) -> None:
     data = {"plan": record.plan, "name": record.name, "n": record.n, "pid": record.pid,
-            "started": record.started, "ended": record.ended, "code": record.code}
+            "started": record.started, "ended": record.ended, "code": record.code,
+            "commit": record.commit, "dirty": record.dirty}
     try:
         old = json.loads(read(record.path))
     except (OSError, ValueError):
@@ -162,7 +188,8 @@ def of(pdir: Path, plan: str, name: str) -> List[Record]:
     return [r for r in records(pdir, phase_of(plan)) if r.plan == plan and r.name == name]
 
 
-def start(pdir: Path, plan: str, name: str, command: List[str], cwd: Optional[str] = None) -> Record:
+def start(pdir: Path, plan: str, name: str, command: List[str], cwd: Optional[str] = None,
+          checkout: Optional[Path] = None) -> Record:
     """Starts the command detached and returns its record."""
     _check(plan, name)
     if not command:
@@ -174,6 +201,7 @@ def start(pdir: Path, plan: str, name: str, command: List[str], cwd: Optional[st
     logs.mkdir(parents=True, exist_ok=True)
     n = (earlier[-1].n if earlier else 0) + 1
     record = Record(logs / f"{plan}-{name}-{n}.run.json", plan, name, n, None, time.time())
+    record.commit, record.dirty = state_of(checkout or Path(cwd or os.getcwd()))
     _save(record, command, cwd or os.getcwd())
     lib = str(Path(__file__).resolve().parents[1])
     env = {**os.environ, "PYTHONPATH": lib + os.pathsep + os.environ.get("PYTHONPATH", "")}
@@ -266,11 +294,15 @@ def long_failures(pdir: Path, plan: str) -> int:
 def report(pdir: Path, record: Record) -> Tuple[List[str], int]:
     """What the caller reads after waiting, and the exit code."""
     head = f"RUN {record.plan} {record.name} {record.n}: "
+    at = f" at {record.commit}" if record.commit else ""
+    # a plan runs its checks before it commits; the close of a phase reports its runs by their commit
+    loose = ([f"Not committed when it began: {record.dirty} file(s) outside {terms.PROJECT_DIR}/ - this run stands for no "
+              f"commit and does not count for `Checks:`; commit, then run again"]
+             if record.dirty and record.of_phase else [])
     if record.running:
-        out = [head + f"still running after {minutes(record.seconds())}; wait again with: wcc run {record.plan} {record.name}",
-               f"Log: {record.log}", "--"]
-        return out + tail(record.log, 5), 0
-    out = [head + f"{record.state} after {minutes(record.seconds())}", f"Log: {record.log}"]
+        out = [head + f"still running after {minutes(record.seconds())}{at}; wait again with: wcc run {record.plan} {record.name}"]
+        return out + loose + [f"Log: {record.log}", "--"] + tail(record.log, 5), 0
+    out = [head + f"{record.state} after {minutes(record.seconds())}{at}"] + loose + [f"Log: {record.log}"]
     if record.failed:
         count = long_failures(pdir, record.plan)
         if count:

@@ -1499,6 +1499,30 @@ class RunFromAWorktreeTests(GitProjectCase):
         self.assertTrue((self.pdir / "phases" / "02" / "logs" / "02-01-unit-1.log").exists())
         self.assertFalse((tree / ".project" / "phases").exists())
 
+    def test_a_run_of_the_phase_on_files_not_committed_is_said_not_to_count(self):
+        _git(self.root, "add", ".project/STATUS.md")
+        _git(self.root, "commit", "-q", "-m", "documents")
+        head = _git(self.root, "rev-parse", "--short", "HEAD").strip()
+        code, out, err = self.run_cli("run", "02", "unit", "--", "echo", "fine")
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"RUN 02 unit 1: ok after 0 min at {head}", out)
+        self.assertNotIn("Not committed", out)
+        (self.pdir / "STATUS.md").write_text((self.pdir / "STATUS.md").read_text() + "\n")
+        _, out, _ = self.run_cli("run", "02", "unit", "--", "echo", "fine")
+        self.assertNotIn("Not committed", out)  # planning documents change at every close
+        (self.root / "app.txt").write_text("two\n")
+        (self.root / "new.txt").write_text("new\n")
+        _, out, _ = self.run_cli("run", "02", "unit", "--", "echo", "fine")
+        self.assertIn("Not committed when it began: 2 file(s) outside .project/", out)
+        self.assertIn("does not count for `Checks:`", out)
+        _, out, _ = self.run_cli("run", "02", "lint", "--wait-seconds", "0.2", "--", "sh", "-c", "sleep 1")
+        self.assertIn("still running", out)
+        self.assertIn("Not committed when it began", out)
+        _, out, _ = self.run_cli("run", "02-01", "unit", "--", "echo", "fine")
+        self.assertNotIn("Not committed", out)  # a plan runs its checks before it commits
+        for record in runs.records(self.pdir, "02"):
+            runs.stop(record)
+
 
 class DropTests(GitProjectCase):
     def setUp(self):
