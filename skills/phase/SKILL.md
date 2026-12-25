@@ -86,7 +86,7 @@ for the hours the phase runs. Build, test and lint output goes to a file
 in `phases/<id>/logs/`, written while the command runs and not at its end:
 whoever follows the phase tells a long run from a hang by that folder
 growing. A command of more than a few minutes is started with `wcc run
-<id> <name> -- <command>` (`<name>` one word: `unit`, `lint`, `build`,
+<id> <name> -- <command>` (`<name>` one word: `unit`, `lint`, `delivery`,
 `e2e`, `ci`), which writes there, waits up to nine minutes and says how the run
 ended or that it still runs; `wcc run <id> <name>` waits again. Read the
 summary and the failures only. Give agents references, not
@@ -447,10 +447,11 @@ nothing but planning documents changed after that commit (`git diff
 commits STATUS.md and ROADMAP.md) and `(behind head)` when anything else
 did;
 the same for the linter and, where the project has one, the delivery
-build (`build`); for the end-to-end tests how many of how many
+build (`delivery`; a project that names none has no such entry, and
+another build command of the project does not stand in for it); for the end-to-end tests how many of how many
 were selected and their result; for the CI `green`, `red` with the job,
 `not awaited` with the reason, or `none`. For example: `Checks: unit 1105
-green in 11:49 at 9dc1773 (head); linter green at 9dc1773 (head); build
+green in 11:49 at 9dc1773 (head); linter green at 9dc1773 (head); delivery
 green at 9dc1773 (head); e2e 7 of
 24 selected, green; CI green`. A check that did not run is named as not
 run, and one that skipped, cut off or refused a part nobody decided to

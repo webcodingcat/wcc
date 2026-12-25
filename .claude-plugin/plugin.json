@@ -1,6 +1,6 @@
 {
   "name": "wcc",
-  "version": "0.47.0",
+  "version": "0.47.1",
   "description": "Idea-to-project workflow in one conversation: work out the idea, agree on what is built and how it is tested, then test-driven phases that run without questions, each in a process of its own.",
   "author": {
     "name": "WebCodingCat"

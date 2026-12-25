@@ -377,6 +377,12 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   minutes to every phase. So the setup names the command that builds
   what is handed out, the way the release does (`Delivery build:`), and
   the close and the CI run it beside the suite and the linter.
+- **The delivery build has a name of its own in the result.** The run
+  was first called `build`. The fourth project already had a command
+  "Build" that validates the package manifest and the service container,
+  and its first phase under 0.47.0, started before the upgrade had
+  written `Delivery build:`, ran that one and reported "build green".
+  Since 0.47.1 the run and the entry of `Checks:` are called `delivery`.
 - **A run on files not committed stands for no commit.** In the same
   phase the verifier's blockers were being fixed in the main checkout,
   and forty seconds before that agent ended the phase started the full
