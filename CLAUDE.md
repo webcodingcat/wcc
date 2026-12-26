@@ -1272,7 +1272,10 @@ holds the rules, 0.45.0 the tool.
   for projects that exist and the adoption of code; the session found an
   earlier decision that this is a module of its own, made the folder and
   began with Problem, which was right and its own idea. `workspace.md`
-  names the way since 0.49.0.
+  names the way since 0.49.0. For the next module the session made the
+  folder `module-paypal` without a word: Problem asks for the name last,
+  and here the folder is needed first. The user missed the question, so
+  since 0.53.2 the workspace asks it before it makes the folder.
 - **A draft names what it uses of another project without a promise.**
   The first draft of the demo module of the fourth project said that
   everything works without a change to the core, after a read of the

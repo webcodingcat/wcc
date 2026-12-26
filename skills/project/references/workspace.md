@@ -53,9 +53,13 @@ Then take what the user said:
   own, a module of its own, a repository of its own): look first in the
   DECISIONS.md and `decisions/` of the projects for what was agreed about
   it. If the documents do not say whether it is a project of its own or
-  a part of one that exists, that is the one question to ask. For a new
-  project, make its folder here, run `wcc --project <folder> init`, and
-  go on in it with Problem as the project skill describes it; it names
+  a part of one that exists, that is the one question to ask. A new
+  project needs its name before anything else, because the folder
+  carries it: ask for it, with two or three names in the pattern the
+  projects here follow, each as the folder it would get, one marked as
+  your recommendation. Then make its folder here, run `wcc --project
+  <folder> init`, and go on in it with Problem as the project skill
+  describes it, which does not ask for the name again; it names
   the projects it builds on under "References" in its SPEC.md, and what
   it finds lacking in them becomes a change of that project.
 - **A wish that does not say where it belongs**: look in the
