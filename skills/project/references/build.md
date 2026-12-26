@@ -112,7 +112,10 @@ after a green one counts as green. `Left over:` names folders the user has to de
 - the process ended without the fixed result, or with an error: show the last lines of `run-<id>.err` and of `wcc progress <id>`, and ask whether to start
   the phase again; it resumes at its check marks.
 
-In a workspace `wcc status` prints lines `In flight:`. One that says the
+In a workspace run `wcc workspace tidy` first: it shortens the lines of
+"In flight" that both projects have built to one line per pair of
+projects saying what is used and not released. `wcc status` then prints
+lines `In flight:`. One that says the
 phase just closed is done means a phase of another project can be built
 now: name the project and the phase in the report. When the milestone is
 built and a line says this project still waits for phases of another,

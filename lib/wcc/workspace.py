@@ -153,6 +153,75 @@ def waiting(folder: Path, project: str, phase_id: str, requirements: List[str]) 
     return out
 
 
+NEEDS_RE = re.compile(r"^(\S+)\s+([^\s:]+):\s+needs\b")
+USES_RE = re.compile(r"^(\S+): uses what phases? (.+?) added to (\S+), not released there yet$")
+
+
+def _built(folder: Path, project: str, what: str) -> bool:
+    """Whether the phase, the plan's phase or the requirement a line names
+    for the waiting project is built there."""
+    pdir = folder / project / terms.PROJECT_DIR
+    try:
+        if re.fullmatch(docs.REQ_ID, what):
+            return any(row.id == what and row.done.strip() for row in docs.load_requirements(pdir)[1])
+        return docs.load_roadmap(pdir).find(what.split("-")[0]).done
+    except (WccError, OSError):
+        return False
+
+
+def _uses(waiter: str, ids: List[str], other: str) -> str:
+    return f"{waiter}: uses what phase{'s' if len(ids) > 1 else ''} {', '.join(ids)} added to {other}, not released there yet"
+
+
+def tidy(folder: Path, released: Optional[str] = None) -> List[str]:
+    """Rewrites "In flight": a line both sides have built becomes one line
+    per pair of projects saying what is used and not released; with a
+    released project, the lines that say so of it go."""
+    path = folder / terms.WORKSPACE_FILE
+    lines = read(path).splitlines()
+    start, end = section(lines, terms.IN_FLIGHT_HEADING)
+    if start < 0:
+        raise WccError(f'{terms.WORKSPACE_FILE} has no section "{terms.IN_FLIGHT_HEADING}"')
+    kept: List[str] = []
+    pairs: dict = {}
+    out: List[str] = []
+    comment = False
+    first = None
+    for index in range(start, end):
+        line = lines[index]
+        comment = (comment or "<!--" in line) and "-->" not in line
+        if comment or not line.startswith("- "):
+            kept.append(line)
+            continue
+        first = len(kept) if first is None else first
+        text = line[2:].strip()
+        uses, needs, there = USES_RE.match(text), NEEDS_RE.match(text), FLIGHT_RE.search(text)
+        if uses:
+            if uses.group(3) == released:
+                out.append(f"removed: {text}")
+            else:
+                pairs.setdefault((uses.group(1), uses.group(3)), []).extend(_flight_ids(uses.group(2)))
+        elif needs and there and _flight_ids(there.group(2)) and _built(folder, needs.group(1), needs.group(2)) \
+                and flight_state(folder, text).endswith("can be built"):
+            pairs.setdefault((needs.group(1), there.group(1)), []).extend(_flight_ids(there.group(2)))
+            out.append(f"built on both sides: {text}")
+        elif text != "none":
+            kept.append(line)
+    made = []
+    for (waiter, other), ids in pairs.items():
+        if other != released:
+            made.append("- " + _uses(waiter, list(dict.fromkeys(ids)), other))
+    first = len(kept) if first is None else min(first, len(kept))
+    body = kept[:first] + [l for l in kept[first:] if l.startswith("- ")] + made
+    rest = [l for l in kept[first:] if not l.startswith("- ")]
+    if not any(l.startswith("- ") for l in body):
+        body.append("- none")
+    new = lines[:start] + body + rest + lines[end:]
+    if new != lines:
+        write(path, "\n".join(new) + "\n")
+    return out + [f"now: {l[2:]}" for l in made if out] or ["nothing to tidy"]
+
+
 def init(folder: Path) -> List[str]:
     """Marks a folder as workspace; keeps the files it has."""
     if (folder / terms.PROJECT_DIR).is_dir():

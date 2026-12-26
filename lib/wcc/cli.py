@@ -226,6 +226,9 @@ def cmd_workspace(args: argparse.Namespace) -> int:
     if not folder:
         print("no workspace: neither this folder nor the one above the project holds a WORKSPACE.md")
         return 1
+    if args.workspace_command == "tidy":
+        print("\n".join(workspace.tidy(folder, args.released)))
+        return 0
     print("\n".join(workspace.overview(folder)))
     return 0
 
@@ -414,7 +417,9 @@ def build_parser() -> argparse.ArgumentParser:
     d.set_defaults(func=cmd_backlog_drop)
 
     p = sub.add_parser("workspace", help="the folder above several projects: its projects, their state, what is in flight between them")
-    p.add_argument("workspace_command", nargs="?", choices=("init",), help="init: mark this folder as workspace")
+    p.add_argument("workspace_command", nargs="?", choices=("init", "tidy"),
+                   help="init: mark this folder as workspace; tidy: shorten the lines in flight both sides have built")
+    p.add_argument("--released", metavar="PROJECT", help="with tidy: this project is released, drop the lines that wait for that")
     p.set_defaults(func=cmd_workspace)
 
     p = sub.add_parser("worktree", help="the worktrees the plans of a phase are built in")

@@ -136,7 +136,7 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc phase-drop <id> [--yes]` | says what a phase that is not merged has left in the checkout (worktrees, branches, phase folder, run files) and with `--yes` removes it; refuses a done phase; leaves the documents |
 | `wcc run <plan> <name> -- <command>` | starts a long run detached with its output in `phases/<id>/logs/`, waits up to nine minutes and says how it ended or that it still runs; without a command waits again, `--stop` ends it; numbers the runs, names the commit a run began on, says for a run of the phase itself when files were not committed then, and counts the failed ones of more than ten minutes as repair attempts |
 | `wcc worktree add\|remove <plan>`, `list`, `proven` | creates the worktree of a plan in `.claude/worktrees/` on its branch, copies `.env` into it and runs "Checkout setup" of the project CLAUDE.md; runs "Checkout cleanup" in it, removes it and its merged branch without force and says what is left; lists worktrees and leftover folders; notes that the setup's trial run passed |
-| `wcc workspace`, `wcc workspace init` | the projects next to this one, each with state, next phase and repository, and what is in flight between them, each line with whether the phases it waits for are done in the other roadmap; marks the folder above projects as workspace |
+| `wcc workspace`, `wcc workspace init`, `wcc workspace tidy [--released <project>]` | the projects next to this one, each with state, next phase and repository, and what is in flight between them, each line with whether the phases it waits for are done in the other roadmap; marks the folder above projects as workspace; shortens the lines both projects have built to one per pair of projects saying what is used and not released, and with `--released` drops those that waited for that project |
 | `wcc checkout-setup` | runs the "Checkout setup" commands in the main checkout |
 | `wcc progress [id]` | what that process is doing: step, plans done, agents and background commands running with their last step, the long runs of each plan with how they ended, last activity; `--follow` stays and prints, `--wait` prints the same, names every ten minutes what still runs, and returns at the end with the result, stopping a process that lingers after it, when the phase shows no sign of work (stream, `logs/`, processor time) for the quiet limit, or, with the phase going on, when an agent works longer than the plan limit |
 | `wcc hook <name>` | the hooks |
@@ -1257,7 +1257,12 @@ holds the rules, 0.45.0 the tool.
   out of date. The tool now reads the roadmap of the other project for
   every line, `wcc status` of a project prints the lines that name it,
   and Build passes them on. The lines are not removed by it: they also
-  say what should not be released first.
+  say what should not be released first. A day later four of eight
+  lines read "needs … from …" although both sides were built, and the
+  user noticed that nobody tidied the list: the template described a
+  second form of the line and its removal, and no step of any session
+  made either. Since 0.54.0 the tool does both (`wcc workspace tidy`),
+  called by Build after a phase and by Release.
 - **A phase that waits for another project is not started.** The demo
   module of the fourth project was approved while its first phase
   builds on four phases of the core that were only planned. `wcc

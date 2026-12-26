@@ -1481,6 +1481,33 @@ class WorkspaceTests(unittest.TestCase):
             self.assertIn("In flight: module FILE-01: needs the download with an owner from core (phase 01 there) -> phase 01", out)
             self.assertNotIn("notes 01-01", out)
 
+    def test_lines_in_flight_both_sides_have_built_are_shortened(self):
+        self.run_cli(self.top, "workspace", "init")
+        path = self.top / "WORKSPACE.md"
+        path.write_text(path.read_text().replace("- none", "\n".join((
+            "- module 01: needs the download with an owner from core (phase 01 there)",
+            "- module CORE-01: needs a list from core (phase 01 there)",
+            "- module AUTH-01: needs a card from core (phase 01 there)",
+            "- module 02-01: needs a hook for menus from core (phase 01 there)",
+            "- core 01: needs an example from module (phases 02 and 03 there)",
+            "- module: uses what phase B1 added to core, not released there yet"))))
+        (self.top / "module" / ".project" / "REQUIREMENTS.md").write_text(REQUIREMENTS)
+        out = self.run_cli(self.top / "module", "workspace", "tidy")[1]
+        self.assertEqual(out.count("built on both sides:"), 2)
+        text = path.read_text()
+        self.assertIn("- module: uses what phases 01, B1 added to core, not released there yet\n", text)
+        self.assertNotIn("module 01:", text)
+        self.assertNotIn("module CORE-01:", text)
+        for kept in ("- module AUTH-01: needs", "- module 02-01: needs", "- core 01: needs", "<!-- What one project waits for"):
+            self.assertIn(kept, text)
+        self.assertIn("nothing to tidy", self.run_cli(self.top, "workspace", "tidy")[1])
+        self.assertEqual(path.read_text(), text)
+        self.assertIn("removed: module: uses what phases 01, B1", self.run_cli(self.top, "workspace", "tidy", "--released", "core")[1])
+        self.assertNotIn("- module: uses what", path.read_text())
+        path.write_text("# WORKSPACE\n\n## In flight\n\n- module: uses what phase 01 added to core, not released there yet\n")
+        self.run_cli(self.top, "workspace", "tidy", "--released", "core")
+        self.assertIn("## In flight\n\n- none\n", path.read_text())
+
     def test_status_says_that_the_next_phase_waits_for_another_project(self):
         self.run_cli(self.top, "workspace", "init")
         path = self.top / "WORKSPACE.md"

@@ -88,6 +88,9 @@ one project, then the next; a release of a project others require comes
 before theirs. A project that uses something a need phase added there
 should not be released before it: WORKSPACE.md says so under "In
 flight", and its Release names it in its one question; the user decides
-whether to publish all the same. The line stays until the other project
-is released. Then the lowest version the manifest accepts is raised to
-that release, as a change of the project, and the line is removed.
+whether to publish all the same. The tool keeps the list: `wcc workspace
+tidy` turns a line both projects have built into "uses what phases <ids>
+added to <project>, not released there yet", and the Release of that
+project removes it. Then the lowest version the manifest accepts is
+raised to that release, as a change of the project. Do not edit these
+lines by hand.

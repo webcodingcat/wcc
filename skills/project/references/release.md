@@ -148,6 +148,12 @@ user. Follow the steps of the section "Release" in SPEC.md, from `main`:
 Check out the base branch again at the end. If the version was not
 published after all, correct the note in STATUS.md and commit that.
 
+In a workspace, once the version is published, or `main` holds the
+milestone where nothing is published: `wcc workspace tidy --released
+<this project>`. It drops the lines of "In flight" that waited for this
+release; name the projects they stood for in the report, since each may
+now raise the lowest version its manifest accepts.
+
 ## 6. Report
 
 At most five lines: what was removed, whether `main` holds the milestone, the version published and

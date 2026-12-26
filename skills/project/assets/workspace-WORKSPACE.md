@@ -6,10 +6,10 @@
 
 ## In flight
 
-<!-- What one project waits for from another, one line each, removed when
-     it is built: "- <project> <plan>: needs <what> from <project>
-     (phase <id> there)", and afterwards "- <project>: uses what phase <id>
-     added to <project>, not released there yet" until that release is
-     out and the manifest asks for it. -->
+<!-- What one project waits for from another, one line each:
+     "- <project> <plan>: needs <what> from <project> (phase <id> there)".
+     `wcc workspace tidy` turns the lines both projects have built into
+     "- <project>: uses what phase <id> added to <project>, not released
+     there yet", and the Release of that project removes them. -->
 
 - none
