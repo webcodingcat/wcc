@@ -54,7 +54,9 @@ both.
 Everything you write is English. Return, in English: the documents you
 changed, the `DOC` requirements they now meet, and anything you could not
 document, with the reason (behaviour that contradicts a requirement, an example
-that fails, a feature you could not reach).
+that fails, a feature you could not reach). Write it only after your last
+command or edit has returned, never in the same step; where a tool hands
+your report to the caller, the result is that tool's message.
 
 Nothing beyond that: no logs, no code, no account of how you worked. The
 main session keeps your result in its context for the rest of its run.

@@ -991,7 +991,9 @@ holds the rules, 0.45.0 the tool.
   commit hash was not known yet the report read "placeholder". The phase
   noticed, looked at the branch itself and ran the checks again, which
   cost its turns. The agent now writes the result only after its last
-  command has returned.
+  command has returned. In phase 04 of the example module the
+  doc-writer, a Sonnet agent as well, handed back "placeholder" the same
+  way; since 0.54.2 it has the rule too.
 - **Agents wait for their own commands inside their turn**, with a
   foreground loop for long ones; a command still running when an agent
   returns wakes the main session again and again.
