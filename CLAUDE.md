@@ -472,7 +472,12 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   a test level, because a note followed the level on the line, and fifteen
   placeholders that were command lines in code blocks, a code span over
   two lines and window titles in quotes. The level may now be followed by
-  a note, and code and quoted texts are no placeholders.
+  a note, and code and quoted texts are no placeholders. `wcc tests` had
+  the same kind of gap: in the second phase of the PayPal module the
+  planner wrote "(cases German, English)" after four test names, the
+  tool searched those words as parts of the name and reported four
+  tests as missing, and the phase read the tool's source to find out
+  why. Since 0.54.3 a note in brackets after the name is skipped.
 - **Python is a prerequisite.** wcc had none before, because a script has
   to run on every operating system. `bin/wcc` is an `sh` starter, which on
   Windows runs in Git Bash, and looks for `python3`, `python` or `py -3`.

@@ -786,6 +786,18 @@ class CheckTests(ProjectCase):
         self.assertEqual(code, 0)
         self.assertIn("2 rows, 0 without a test", out)
 
+    def test_a_note_in_brackets_after_the_test_name_is_not_searched(self):
+        (self.root / "src").mkdir()
+        (self.root / "src/auth_test.go").write_text("func TestSignup(t){ t.Run(\"AUTH_01_Stores\") }")
+        (self.root / "e2e_test.go").write_text("func TestLogin_AUTH_02(t){}")
+        path = self.pdir / "phases/02/TESTS.md"
+        text = path.read_text()
+        self.assertIn("AUTH_01_Stores", text)
+        path.write_text(text.replace("AUTH_01_Stores", "AUTH_01_Stores (cases German, English)", 1))
+        code, out, _ = self.run_cli("tests", "02")
+        self.assertEqual(code, 0, out)
+        self.assertIn("2 rows, 0 without a test", out)
+
     def test_tests_missing_file(self):
         code, out, _ = self.run_cli("tests", "02")
         self.assertIn("AUTH-01: src/auth_test.go does not exist", out)

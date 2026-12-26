@@ -162,6 +162,8 @@ def check_tests(pdir: Path, phase_id: str) -> Tuple[int, List[str]]:
         file_part, _, name = test.partition(":")
         if not name:
             file_part, name = "", test
+        # A note in brackets after the name, such as its cases, is no name.
+        name = re.sub(r"\s*\([^)]*\)", "", name)
         parts = [p for p in re.split(r"[/\s>]+|::", name.strip()) if p]
         if not parts:
             missing.append(f"{req_id}: the row names no test")
