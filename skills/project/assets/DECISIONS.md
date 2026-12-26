@@ -1,15 +1,14 @@
 # DECISIONS
 
 Every decision Claude takes without asking, and every assumption, is recorded
-here, as long as it holds. Newest entries first. What a phase chose at a
+here, as long as it holds. What a phase chose at a
 low cost of change stays in its phase folder (`CONTEXT.md`) and goes
 with it; `wcc tidy` removes such entries of built phases from here.
 
-Format:
+An entry is a heading of the second level with the date and a short title,
+followed by these lines:
 
 ```
-## <date> <short title>
-
 - Type: decision | assumption | change | approval
 - Phase: idea | spec | phase <id> | change | feedback | upgrade
 - What: <one sentence>
@@ -31,4 +30,5 @@ Keep entries short and their titles telling: phases find the entries
 they need by their titles and do not read this file in full. Details belong
 in ARCHITECTURE.md or the plan.
 
-<!-- Entries follow below this line, newest first. -->
+<!-- Entries follow below this line, newest first: a new entry goes
+     directly under this comment. -->

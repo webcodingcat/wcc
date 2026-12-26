@@ -1148,7 +1148,11 @@ holds the rules, 0.45.0 the tool.
   blocks, did not list them: in phase 47 an agent asked `wcc show` for a
   decision of phase 46 and got nothing. Since 0.53.1 the tool reads
   them, `wcc check` warns, and `wcc tidy --yes` writes them below the
-  block. The same phases wrote `Phase: 47` where the format says `phase
+  block. The cause stayed: phase 50 of the same project wrote its
+  decision above the sample's heading again, noticed it and moved the
+  entry. Since 0.54.1 the format names the heading in a sentence and
+  shows only the lines below it, and a comment at the end of the head
+  says where a new entry goes. The same phases wrote `Phase: 47` where the format says `phase
   47`; `wcc tidy` takes both.
 - **What is finished is deleted, not filed.** Full entries of finished
   phases, worked-off backlog items and revoked decisions first moved to

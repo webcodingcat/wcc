@@ -22,6 +22,18 @@ Format:
 
 Newest entries first.
 
+## 0.54.1 The format of DECISIONS.md shows no heading
+
+- Detect: `.project/DECISIONS.md` has the line `## <date> <short title>`,
+  or `wcc check` warns of entries inside the code block that shows the
+  format.
+- Do: move every entry that stands inside that code block, unchanged, to
+  the place directly above the first entry below the head. Then replace
+  the head, from `Format:` to the closing line of the code block, by the
+  sentence and the code block of `../assets/DECISIONS.md`, drop "Newest
+  entries first." from the first paragraph, and put the comment that ends
+  the template's head directly above the first entry.
+
 ## 0.48.0 A worktree that goes takes along what it made outside its folder
 
 - Detect: the project CLAUDE.md has a section "Checkout setup" and no

@@ -1287,6 +1287,19 @@ class EntryTests(ProjectCase):
         self.run_cli("tidy", "--yes", "--days", "0")
         self.assertNotIn("E5 ", self.run_cli("list", "experiments")[1])
 
+    def test_the_template_shows_no_heading_a_new_entry_could_land_above(self):
+        from wcc import entries
+        template = Path(__file__).resolve().parent.parent / "skills/project/assets/DECISIONS.md"
+        text = template.read_text()
+        self.assertFalse([line for line in text.splitlines() if line.startswith("## ")])
+        self.assertTrue(text.rstrip().endswith("-->"))
+        target = self.pdir / "DECISIONS.md"
+        target.write_text(text + "\n## 2026-12-26 The page is cached\n\n- Type: decision\n- Phase: phase 02\n")
+        head, found = entries.load(target, entries.DECISION_RE)
+        self.assertEqual(1, len(found))
+        self.assertEqual(text + "\n", head)
+        self.assertEqual(0, entries.in_format_block(target, entries.DECISION_RE))
+
     def test_entries_written_into_the_format_block_are_read_and_named(self):
         path = self.pdir / "DECISIONS.md"
         new = ("## 2026-02-01 The page is cached\n\n- Type: decision\n- Phase: 02\n- What: Cached.\n"
