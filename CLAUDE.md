@@ -998,7 +998,13 @@ holds the rules, 0.45.0 the tool.
   cost its turns. The agent now writes the result only after its last
   command has returned. In phase 04 of the example module the
   doc-writer, a Sonnet agent as well, handed back "placeholder" the same
-  way; since 0.54.2 it has the rule too.
+  way; since 0.54.2 it has the rule too. A day later the doc-writer of
+  backlog phase B4 of the fourth project did it again, with the rule: the
+  phase had told it to commit, which it never does, as phases had in
+  about thirteen of seventy runs, because the skill said only that the
+  phase commits the documents. The phase then checked the work itself.
+  Since 0.54.4 the skill says that the doc-writer does not commit, and a
+  phase asks an agent once for a result that came back empty.
 - **Agents wait for their own commands inside their turn**, with a
   foreground loop for long ones; a command still running when an agent
   returns wakes the main session again and again.

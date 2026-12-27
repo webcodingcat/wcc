@@ -94,7 +94,9 @@ ended or that it still runs; `wcc run <id> <name>` waits again. Read the
 summary and the failures only. Give agents references, not
 copies: the plan ID and the phase folder, not the plan text, the rows or
 the sections. Agents return a short result in a fixed form; ask for nothing
-more. When an agent is "waiting on its own background work", end
+more. An agent whose result is empty or only a filler word is asked once
+for it, by continuing that agent, before you look at its work yourself:
+it still knows what it did. When an agent is "waiting on its own background work", end
 the turn without a tool call. Start your own long runs in the background and
 wait for their notice. Schedule no wake-up or timer for yourself: every
 agent and background run reports when it ends, and a wake-up still pending
@@ -268,6 +270,7 @@ user would want to know is enough.
     files and merges"). Run `wcc checkout-setup`, so the main checkout
     has what the merged plans installed or migrated. Run the documentation plan: give
     the `doc-writer` the phase ID, the phase folder and the changed files; it
+    does not commit, and it
     runs first because the verifier and the `DOC` tests check what it
     writes. Run once yourself each example it reports as refused by a
     permission check, with the access SPEC.md names, correct the document by
