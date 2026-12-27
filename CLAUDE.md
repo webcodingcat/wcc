@@ -857,7 +857,17 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   worked the placing rule out again in eighty lines although a fast
   test proves it with its cases. Since 0.55.3 the planner searches the
   tests before a row gets a new one, and the two other kinds of row are
-  ruled out.
+  ruled out. All tests of that project, 49,000 lines, were then read
+  twice, by this repository's session and by the project's own with
+  three patterns given: both found the same sure duplicates, about one
+  per cent of the lines, so the size comes from what is promised and
+  not from tests written twice. What the project's session did not
+  find it had not been asked for: about 600 lines of helpers copied
+  into test classes, and about ten tests that something removed is
+  gone. Those came from eight requirements, seven of them with a clause
+  a change had added when it moved a page, a switch or a right, so that
+  the change could be checked. Since 0.55.4 no requirement says before
+  the first release that something earlier is gone.
 - **Findings about the tests get no tests about the tests.** The proof is
   that existing tests stay green, plus a measurement.
 - **Product code holds what the product uses, and "every" is measured

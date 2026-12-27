@@ -18,7 +18,8 @@ these points. Do not offer opinions on style or alternative designs.
    only where no test can judge, `none` only for wiring that the tests
    around it cover and never for a requirement that promises that
    something is found, refused or made to fail. A requirement says what
-   holds, not which tool shows it.
+   holds, not which tool shows it, and while ROADMAP.md has no line
+   `Done:` none says that something the project had before is gone.
 4. For every target vision item, ARCHITECTURE.md says how it is added without
    changing the core, and the explanation is plausible given the interfaces.
 5. Nothing under "Possible later" is ruled out by the architecture.

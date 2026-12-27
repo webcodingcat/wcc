@@ -114,7 +114,8 @@ say what holds and get a test level by the rules in `design.md`.
    ARCHITECTURE.md, UI-SPEC.md, ROADMAP.md and the folders of phases not
    started. A new requirement is one line with a new ID and its test level
    by the rules in `design.md` and a line in "Coverage"; a
-   changed one keeps its ID;
+   changed one keeps its ID and is reworded to what holds now, without
+   a clause about what it replaced where `design.md` rules that out;
    say which levels are `e2e`, `none` or `manual`. A change to behaviour that
    is already documented names the affected documents in the phase that
    builds it, so its documentation plan updates them. A change to the documentation

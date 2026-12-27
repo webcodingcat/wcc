@@ -106,7 +106,11 @@ Use the templates in `../assets/`.
 - Before the first release (ROADMAP.md has no line `Done:`, or the
   project CLAUDE.md says `Installations: none`) no
   requirement promises what an update does with an earlier state: no
-  installation holds one.
+  installation holds one. For the same reason none says that something
+  the project had before is gone (a page, a switch, a right, a menu
+  entry): a requirement says what holds now, and what was dropped is a
+  decision in DECISIONS.md. A sentence that something is refused, closed
+  or not shown to someone protects something and stays.
 - Every requirement of the milestone states its test level.
 - Detail the first milestone. What the target vision will need goes under
   "Later" without a level; what is excluded under "Out of scope" with the
