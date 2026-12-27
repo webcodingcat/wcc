@@ -475,6 +475,10 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   the roadmap listed F7 first, `wcc status` named it as next after every
   phase, and a session after a handover would have started it. Since
   0.54.6 Build moves the entries before it starts a phase out of order.
+  The session of the fourth project did so after phase 52, and `wcc
+  status` then printed "Next: F7" from STATUS.md, written at the close
+  before the move, above "Next phase: 55" from the roadmap. Since 0.54.7
+  the tool prints only the roadmap's where there is a roadmap.
   A check when a feedback phase is inserted, whether planned phases
   rebuild what it fixes, was left out: that is often not known then.
 - **The close's status lines come from the tool.** In the second project

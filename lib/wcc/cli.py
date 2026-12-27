@@ -54,13 +54,16 @@ def cmd_status(args: argparse.Namespace) -> int:
     if installed and written and _version_tuple(written) < _version_tuple(installed):
         print(f"Upgrade: project files are from wcc {written}, installed is {installed}")
 
-    for name in ("Milestone", "Base branch", "Last done", "Next"):
+    # "Next" of STATUS.md is from the last close; the roadmap may have been
+    # reordered since, so with a roadmap only its next phase is named.
+    has_roadmap = (pdir / "ROADMAP.md").exists()
+    for name in ("Milestone", "Base branch", "Last done") + (() if has_roadmap else ("Next",)):
         value = docs.status_field(pdir, name)
         if value:
             print(f"{name}: {value}")
 
     nxt = None
-    if (pdir / "ROADMAP.md").exists():
+    if has_roadmap:
         roadmap = docs.load_roadmap(pdir)
         current = roadmap.current_milestone()
         own = [p for p in roadmap.phases if p.milestone == current]

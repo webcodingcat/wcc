@@ -560,6 +560,7 @@ class StatusTests(ProjectCase):
         self.assertIn("Upgrade: project files are from wcc 0.1.0", out)
         self.assertIn("Base branch: wcc/milestone-1", out)
         self.assertIn("Next phase: 02 Login (started); 2 of 3 open in milestone 1", out)
+        self.assertNotIn("\nNext: ", out)
         self.assertIn("Open manual checks: 1", out)
         self.assertIn("Open decisions: 1 (Q3)", out)
         self.assertIn("Backlog: 1 security, 1 bug, 1 minor", out)
