@@ -268,7 +268,10 @@ user would want to know is enough.
    round.
 10. **Close.** Every plan is merged and its worktree removed (see "Shared
     files and merges"). Run `wcc checkout-setup`, so the main checkout
-    has what the merged plans installed or migrated. Run the documentation plan: give
+    has what the merged plans installed or migrated. Where a plan changed
+    what creates stored data instead of adding a migration, an
+    installation the user set up before has to be set up anew: say so in
+    `Built:` with the command, and leave that installation alone. Run the documentation plan: give
     the `doc-writer` the phase ID, the phase folder and the changed files; it
     does not commit, and it
     runs first because the verifier and the `DOC` tests check what it

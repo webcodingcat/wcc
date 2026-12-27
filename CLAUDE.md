@@ -883,7 +883,16 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   asks and notes `Installations: none` or `yes`, the upgrade asks the
   projects adopted before, and Release sets `yes`. Since
   0.55.0 the project CLAUDE.md, the planner, the reviewer and Design say
-  it.
+  it. The first phase planned under it, phase 53 of the same project,
+  added two columns to the migration that creates a table. A fresh
+  worktree got them; the test databases of the main checkout, created
+  before, did not, and 202 tests failed there at the close. The phase
+  ran its suite in a fresh worktree instead, and the main checkout was
+  repaired only because the build session told the resumed phase to
+  drop and recreate the databases. Since 0.55.2 the plan that changes
+  what creates stored data has "Checkout setup" build the test database
+  anew, which the close runs in the main checkout anyway, and the result
+  says that an installation of the user has to be set up anew.
 
 ### Checks a project builds
 

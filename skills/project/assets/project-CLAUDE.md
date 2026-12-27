@@ -72,7 +72,9 @@ conversation, ask when something is unclear.
   state: a change of stored
   data, a schema or a configuration changes what creates it. Build no
   migration, update step, fallback or test that converts or still accepts
-  an earlier state.
+  an earlier state. A checkout set up before such a change still holds
+  the old state in its test database: the plan that makes the change has
+  "Checkout setup" build that store anew, so running it again is enough.
 - Never build a way into the product or the tests for debugging (a debug
   endpoint, port, account, key, shell access, hidden command or encoded
   payload), and never work around a protection the project builds.
