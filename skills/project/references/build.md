@@ -15,7 +15,11 @@ The user is here now and not while the phases run.
 1. `wcc status`. `BLOCKED`: put the reason and the needed decision to the
    user as one question with the options that fit: approve the action
    (record it in DECISIONS.md with `Type: approval`; it covers only that
-   action), decide (work the choice in as `change.md` says), done (for
+   action; where the permission check of the phase's run refused it,
+   that check does not see the approval and would refuse again, so show
+   the user exactly what would be done and where, do it yourself on
+   their yes on the phase's branch, commit it there, and say on the
+   resume that it is done), decide (work the choice in as `change.md` says), done (for
    what only the user could do: check it is really there), try again with
    a hint, or leave it blocked. `MANUAL_CHECK`: go to Check. `DONE`: go to
    Release. Earlier than `READY`: nothing is approved yet.

@@ -464,6 +464,15 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   to an open decision was a change of the session that takes it. Since
   0.55.1 that session sends it and writes nothing, because the phase's
   branch is checked out in the one folder.
+- **What a phase's run was refused, the session does on the user's word.**
+  Backlog phase B6 of the fourth project was to delete two test files;
+  the permission check of the headless run refused the implementer's
+  `git rm` three times. The phase tried no other way, built the rest and
+  ended blocked, which was right. "Approve the action" was the only
+  answer Build knew, and a resumed run is checked by the same check,
+  which sees no approval in DECISIONS.md. Since 0.55.5 the coordinating
+  session, which has the user's word in its conversation, does that one
+  action on the phase's branch and resumes the phase for the rest.
 - **A phase asks nobody.** "Discuss" became "Prepare": the planner's
   assumptions go to CONTEXT.md and DECISIONS.md unseen, and only a choice
   with high consequences becomes an open decision that blocks its plans.

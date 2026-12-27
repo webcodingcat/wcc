@@ -111,7 +111,8 @@ Run `wcc status`. If FEEDBACK.md exists, record it first
 - `BLOCKED`: the session that started this run has put the needed decision
   to the user. Turn the plans marked `[!]` whose reason is settled (their
   `Q<n>` is gone from "Open decisions", the approval is in DECISIONS.md,
-  the missing tool is there) back to `[ ]`, `wcc set-status IN_PROGRESS`,
+  the missing tool is there, the action the permission check refused is
+  done on the branch) back to `[ ]`, `wcc set-status IN_PROGRESS`,
   and resume. If nothing is settled, return `blocked` with the same reason.
 - anything else: there is nothing to build; return `nothing to build`.
 
@@ -335,7 +336,9 @@ at once when a stop condition of the project CLAUDE.md is met. Do not end
 the phase then: mark it `[!]` with the reason and what was tried, leave its
 branch unmerged, skip the plans that depend on it and finish all others.
 Then set `BLOCKED` with the plan, the reason and the exact decision or
-action needed, report and stop.
+action needed, report and stop. An action the permission check of this
+run refused is such a reason: no other way to the same action is tried,
+and the reason names the command and the folder.
 
 A plan can need something another project has to provide: a project
 SPEC.md names under "References" as one this project builds on lacks an
