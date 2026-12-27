@@ -412,6 +412,14 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   is found by a phase that knows nothing of the change, or by nobody
   after the last phase. Now the close waits up to thirty minutes, fixes
   a red run itself and restarts once what failed outside the project.
+  On 2026-12-27 backlog phase B4 of the fourth project did not push and
+  so had no CI run: a workspace session had committed planning and said
+  each time "nothing pushed", its compaction summary made of that a
+  decision of the user, "nothing is pushed or published without the
+  release question", the handover carried it on, and the build session
+  wrote it into "Current state". The user had said nothing of the kind.
+  Since 0.54.5 only a rule in the project CLAUDE.md keeps the push of a
+  phase back.
 - **Quiet means no line, no output and no processor time.** `wcc
   progress --wait` took twenty minutes without a line in the stream for
   a possible hang, and a full test run of the fourth project took twelve

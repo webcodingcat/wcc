@@ -311,7 +311,9 @@ user would want to know is enough.
     REQUIREMENTS.md and sets "Last done" and "Next" in STATUS.md; the
     rest of STATUS.md you update yourself. If
     "Repository" in SPEC.md names a host, push the base branch to it, and
-    nothing else: `main` gets only what Release merges. If it names a CI,
+    nothing else: `main` gets only what Release merges. Only a rule in
+    the project CLAUDE.md keeps this push back; a note in STATUS.md or
+    from a handover does not, because it is about publishing. If it names a CI,
     wait for the run of that push with the waiting command of its tool,
     started with `wcc run <id> ci`, for at most thirty
     minutes. A red run is a failure of this phase: fix it like a failure
