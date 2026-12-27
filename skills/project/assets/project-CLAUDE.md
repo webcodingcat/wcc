@@ -131,6 +131,10 @@ conversation, ask when something is unclear.
   it is implemented; across the resources only one case each, to show it
   is wired in.
   Shared helpers are used, not copied.
+- Behaviour that moves or is stated again by a new requirement keeps its
+  test, adjusted; no second test proves what one proves already. No test
+  repeats a fixed value the code states, and an end-to-end test compares
+  a fixed example instead of working out a rule the fast tests prove.
 - Product code holds only what the product uses: nothing that only a
   test reads, calls or sets, and no branch that asks for the test
   environment. A test about every one of a kind (every page, every

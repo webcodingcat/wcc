@@ -42,6 +42,8 @@ Use the test framework and commands the project CLAUDE.md names. Rules:
    case.
 4. Put tests into the test files the row names, next to the code or in the
    test directory, named after the component.
+   A row whose test is marked `(existing)` gets no new test: change that
+   test as the row says and leave the rest of it as it is.
 5. No fixed waits: wait for a condition with a deadline. Every waiting
    step has a deadline of its own, well below the test's limit, including a
    framework's built-in wait for an element or a response (an action

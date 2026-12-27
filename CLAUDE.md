@@ -842,6 +842,22 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   but the test-writer did not take the framework's built-in waits for
   waits. With a deadline per action the next run named the control after
   76 seconds.
+- **A promise an existing test proves gets no second test.** In the
+  fourth project the user noticed that phases changed code, added little
+  and still added tests. Counted over nine phases, the product replaced
+  lines (phase 52: 332 added, 258 removed) while the tests only grew
+  (813 added, 93 removed). Read, phase 52 had moved the mail settings
+  from a page into a card under new requirements: the old tests were
+  pointed at the new address with six changed lines, and new tests
+  saved the same settings and sent the same test mail again. The map
+  is written per requirement of the phase, and nothing made the planner
+  look at the tests that were there. Phase 53, which built new
+  behaviour, was wider than needed in two ways: a test repeated the
+  sizes eleven widgets state in their code, and the end-to-end test
+  worked the placing rule out again in eighty lines although a fast
+  test proves it with its cases. Since 0.55.3 the planner searches the
+  tests before a row gets a new one, and the two other kinds of row are
+  ruled out.
 - **Findings about the tests get no tests about the tests.** The proof is
   that existing tests stay green, plus a measurement.
 - **Product code holds what the product uses, and "every" is measured

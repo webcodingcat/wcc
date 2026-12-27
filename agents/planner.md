@@ -217,6 +217,19 @@ proves it:
 - Test a promise where it arises. Code that only passes it on (an API
   client, a handler mapping errors, a UI backend) gets at most one row for
   the whole path.
+- Before a row gets a new test, search the tests for one that proves the
+  promise already, under this or another requirement: behaviour that
+  moved (to another page, address or component) or that a new requirement
+  states again keeps its test. The row then names that test with
+  `(existing)` after it and says what in it changes; it gets the new ID
+  only if the old requirement is gone. A new test covers only what no
+  test proves yet.
+- No row for a fixed value the code states literally (a size, a label, a
+  default): such a test repeats the product and fails only when someone
+  changes the value on purpose.
+- An `e2e` row for a rule a `unit` row proves with its cases names one
+  fixed example and the result expected for it; the test does not work
+  the rule out again.
 - Behaviour many resources or endpoints share (labels, sorting, paging, not
   found, body limits, unknown fields) is tested where it is implemented
   once, with all its cases there. Over the resources or endpoints that use

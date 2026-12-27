@@ -44,7 +44,9 @@ interface (API, file format, command line, configuration) keeps it.
   templates and tests included.
 - tests that do not match the map: a row without its test, a failing or
   weakened test, a test that does not check its row, tests for cases the
-  map does not list, or a copy of a helper that already exists. A test
+  map does not list, a new test that proves what a test in the repository
+  proves already (name that test), or a copy of a helper that already
+  exists. A test
   under `Adjusts:` may change what it uses, not what it checks.
 - a check that looked at less than it claims. For a plan that builds or
   changes a check (a scanner, an analysis, a gate, a test runner), read
