@@ -49,7 +49,7 @@ The words wcc uses:
   `does not fit, see plan`, "Findings", "Findings from manual testing",
   "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`, `N<n>`, `Needs:`, `needs <project>:`,
   `WORKSPACE.md`, "In flight", `Next phase waits:`, `Tidy:`, `Large:`, `Numbers up to E<n> are used.`, `wcc workspace`,
-  "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Delivery build:`, `Checks:`, `Left over:`, `Accepted:`,
+  "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Installations:`, `Delivery build:`, `Checks:`, `Left over:`, `Accepted:`,
   `Not run:`, `tried`, `proposed, not tried`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
   `Context`/`Options`/`Recommendation`/`Affects`, "Open manual checks",
@@ -856,6 +856,24 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   none for queries put together from input, because tests do not read
   source files; the project's code analysis ran in every build. "A
   check" names it since.
+
+- **Before the first release nothing converts an earlier state.** The
+  fourth project, whose first milestone is the whole product, had no
+  installation anywhere, and its phases planned a migration with its
+  test for every change of stored data: phase 52 one that removes the
+  grants of two rights, phase 55 three for a switch that became a right
+  and a field flag that became a choice of three, promised by two
+  requirements and a success criterion. The user saw it on 2026-12-27
+  and called it dead code; the build session passed the rule into the
+  running phase 55, which took the migrations out again, and a backlog
+  phase removed the earlier ones. Nothing had told the planner that
+  there was no earlier state. The sign is the roadmap: a released
+  milestone and an adopted one leave a line `Done:`. An adopted project
+  may have installations or none, so on the user's word the adoption
+  asks and notes `Installations: none` or `yes`, the upgrade asks the
+  projects adopted before, and Release sets `yes`. Since
+  0.55.0 the project CLAUDE.md, the planner, the reviewer and Design say
+  it.
 
 ### Checks a project builds
 

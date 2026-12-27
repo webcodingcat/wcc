@@ -137,6 +137,10 @@ implementers follow them>
   impossible or out of proportion is not reworded and not replaced by a
   proof that shows less. Mark the plans that would deliver it `[!]` with
   the criterion, the reason, two to four options and your recommendation.
+- While ROADMAP.md has no line `Done:`, or the project CLAUDE.md says
+  `Installations: none`, no installation holds an earlier state: no task and no row of the test map converts or still accepts
+  one, and a change of stored data, a schema or a configuration is
+  planned where that state is created.
 - "Interfaces" fixes only what a reference, `RESEARCH.md` with its source
   or an `EXPERIMENTS.md` entry gives as read or tried. A setting, call or
   value marked `proposed, not tried` there is the first task of the plan

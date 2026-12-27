@@ -73,7 +73,9 @@ interface (API, file format, command line, configuration) keeps it.
   repository proves it cannot be needed: a guard against a state the code never reaches, a check already
   made elsewhere on the same path, an option or parameter nothing sets, a
   generalisation with a single use, handling of a case no requirement names
-  and the program cannot produce. Name the evidence (who calls it, where the
+  and the program cannot produce, a conversion of an earlier state while
+  ROADMAP.md has no line `Done:` or the project CLAUDE.md says
+  `Installations: none`. Name the evidence (who calls it, where the
   state is already excluded). The fix is to remove it. Where it only rests
   on your judgment, leave it alone.
 

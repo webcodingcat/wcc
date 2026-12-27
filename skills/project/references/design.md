@@ -103,6 +103,10 @@ Use the templates in `../assets/`.
   answers without a login", not "a scanner attacks the installation". The
   tool is a choice of the stack or of the phase, and a requirement that
   names it is fulfilled by running the tool, whatever the tool looked at.
+- Before the first release (ROADMAP.md has no line `Done:`, or the
+  project CLAUDE.md says `Installations: none`) no
+  requirement promises what an update does with an earlier state: no
+  installation holds one.
 - Every requirement of the milestone states its test level.
 - Detail the first milestone. What the target vision will need goes under
   "Later" without a level; what is excluded under "Out of scope" with the

@@ -71,7 +71,12 @@ Then ask, one question each:
 2. about the tests, only if requirements have no test: name them, and ask
    whether the tests are to be added now. If yes, they become the first
    phase of milestone 1 (below).
-3. whether they want to answer further questions, about what the
+3. whether the project is installed anywhere with data that has to
+   survive a change. Write the answer under "Build and test commands"
+   in the project CLAUDE.md, `- Installations: none` or `- Installations:
+   yes`: with `none`, nothing is built that converts an earlier state
+   until the first release under wcc.
+4. whether they want to answer further questions, about what the
    repository could not say: each assumption of IDEA.md becomes a question
    as Problem asks them. If not, the assumptions stand as recorded.
 

@@ -67,6 +67,12 @@ conversation, ask when something is unclear.
   allowed. Removing what the plan's own change left without any caller in
   product and tests is cleanup, also in an internal interface; a public
   interface (API, file format, command line, configuration) keeps it.
+- While ROADMAP.md has no line `Done:`, or "Build and test commands"
+  below says `Installations: none`, no installation holds an earlier
+  state: a change of stored
+  data, a schema or a configuration changes what creates it. Build no
+  migration, update step, fallback or test that converts or still accepts
+  an earlier state.
 - Never build a way into the product or the tests for debugging (a debug
   endpoint, port, account, key, shell access, hidden command or encoded
   payload), and never work around a protection the project builds.

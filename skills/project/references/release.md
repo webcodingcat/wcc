@@ -111,7 +111,9 @@ out of this run.
 5. Delete the merged branches with `git branch -d`, never `-D`.
 6. Note in STATUS.md under "Current state" that the milestone reaches
    `main`, and the version if one is published: the note has to be in
-   the commit that is merged and tagged.
+   the commit that is merged and tagged. If a version is published,
+   change the line `- Installations: none` of the project CLAUDE.md, if
+   it is there, to `- Installations: yes`.
 7. Commit the changed files, staged by name, with
    the message `Clean up after milestone <n>`, on the base branch, and
    move the milestone tag to it with `git tag -f`.

@@ -22,6 +22,18 @@ Format:
 
 Newest entries first.
 
+## 0.55.0 An adopted project says whether it is installed anywhere
+
+- Detect: `.project/ROADMAP.md` has the line `Done: adopted from the
+  existing code` and no other line `Done:`, and the project CLAUDE.md
+  has no line `- Installations:`.
+- Do: nothing.
+- Follow-up: ask whether the project is installed anywhere with data that
+  has to survive a change, and write `- Installations: none` or `-
+  Installations: yes` under "Build and test commands" in the project
+  CLAUDE.md. With `none`, phases build nothing that converts an earlier
+  state until the first release.
+
 ## 0.54.1 The format of DECISIONS.md shows no heading
 
 - Detect: `.project/DECISIONS.md` has the line `## <date> <short title>`,
