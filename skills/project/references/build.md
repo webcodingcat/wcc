@@ -42,7 +42,10 @@ ask one question: build them there first, or leave it. On a yes, and if
 that project is set up and `READY` or `IN_PROGRESS`, start its phases up
 to the last one waited for like any phase, with `--project <its folder>`,
 one after another, and report each; then go on here. Otherwise say what
-that project needs first. How a phase runs depends on what the setup
+that project needs first. Where another phase should come first, move
+the entries in ROADMAP.md into that order, commit, and take the next
+phase from `wcc status` again: the roadmap is what the tool and the next
+session read. How a phase runs depends on what the setup
 found:
 
 **In a process of its own**, when `claude auth status` reports a login:

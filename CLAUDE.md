@@ -468,6 +468,15 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   Python scripts with tests; wcc has `bin/wcc` since 0.40.0. His code was
   not taken over: it is bound to his document format, to markers per
   process and to worktrees.
+- **The order of the phases is the roadmap's.** On 2026-12-27 the build
+  session of the fourth project left the feedback phase F7 for after
+  phases 56 and 57, because those rebuild pages several of its findings
+  are about, and started phase 52. That was right and stood nowhere:
+  the roadmap listed F7 first, `wcc status` named it as next after every
+  phase, and a session after a handover would have started it. Since
+  0.54.6 Build moves the entries before it starts a phase out of order.
+  A check when a feedback phase is inserted, whether planned phases
+  rebuild what it fixes, was left out: that is often not known then.
 - **The close's status lines come from the tool.** In the second project
   the feedback phase rewrote "Last done" and "Next" with a script of its
   own that changed nothing, noticed it and needed a second commit. `wcc
