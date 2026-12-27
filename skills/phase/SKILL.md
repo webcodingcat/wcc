@@ -417,7 +417,10 @@ decisions" in STATUS.md, never to the backlog, one question per entry:
 The number comes from `wcc next-id Q`. A line `  - In clarification:
 decisions/<topic>.md` stays as it is. The entry waits for the user's
 answer in `/wcc:project`; until then the planning blocks every plan that
-depends on it.
+depends on it. An answer that reaches you as a message of that
+conversation while you build is the user's: record it in DECISIONS.md
+with its `Q<n>`, remove the entry, work it into the documents it
+affects, and build the plans that waited.
 
 ## After the phase
 

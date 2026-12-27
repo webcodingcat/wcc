@@ -27,6 +27,14 @@ recommendation. The user is here now, so this is where they are answered.
 An answer the user gives in their own words can differ from every option;
 take it as it is. Record each answer in DECISIONS.md with its `Q<n>`.
 
+An entry a plan of a running phase waits for (the entry names its phase
+in brackets, `wcc progress <id>` says whether it runs) is answered to
+that phase:
+send the answer to the session `wcc-phase-<id>` with SendMessage, in
+English, with the `Q<n>` and the user's words, and write nothing
+yourself. The phase has its branch checked out here, records the answer
+and builds the plan in the same run.
+
 ## Backlog
 
 BACKLOG.md is a parking lot; nothing in it runs unless the user takes it in

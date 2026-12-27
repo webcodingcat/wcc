@@ -454,6 +454,16 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   second project spoke English.
 - **The coordinating session reads only `wcc status` and the fixed result of the phase.** Everything else it would read is sent again at every
   wake.
+- **An answer reaches the phase that waits for it.** On 2026-12-27 the
+  backlog phase B5 of the fourth project made a question of the user's
+  out of one plan and built the six others. The user answered it in a
+  second session ten minutes later; that session sent the answer to the
+  running phase, which recorded it and built the plan, where it would
+  otherwise have ended blocked and been started again. Nothing said so:
+  the way to tell a running phase something was there, and the answer
+  to an open decision was a change of the session that takes it. Since
+  0.55.1 that session sends it and writes nothing, because the phase's
+  branch is checked out in the one folder.
 - **A phase asks nobody.** "Discuss" became "Prepare": the planner's
   assumptions go to CONTEXT.md and DECISIONS.md unseen, and only a choice
   with high consequences becomes an open decision that blocks its plans.
