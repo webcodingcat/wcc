@@ -305,8 +305,16 @@ user would want to know is enough.
     decision, a plan or an allowed addition explains the code, update
     ARCHITECTURE.md now; where nothing does and the code breaks a documented
     interface or rule, fix it like a blocker; where it is unclear, write an
-    open decision. Handle the `manual` requirements (see below). Merge the
-    branch into the base branch and delete it. Read ROADMAP.md and
+    open decision. Handle the `manual` requirements (see below). `wcc
+    phase-merge <id>` puts the phase onto the base branch as one commit
+    with its title, requirements and plans, and deletes its branch: the
+    commits of the plans were for building and reviewing, and the history
+    of the project gets one entry per phase. Never merge the branch
+    yourself. Where the command says that the base branch has changed in
+    the same places, merge the base branch into the phase's branch,
+    resolve it there, run the checks again and repeat the command; where
+    it says that the content differs from the commit the checks ran on,
+    run the unit suite and the linter again on the base branch. Read ROADMAP.md and
     STATUS.md again before you change them: another session may have changed
     them while the phase ran. `wcc phase-done <id> --did "<what the user
     can see or do now, one or two sentences>"`
@@ -321,7 +329,8 @@ user would want to know is enough.
     wait for the run of that push with the waiting command of its tool,
     started with `wcc run <id> ci`, for at most thirty
     minutes. A red run is a failure of this phase: fix it like a failure
-    of the suite, on a branch of its own that is merged and pushed again,
+    of the suite, on the phase's branch created anew from the base branch,
+    taken over with `wcc phase-merge <id>` and pushed again,
     and wait for the new run. Where the cause lies outside the project (a
     runner, a download, a service), restart the run once. After that one
     restart, or after the thirty minutes, close all the same and say so
@@ -467,7 +476,9 @@ the duration of the full run and the short commit, with `(head)` when
 nothing but planning documents changed after that commit (`git diff
 --quiet <commit> HEAD -- . ':!.project'` says so: the close itself still
 commits STATUS.md and ROADMAP.md) and `(behind head)` when anything else
-did;
+did. The commits of the phase's branch are not in the history after
+`wcc phase-merge`; where it says that a check on the branch's last commit
+stands for the new one, name the new commit;
 the same for the linter and, where the project has one, the delivery
 build (`delivery`; a project that names none has no such entry, and
 another build command of the project does not stand in for it); for the end-to-end tests how many of how many

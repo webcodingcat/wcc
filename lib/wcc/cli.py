@@ -344,6 +344,11 @@ def cmd_phase_stop(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_phase_merge(args: argparse.Namespace) -> int:
+    print("\n".join(phases.take_over(docs.project_dir(args.project), args.id)))
+    return 0
+
+
 def cmd_phase_drop(args: argparse.Namespace) -> int:
     lines, clean = phases.drop(docs.project_dir(args.project), args.id, args.yes)
     print("\n".join(lines))
@@ -464,6 +469,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("phase-stop", help="stop the process of a phase, what its agents started, its long runs and the containers of its plans; says what is left")
     p.add_argument("id")
     p.set_defaults(func=cmd_phase_stop)
+    p = sub.add_parser("phase-merge", help="put a finished phase onto its base branch as one commit and delete its branch")
+    p.add_argument("id")
+    p.set_defaults(func=cmd_phase_merge)
     p = sub.add_parser("phase-drop", help="remove a phase that is not merged from this checkout: its worktrees, branches and folder; the documents stay")
     p.add_argument("id")
     p.add_argument("--yes", action="store_true", help="remove; without it, only say what would be removed")

@@ -133,6 +133,7 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc insert-phase F\|B\|T\|N "<title>"` | inserts before the first phase not started |
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
 | `wcc phase-start <id>`, `wcc phase-stop <id>` | starts the `claude -p` process of a phase detached, its event stream going to `phases/run-<id>.jsonl`; stops it with what its agents started, its long runs and the containers of its plans' worktrees, and names what is left |
+| `wcc phase-merge <id>` | puts a finished phase onto its base branch as one commit with its title, requirements and plans, says whether the content outside `.project/` is what the phase's branch held, and deletes the branch; on a conflict it leaves everything as it was |
 | `wcc phase-drop <id> [--yes]` | says what a phase that is not merged has left in the checkout (worktrees, branches, phase folder, run files) and with `--yes` removes it; refuses a done phase; leaves the documents |
 | `wcc run <plan> <name> -- <command>` | starts a long run detached with its output in `phases/<id>/logs/`, waits up to nine minutes and says how it ended or that it still runs; without a command waits again, `--stop` ends it; numbers the runs, names the commit a run began on, says for a run of the phase itself when files were not committed then, and counts the failed ones of more than ten minutes as repair attempts |
 | `wcc worktree add\|remove <plan>`, `list`, `proven` | creates the worktree of a plan in `.claude/worktrees/` on its branch, copies `.env` into it and runs "Checkout setup" of the project CLAUDE.md; runs "Checkout cleanup" in it, removes it and its merged branch without force and says what is left; lists worktrees and leftover folders; notes that the setup's trial run passed |
@@ -1143,6 +1144,23 @@ holds the rules, 0.45.0 the tool.
   reference project `/wcc:change` settled an open decision without committing it,
   and the next phase took the changed files along on its own branch, so
   the base branch lacked the decision until that phase was merged.
+- **A phase is one commit of the history.** After ten days the fourth
+  project had 1,881 commits on its milestone branch: 669 that changed
+  code, 508 of planning documents alone, 464 merges, 135 of tests alone
+  and 105 of documentation, about 24 per phase, because plans are small
+  and each is a branch with its tests committed first. The user found
+  that unreadable; what the phases built was not to be seen in it. Three
+  ways were named: leave it, one commit per milestone on `main` at the
+  release, one commit per phase. The user chose the third: a number of
+  commits is fine, and a phase is the unit they think in. Since 0.56.0
+  `wcc phase-merge` takes the phase over with `git merge --squash` and
+  deletes the branch; inside the phase nothing changed, because building,
+  reviewing and resuming need the plans' commits. What is lost is which
+  plan changed which line, once the phase is closed. A squash had been
+  ruled out before for the release, where it would have lost the phases
+  too. The commits planning sessions make between phases stay single.
+  The command says whether the content is what the checks ran on,
+  because the commit a check names is no longer in the history.
 - **No falling back to a similar package name**: a near miss may be
   malicious.
 
@@ -1487,6 +1505,7 @@ asks only where a line could be a rule of the project.
 | How plans are implemented | `agents/implementer.md`; its prompt in step 8 of `skills/phase/SKILL.md` |
 | Folder for the planning documents | "All planning documents live in …" in both skills, `project-CLAUDE.md`, the agents, `lib/wcc/terms.py`, README |
 | Documentation of projects | The topic in `references/problem.md`, "Documentation" in the IDEA and SPEC templates, `DOC` in `REQUIREMENTS.md`, `agents/doc-writer.md`, `agents/verifier.md` |
+| How a phase reaches its base branch, what its commit says | `take_over` in `lib/wcc/phases.py`; step 10 of `skills/phase/SKILL.md` |
 | Branch and tag names | `skills/phase/SKILL.md`, `references/change.md`, `references/release.md` |
 | Model of an agent | `model` in the header of `agents/*.md`; the model of a phase in "Starting a phase" of `references/build.md`; the stronger model for a failed plan in step 8 of `skills/phase/SKILL.md` |
 
@@ -1627,7 +1646,10 @@ vision (a re-implementation of an existing API with many resource types).
    of 0.50.0 to 0.53.0 has run in a project; `wcc tidy`
    was only counted on the fourth project (681 of 949 decisions and 73
    of 206 experiments could go), and whether reviewers find a choice in
-   the `CONTEXT.md` of an earlier phase is untried.
+   the `CONTEXT.md` of an earlier phase is untried. `wcc phase-merge`
+   (0.56.0) has run in the tests only: untried are a close that uses it,
+   the fix of a red CI after it, and a release over phases taken over
+   that way.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of

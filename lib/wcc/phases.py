@@ -5,12 +5,14 @@ behind: commands that run in a session of their own, long runs, and
 containers, which belong to the container service and to no process.
 `stop` here ends what belongs to the phase beyond doubt and names the
 rest. `drop` takes a phase that is not merged out of the checkout again:
-its worktrees, its branches, its folder.
+its worktrees, its branches, its folder. `take_over` puts a finished
+phase onto its base branch as one commit.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -253,3 +255,64 @@ def drop(pdir: Path, phase: str, yes: bool = False, docker: Callable[..., Option
     out += [f"on the host and not touched: {name}" for name in pushed]
     out.append("ROADMAP.md, REQUIREMENTS.md and the other planning documents are as they were")
     return out, clean
+
+
+def take_over(pdir: Path, phase: str) -> List[str]:
+    """Puts a finished phase onto its base branch as one commit and deletes
+    its branch. The plans and their commits were for building and reviewing;
+    the history of the project gets one entry per phase."""
+    root = pdir.parent
+    branch = terms.PHASE_BRANCH_PREFIX + phase
+    base = docs.status_field(pdir, "Base branch")
+    if not base:
+        raise WccError("STATUS.md names no base branch to take the phase over to")
+    if not _branches(root, branch):
+        raise WccError(f"there is no branch {branch}")
+    count = int(_git(root, "rev-list", "--count", f"{base}..{branch}").stdout.strip() or 0)
+    if not count:
+        raise WccError(f"{branch} has no commit that {base} lacks")
+    if _git(root, "status", "--porcelain", "--untracked-files=no").stdout.strip():
+        raise WccError("the checkout has uncommitted changes: commit them on the phase's branch or name them in the result first")
+    head = _git(root, "rev-parse", "--short", branch).stdout.strip()
+    current = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    try:
+        entry = docs.load_roadmap(pdir).find(phase)
+    except WccError:
+        entry = None
+    body = []
+    if entry is not None and entry.requirements:
+        body.append("Requirements: " + ", ".join(entry.requirements))
+    plan = runs.home(pdir) / "phases" / phase / "PLAN.md"
+    if plan.exists():
+        found = [re.match(rf"^- \[[ x!]\] ({re.escape(phase)}-\d+\b.*)$", line) for line in docs.read(plan).splitlines()]
+        plans = [match.group(1).strip() for match in found if match]
+        if plans:
+            body.append("Plans:\n" + "\n".join(f"- {line}" for line in plans))
+    body.append(f"One commit for the {count} commit(s) of {branch} (last: {head}).")
+    subject = f"Phase {phase}" + (f": {entry.title}" if entry is not None and entry.title else "")
+
+    if current != base:
+        there = _git(root, "checkout", base)
+        if there.returncode != 0:
+            raise WccError(f"cannot switch to {base}: {worktree._last_line(there)}")
+    merged = _git(root, "merge", "--squash", branch)
+    if merged.returncode != 0:
+        _git(root, "reset", "--merge")
+        _git(root, "checkout", current)
+        raise WccError(f"{base} has changed where the phase changed too: merge {base} into {branch}, resolve it there and try again")
+    done = _git(root, "commit", "-m", subject, "-m", "\n\n".join(body))
+    if done.returncode != 0:
+        _git(root, "reset", "--merge")
+        _git(root, "checkout", current)
+        raise WccError(f"the commit on {base} failed: {worktree._last_line(done)}")
+    new = _git(root, "rev-parse", "--short", "HEAD").stdout.strip()
+    same = _git(root, "diff", "--quiet", branch, "HEAD", "--", ".", f":(exclude){terms.PROJECT_DIR}").returncode == 0
+    out = [f"phase {phase} is on {base} as one commit {new}, for {count} commit(s) of {branch}"]
+    if same:
+        out.append(f"outside {terms.PROJECT_DIR}/ it holds what {head} held: a check that ran on {head} stands for {new}")
+    else:
+        out.append(f"outside {terms.PROJECT_DIR}/ it differs from {head}, because {base} had changed meanwhile: "
+                   f"no check that ran on the phase's branch stands for {new}")
+    deleted = _git(root, "branch", "-D", branch)
+    out.append(f"branch deleted: {branch}" if deleted.returncode == 0 else f"branch kept: {branch} - {worktree._last_line(deleted)}")
+    return out

@@ -1841,5 +1841,68 @@ class DropTests(GitProjectCase):
         self.assertTrue((self.pdir / "phases" / "02").exists())
 
 
+class TakeOverTests(GitProjectCase):
+    def setUp(self):
+        super().setUp()
+        _git(self.root, "checkout", "-q", "-b", "wcc/milestone-1")
+        _git(self.root, "checkout", "-q", "-b", "wcc/phase-02")
+        for text in ("two\n", "three\n"):
+            (self.root / "app.txt").write_text(text)
+            _git(self.root, "commit", "-q", "-am", f"plan step {text.strip()}")
+        self.head = _git(self.root, "rev-parse", "--short", "HEAD").strip()
+
+    def test_a_phase_becomes_one_commit_with_its_title_requirements_and_plans(self):
+        code, out, err = self.run_cli("phase-merge", "02")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(_git(self.root, "rev-parse", "--abbrev-ref", "HEAD").strip(), "wcc/milestone-1")
+        self.assertEqual(_git(self.root, "rev-list", "--count", "main..HEAD").strip(), "1")
+        self.assertEqual(_git(self.root, "rev-list", "--count", "--merges", "HEAD").strip(), "0")
+        self.assertEqual((self.root / "app.txt").read_text(), "three\n")
+        message = _git(self.root, "log", "-1", "--format=%B")
+        self.assertTrue(message.startswith("Phase 02: Login\n"), message)
+        self.assertIn("Requirements: AUTH-01, AUTH-02", message)
+        self.assertIn("- 02-01 Sign up", message)
+        self.assertIn("One commit for the 2 commit(s) of wcc/phase-02", message)
+        self.assertIn(f"a check that ran on {self.head} stands for", out)
+        self.assertIn("branch deleted: wcc/phase-02", out)
+        self.assertEqual(_git(self.root, "branch", "--list", "wcc/phase-02").strip(), "")
+
+    def test_it_says_when_the_base_branch_changed_code_meanwhile(self):
+        _git(self.root, "checkout", "-q", "wcc/milestone-1")
+        (self.root / "other.txt").write_text("from another session\n")
+        _git(self.root, "add", "other.txt")
+        _git(self.root, "commit", "-q", "-m", "a change on the base branch")
+        _git(self.root, "checkout", "-q", "wcc/phase-02")
+        code, out, _ = self.run_cli("phase-merge", "02")
+        self.assertEqual(code, 0)
+        self.assertIn("no check that ran on the phase's branch stands for", out)
+        self.assertEqual((self.root / "app.txt").read_text(), "three\n")
+        self.assertTrue((self.root / "other.txt").exists())
+
+    def test_a_conflict_leaves_everything_as_it_was(self):
+        _git(self.root, "checkout", "-q", "wcc/milestone-1")
+        (self.root / "app.txt").write_text("elsewhere\n")
+        _git(self.root, "commit", "-q", "-am", "the same line on the base branch")
+        base = _git(self.root, "rev-parse", "HEAD").strip()
+        _git(self.root, "checkout", "-q", "wcc/phase-02")
+        code, _, err = self.run_cli("phase-merge", "02")
+        self.assertEqual(code, 2)
+        self.assertIn("merge wcc/milestone-1 into wcc/phase-02", err)
+        self.assertEqual(_git(self.root, "rev-parse", "--abbrev-ref", "HEAD").strip(), "wcc/phase-02")
+        self.assertEqual(_git(self.root, "rev-parse", "wcc/milestone-1").strip(), base)
+        self.assertEqual(_git(self.root, "status", "--porcelain", "--untracked-files=no").strip(), "")
+
+    def test_uncommitted_work_and_an_empty_branch_are_refused(self):
+        (self.root / "app.txt").write_text("four\n")
+        code, _, err = self.run_cli("phase-merge", "02")
+        self.assertEqual(code, 2)
+        self.assertIn("uncommitted changes", err)
+        _git(self.root, "checkout", "-q", "--", "app.txt")
+        self.run_cli("phase-merge", "02")
+        code, _, err = self.run_cli("phase-merge", "02")
+        self.assertEqual(code, 2)
+        self.assertIn("there is no branch wcc/phase-02", err)
+
+
 if __name__ == "__main__":
     unittest.main()
