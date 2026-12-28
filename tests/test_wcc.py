@@ -879,6 +879,30 @@ class HookTests(ProjectCase):
             self.assertIsNone(self.call())
             self.assertIsNone(hooks.after_compact({"session_id": "s-1"}))
 
+    def test_a_workspace_gets_the_reminder_with_its_own_handover(self):
+        with tempfile.TemporaryDirectory() as top:
+            (Path(top) / "WORKSPACE.md").write_text("# WORKSPACE\n")
+            os.environ["CLAUDE_PROJECT_DIR"] = top
+            self.write_transcript(210_000)
+            self.assertIn("of the project it concerns", self.call()["hookSpecificOutput"]["additionalContext"])
+            self.write_transcript(310_000)
+            self.assertIn("references/workspace.md", self.call()["hookSpecificOutput"]["additionalContext"])
+            result = hooks.after_compact({"session_id": "s-1"})
+            self.assertIn("workspace folder", result["hookSpecificOutput"]["additionalContext"])
+
+    @unittest.skipUnless(shutil.which("sh"), "needs sh")
+    def test_the_starter_lets_the_hook_through_in_a_workspace_only(self):
+        starter = Path(__file__).resolve().parents[1] / "bin" / "wcc"
+        self.write_transcript(310_000)
+        hook_input = json.dumps({"session_id": "s-2", "transcript_path": str(self.transcript)})
+        with tempfile.TemporaryDirectory() as top:
+            env = {**os.environ, "CLAUDE_PROJECT_DIR": top}
+            run = lambda: subprocess.run(["sh", str(starter), "hook", "after-compact"], env=env, input=hook_input,
+                                         capture_output=True, text=True).stdout
+            self.assertEqual(run(), "")
+            (Path(top) / "WORKSPACE.md").write_text("# WORKSPACE\n")
+            self.assertIn("workspace folder", run())
+
     def test_thresholds_from_the_environment(self):
         os.environ["WCC_CONTEXT_WARN_TOKENS"] = "50000"
         self.write_transcript(60_000)
@@ -1472,6 +1496,10 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn("created: WORKSPACE.md", out)
         self.assertIn("wcc workspace", (self.top / "CLAUDE.md").read_text())
         self.assertIn("kept: CLAUDE.md", self.run_cli(self.top, "workspace", "init")[1])
+        self.assertNotIn("Handover:", self.run_cli(self.top, "status")[1])
+        (self.top / "HANDOVER.md").write_text("Mode: Build, project core\n")
+        self.assertIn("Handover: HANDOVER.md waits in the workspace folder", self.run_cli(self.top, "status")[1])
+        (self.top / "HANDOVER.md").unlink()
         code, out, _ = self.run_cli(self.top, "status")
         self.assertIn("STATUS: workspace", out)
         self.assertIn("- core: IN_PROGRESS; next phase 02 Login; 1 manual check(s) open; 1 decision(s) open", out)

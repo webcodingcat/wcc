@@ -41,6 +41,8 @@ def cmd_status(args: argparse.Namespace) -> int:
         if folder:
             print("STATUS: workspace")
             print("\n".join(workspace.overview(folder)))
+            if (folder / terms.HANDOVER_FILE).exists():
+                print(f"Handover: {terms.HANDOVER_FILE} waits in the workspace folder; read it, work it in and delete it")
             return 0
         print("STATUS: none (no .project/ folder: nothing started yet)")
         below = workspace.projects(workspace._base(args.project))

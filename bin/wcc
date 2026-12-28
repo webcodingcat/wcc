@@ -5,8 +5,9 @@
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 if [ "$1" = "hook" ]; then
   # Runs after every tool call, so it must cost nothing outside a wcc
-  # project and start Python only once inside one.
-  [ -f "${CLAUDE_PROJECT_DIR:-.}/.project/STATUS.md" ] || exit 0
+  # project and start Python only once inside one. A workspace counts: a
+  # session there works on the projects below it.
+  [ -f "${CLAUDE_PROJECT_DIR:-.}/.project/STATUS.md" ] || [ -f "${CLAUDE_PROJECT_DIR:-.}/WORKSPACE.md" ] || exit 0
   if [ "$2" = "context-budget" ]; then
     # The context grows slowly: one look a minute per project is enough.
     dir="${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}/wcc}"

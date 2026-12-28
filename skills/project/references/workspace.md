@@ -7,7 +7,8 @@ project needs from another is built without them carrying it over.
 
 Nothing is planned, decided or committed in this folder. It holds
 `CLAUDE.md` with the rules for a session here and `WORKSPACE.md`, which
-marks it and lists what one project waits for from another.
+marks it and lists what one project waits for from another; a session
+that hands over leaves `HANDOVER.md` here until the next one has read it.
 
 ## Setting it up
 
@@ -68,6 +69,17 @@ Then take what the user said:
 
 Everything recorded goes into the documents of the project it concerns
 and is committed in that repository.
+
+## Handover
+
+A session opened here grows like any other, and the context reminder of
+the plugin speaks here too. "Handover" in the project skill and "Handing
+over while coordinating" in `build.md` apply with one difference:
+HANDOVER.md lies in this folder, not in a project. It names the project
+and the folder the work is in, next to what those sections ask for; `wcc
+status` here prints `Handover:` while it waits, and the new session is
+started in this folder. Everything else is recorded in the project it
+concerns before the handover, as always.
 
 ## Build
 

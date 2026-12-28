@@ -34,6 +34,30 @@ HANDOVER_TEXT = (
     "as long as the user writes nothing; from their next message on, offer a fresh "
     "session as \"Handing over while coordinating\" in references/build.md says."
 )
+# A session in a workspace has no `.project/` of its own: what it records
+# lies in the projects below, and its handover in the workspace folder.
+WORKSPACE_WARN_TEXT = (
+    "wcc: this session's context is at about {size}k tokens. Make sure everything "
+    "settled so far is in the files under .project/ of the project it concerns, and "
+    "keep the rest of the session lean: read no file again that you have read, and "
+    "let agents write their results to files."
+)
+WORKSPACE_HANDOVER_TEXT = (
+    "wcc: this session's context is at about {size}k tokens. If you are in a "
+    "conversation with the user (/wcc:project outside Build): finish the current step, "
+    "then hand over as \"Handover\" in references/workspace.md says. If you are "
+    "coordinating Build: go on from phase to phase as long as the user writes nothing; "
+    "from their next message on, offer a fresh session as \"Handing over while "
+    "coordinating\" in references/build.md says, with HANDOVER.md in the workspace "
+    "folder."
+)
+WORKSPACE_COMPACT_TEXT = (
+    "wcc: the context was just compacted, and the summary does not hold the state of "
+    "the projects. Before you go on, run `wcc status` in the workspace folder and read "
+    "HANDOVER.md there if it exists; then run `wcc --project <folder> status` for the "
+    "project you were working in and read again what you were working on in its "
+    ".project/. Then continue where the files say the work stands."
+)
 COMPACT_TEXT = (
     "wcc: the context was just compacted, and the summary does not hold the state of "
     "the project. Before you go on, run `wcc status` and read again what you are "
@@ -76,9 +100,14 @@ def context_tokens(transcript: Path) -> Optional[int]:
     return None
 
 
-def _is_wcc_project(data: dict) -> bool:
-    base = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
-    return (Path(base) / terms.PROJECT_DIR / "STATUS.md").is_file()
+def _place(data: dict) -> Optional[str]:
+    """"project", "workspace" or None for the folder the session was opened in."""
+    base = Path(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd())
+    if (base / terms.PROJECT_DIR / "STATUS.md").is_file():
+        return "project"
+    if (base / terms.WORKSPACE_FILE).is_file():
+        return "workspace"
+    return None
 
 
 def _levels_file(session_id: str) -> Path:
@@ -97,7 +126,8 @@ def _threshold(name: str, default: int) -> int:
 
 
 def context_budget(data: dict) -> Optional[dict]:
-    if data.get("agent_id") or not _is_wcc_project(data):
+    place = None if data.get("agent_id") else _place(data)
+    if not place:
         return None
     transcript = data.get("transcript_path")
     if not transcript:
@@ -108,9 +138,9 @@ def context_budget(data: dict) -> Optional[dict]:
     marker = _levels_file(str(data.get("session_id") or ""))
     seen: List[str] = marker.read_text().split(",") if marker.exists() else []
     if tokens >= _threshold("WCC_CONTEXT_HANDOVER_TOKENS", HANDOVER_TOKENS):
-        level, text = "HANDOVER", HANDOVER_TEXT
+        level, text = "HANDOVER", WORKSPACE_HANDOVER_TEXT if place == "workspace" else HANDOVER_TEXT
     elif tokens >= _threshold("WCC_CONTEXT_WARN_TOKENS", WARN_TOKENS):
-        level, text = "WARN", WARN_TEXT
+        level, text = "WARN", WORKSPACE_WARN_TEXT if place == "workspace" else WARN_TEXT
     else:
         return None
     if level in seen:
@@ -126,12 +156,14 @@ def context_budget(data: dict) -> Optional[dict]:
 
 
 def after_compact(data: dict) -> Optional[dict]:
-    if not _is_wcc_project(data):
+    place = _place(data)
+    if not place:
         return None
     marker = _levels_file(str(data.get("session_id") or ""))
     if marker.exists():
         marker.unlink()
-    return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": COMPACT_TEXT}}
+    text = WORKSPACE_COMPACT_TEXT if place == "workspace" else COMPACT_TEXT
+    return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}
 
 
 HOOKS = {"context-budget": context_budget, "after-compact": after_compact}

@@ -1,5 +1,5 @@
 {
-  "description": "In a wcc project: a reminder when the context of a session grows large, and one to read the project files again after a compaction",
+  "description": "In a wcc project or workspace: a reminder when the context of a session grows large, and one to read the project files again after a compaction",
   "hooks": {
     "PostToolUse": [
       {

@@ -120,7 +120,7 @@ skills and agents call it instead of reading, counting or editing.
 
 | Command | Does |
 |---------|------|
-| `wcc status` | status, next phase, open checks and decisions, backlog per severity, how many entries `wcc tidy` could remove (from a hundred on), planning documents of 150 KB and more, waiting handover or feedback, older project version, worktrees not proven or left over, in a workspace what is in flight for this project and whether the next phase waits for another project |
+| `wcc status` | in a workspace the projects, what is in flight and a waiting handover; in a project status, next phase, open checks and decisions, backlog per severity, how many entries `wcc tidy` could remove (from a hundred on), planning documents of 150 KB and more, waiting handover or feedback, older project version, worktrees not proven or left over, in a workspace what is in flight for this project and whether the next phase waits for another project |
 | `wcc init` | creates the project CLAUDE.md and the first files in `.project/`; keeps what exists |
 | `wcc set-status <VALUE>` | sets the first line of STATUS.md, only along the transitions in `terms.py`, and `DONE` only with no manual check open (`--force` otherwise) |
 | `wcc next-id phase\|F\|B\|T\|N\|Q\|E` | next free number, counting the `Done:` lines; for experiments also the numbers `wcc tidy` removed |
@@ -529,6 +529,14 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   has no `.project/STATUS.md`, and inside a project it looks at the
   context once a minute: one start of Python took about a second on the
   machine it was written on.
+- **A workspace gets the reminder too.** The hook started only where
+  `.project/STATUS.md` exists, so a session opened in a workspace, which
+  the user works from all day, grew without a word; the user noticed it
+  on 2026-12-28. Since 0.57.0 `WORKSPACE.md` in the folder lets the hook
+  through as well. Such a session has no `.project/`, so its texts name
+  the project the work concerns, and its HANDOVER.md lies in the
+  workspace folder, where `wcc status` names it: the session that takes
+  over is opened there and may go on in any of the projects.
 - **Re-reading after a compaction comes from SessionStart with the matcher
   `compact`.** The colleague uses PostCompact; the documentation gives that
   event no way to add context.
@@ -1502,7 +1510,7 @@ asks only where a line could be a rule of the project.
 | What enters the backlog, how it is worked off | `skills/phase/references/backlog.md`, the reviewer and verifier, "Backlog" in `references/change.md`, template `BACKLOG.md` |
 | Manual checks and findings | `references/check.md`, `skills/phase/references/feedback.md`, "Manual requirements" in `skills/phase/SKILL.md` |
 | Open decisions | "Open decisions" in `skills/phase/SKILL.md` and in `references/change.md`, "Before the first phase" in `references/build.md`, template `STATUS.md` |
-| Clarification sessions, handover | `skills/project/SKILL.md`; while a milestone is built, "Handing over while coordinating" in `references/build.md` and `HANDOVER_TEXT` in `lib/wcc/hooks.py` |
+| Clarification sessions, handover | `skills/project/SKILL.md`; while a milestone is built, "Handing over while coordinating" in `references/build.md` and `HANDOVER_TEXT` in `lib/wcc/hooks.py`; in a workspace, "Handover" in `references/workspace.md` and the `WORKSPACE_…` texts there |
 | When the context reminder speaks | `WARN_TOKENS` and `HANDOVER_TOKENS` in `lib/wcc/hooks.py`, or the environment variables `WCC_CONTEXT_WARN_TOKENS` and `WCC_CONTEXT_HANDOVER_TOKENS` |
 | Status values and allowed changes | `lib/wcc/terms.py`, the status table above, `assets/STATUS.md` |
 | How plans are implemented | `agents/implementer.md`; its prompt in step 8 of `skills/phase/SKILL.md` |
@@ -1619,8 +1627,8 @@ vision (a re-implementation of an existing API with many resource types).
    phase, and the upgrade of a project with worktrees in the old place.
    The processor time of a phase was tested on Linux only. Taking over
    a repository (0.42.0) and the workspace with its need phases (0.43.0)
-   have not run either. A session in a workspace gets no context
-   reminder: the hook starts only where `.project/STATUS.md` exists. How
+   have not run either. The context reminder in a workspace (0.57.0)
+   and a handover there have run in the tests only. How
    a project gets the unreleased state of the one it builds on is left
    to "References" in its SPEC.md and has not been tried. The rules of
    0.44.0 for checks a project builds have not run in a phase. Of the
