@@ -1296,6 +1296,18 @@ class EntryTests(ProjectCase):
         self.assertIn("removed: 0 decisions", self.run_cli("tidy", "--yes")[1])
         self.assertEqual(self.run_cli("check")[0], 0)
 
+    def test_tidy_takes_the_notes_of_upgrades_and_keeps_an_answer_of_the_user(self):
+        path = self.pdir / "DECISIONS.md"
+        note = ("\n## 2026-03-0{n} Upgrade to wcc 0.4{n}.0\n\n- Type: approval\n- Phase: upgrade\n"
+                "- What: project files brought to 0.4{n}.0{more}\n- Why: the skills search for these keys\n"
+                "- Cost of change: low\n")
+        path.write_text(path.read_text() + note.format(n=1, more="")
+                        + note.format(n=2, more="; the user kept the rule that phases do not push"))
+        self.assertIn("removed: 3 decisions", self.run_cli("tidy", "--yes")[1])
+        left = self.run_cli("list", "decisions")[1]
+        self.assertNotIn("0.41.0", left)
+        self.assertIn("0.42.0", left)
+
     def test_a_release_takes_every_confirmed_experiment_nothing_names(self):
         self.run_cli("tidy", "--yes", "--days", "0")
         self.assertNotIn("E5 ", self.run_cli("list", "experiments")[1])

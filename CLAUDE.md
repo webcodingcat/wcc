@@ -126,7 +126,7 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc next-id phase\|F\|B\|T\|N\|Q\|E` | next free number, counting the `Done:` lines; for experiments also the numbers `wcc tidy` removed |
 | `wcc list decisions\|experiments\|architecture\|spec\|ui [word …]`, `wcc show <key> …` | the titles of the entries or sections, one line each, with words only those that hold them all; one entry in full: an experiment by its number, a requirement by its ID, a decision or a section of ARCHITECTURE.md, SPEC.md or UI-SPEC.md by words of its title |
 | `wcc plan show <plan> [--reads]`, `wcc phase-show <id>` | the entry of a plan with the shared "Interfaces" and its rows of the test map, from a worktree too, with `--reads` also everything its `Reads:` line names, in full, and what was not found; the roadmap entry of a phase with its requirements and those of category `DOC` |
-| `wcc tidy [--yes] [--names] [--days <n>]` | counts, and with `--yes` removes, the decisions of built phases with a low cost of change that do not name the user, and the experiments that are superseded, or confirmed, older than three days and named in no other document and no folder of an open phase |
+| `wcc tidy [--yes] [--names] [--days <n>]` | counts, and with `--yes` removes, the decisions of built phases with a low cost of change that do not name the user, the notes earlier upgrades left, and the experiments that are superseded, or confirmed, older than three days and named in no other document and no folder of an open phase |
 | `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present; warns when "Current state" in STATUS.md has more than ten lines |
 | `wcc tests <phase>` | looks for every test of TESTS.md in the code |
 | `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage; with `--did` sets "Last done" and "Next" in STATUS.md |
@@ -1245,7 +1245,15 @@ holds the rules, 0.45.0 the tool.
   phase writes `wcc phase-show` into `PHASE.md` of its folder and the
   verifier reads that. The user also wanted the skill to notice the size by itself:
   `wcc status` prints `Tidy:` and `Large:`, and every call of
-  `/wcc:project` offers the clean-up once, not Build alone.
+  `/wcc:project` offers the clean-up once, not Build alone. On
+  2026-12-28 a session of the fourth project shortened DECISIONS.md by
+  hand, where `wcc tidy` found nothing more: 73 of 339 entries went, 22
+  of them "Upgrade to wcc <version>", one per upgrade, which said what
+  the version line and the commit say. Since 0.55.6 the upgrade writes
+  an entry only for an answer of the user, and `wcc tidy` takes the
+  notes that are there. The rest the session removed by reading
+  (corrections of documents that are done, entries a requirement says
+  by now); the tool keeps every entry that names the user.
 - **An entry inside the format block is an entry.** DECISIONS.md shows
   its format in a code block at the top, and "newest entries first"
   puts a new entry above the first heading, which is the sample's. From

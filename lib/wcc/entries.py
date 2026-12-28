@@ -309,7 +309,8 @@ def _open_phase_text(pdir: Path) -> str:
 
 def decisions_to_go(pdir: Path) -> Tuple[List[Entry], List[Entry]]:
     """Decisions and assumptions of built phases with a low cost of change
-    that do not name the user; and the rest."""
+    that do not name the user, and the notes earlier upgrades left; and the
+    rest."""
     built = _built(pdir)
     go, stay = [], []
     for entry in decisions(pdir):
@@ -317,7 +318,9 @@ def decisions_to_go(pdir: Path) -> Tuple[List[Entry], List[Entry]]:
         low = entry.field("Cost of change").lower().startswith("low")
         kind = entry.field("Type") in ("decision", "assumption")
         named = re.search(r"\buser\b", entry.text, re.I)
-        (go if phase and low and kind and not named and built(phase.group(1)) else stay).append(entry)
+        upgrade = entry.field("Phase").lower() == "upgrade"
+        done = upgrade or (phase and kind and built(phase.group(1)))
+        (go if done and low and not named else stay).append(entry)
     return go, stay
 
 

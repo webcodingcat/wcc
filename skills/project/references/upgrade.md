@@ -85,18 +85,10 @@ If nothing is to be done, set the version line if it is missing or older
 - Set the line `wcc version: <installed version>` in the project CLAUDE.md,
   right below its first heading (below `## wcc rules` if the rules sit
   there).
-- Add an entry to DECISIONS.md:
-
-  ```
-  ## <date> Upgrade to wcc <installed version>
-  
-  - Type: approval
-  - Phase: upgrade
-  - What: project files brought from wcc <old version> to <installed version>: <changes in a few words>
-  - Why: the skills of the installed version search for these keys and rules
-  - Cost of change: low
-  ```
-
+- Only where the user answered a "Your call": record that answer in
+  DECISIONS.md as a decision of the user, with `Phase: upgrade`, what was
+  asked and what they chose. An upgrade without such an answer writes no
+  entry: the version line and the commit say that it ran.
 - In a git repository, commit the changed files by name, never with
   `git add -A`, with the message `Upgrade wcc project files to <installed
   version>`.
