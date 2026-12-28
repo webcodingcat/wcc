@@ -254,9 +254,10 @@ holds.
 
 Then divide the rows among writers: one per component, owning its test
 files; a phase with only a few rows gets one writer. A writer whose rows come to more than about 800 lines of tests is
-split by test files into parts that run one after another, the part owning
-a shared helper or harness first; a writer, like an implementer, sends its
-whole context with every turn.
+split by test files into parts; a writer, like an implementer, sends its
+whole context with every turn. Name the writer or part that owns a shared
+helper or harness the others use: it runs first, and the others run
+together after it.
 
 Return, in English, in this form and nothing else:
 

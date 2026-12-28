@@ -216,9 +216,10 @@ user would want to know is enough.
    rows in `TESTS.md`, "Interfaces" in `PLAN.md` and the `Reads:` sections
    of their plans. At most four run at the
    same time, each owning its
-   test files (a shared helper or harness belongs to one of them; the
-   others report what they need there); parts of one component run one
-   after another in the planner's order. Writers write exactly the rows: a row they think is missing
+   test files. The writer or part the planner named as owning a shared
+   helper or harness runs alone first; the others, parts of one component
+   included, start together once it has returned, and report what they
+   still need there. Writers write exactly the rows: a row they think is missing
    or wrong they report, and you decide. They run only their fast tests and
    compile the end-to-end tests.
 

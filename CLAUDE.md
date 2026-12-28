@@ -826,7 +826,10 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   36M tokens, nearly as much as all nineteen implementers. Plans had a size
   limit, writers had none. So the planner splits a writer whose rows come
   to more than about 800 lines of tests into parts by test file, run one
-  after another, the part with the shared harness first.
+  after another, the part with the shared harness first. In phase 62 of
+  the fourth project four parts ran that way for 22 minutes, although
+  only the first wrote the helpers the three others used. Since 0.56.1
+  the part that owns a shared helper runs first and the others together.
 - **Only what a change can break runs during development.** A plan runs its
   fast checks while it repairs and its own end-to-end tests once they are
   green. A phase's close runs the unit suite and the linter in full and the
