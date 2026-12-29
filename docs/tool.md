@@ -13,7 +13,7 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc plan show <plan> [--reads]`, `wcc phase-show <id>` | the entry of a plan with the shared "Interfaces" and its rows of the test map, from a worktree too, with `--reads` also everything its `Reads:` line names, in full, and what was not found; the roadmap entry of a phase with its requirements and those of category `DOC` |
 | `wcc tidy [--yes] [--names] [--days <n>]` | counts, and with `--yes` removes, the decisions of built phases with a low cost of change that do not name the user, the notes earlier upgrades left, and the experiments that are superseded, or confirmed, older than three days and named in no other document and no folder of an open phase |
 | `wcc check` | every requirement of the milestone in one phase and one Coverage row, unique IDs, test levels, two to five success criteria, placeholders, replaced decisions still present; warns when "Current state" in STATUS.md has more than ten lines |
-| `wcc tests <phase>` | looks for every test of TESTS.md in the code |
+| `wcc tests <phase>` | looks for every test of TESTS.md in the code; a table whose fourth column is not the test is no part of the map |
 | `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage; with `--did` sets "Last done" and "Next" in STATUS.md |
 | `wcc insert-phase F\|B\|T\|N "<title>"` | inserts before the first phase not started |
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |

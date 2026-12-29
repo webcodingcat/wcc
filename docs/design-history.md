@@ -351,7 +351,13 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   planner wrote "(cases German, English)" after four test names, the
   tool searched those words as parts of the name and reported four
   tests as missing, and the phase read the tool's source to find out
-  why. Since 0.54.3 a note in brackets after the name is skipped.
+  why. Since 0.54.3 a note in brackets after the name is skipped. In a
+  tooling phase of the fourth project the planner added a second table
+  to TESTS.md, 115 moved test files with their requirement and their
+  plan; the tool read each as a row, took the plan for the test's name
+  and searched the whole repository for it, and was stopped after ten
+  minutes without a line. Since 0.58.3 a table whose fourth column is
+  not the test is no part of the map.
 - **Python is a prerequisite.** wcc had none before, because a script has
   to run on every operating system. `bin/wcc` is an `sh` starter, which on
   Windows runs in Git Bash, and looks for `python3`, `python` or `py -3`.
@@ -1012,7 +1018,12 @@ holds the rules, 0.45.0 the tool.
   ruled out before for the release, where it would have lost the phases
   too. The commits planning sessions make between phases stay single.
   The command says whether the content is what the checks ran on,
-  because the commit a check names is no longer in the history.
+  because the commit a check names is no longer in the history. The
+  first tooling phase closed under it was refused: the branch of a phase
+  is written small (`wcc/phase-t4`) and the command looked for the id
+  as given. Called with `t4` it found the branch but neither the roadmap
+  entry nor the plans, and the commit reads "Phase t4". Since 0.58.3
+  the command takes the id however it is written.
 - **No falling back to a similar package name**: a near miss may be
   malicious.
 

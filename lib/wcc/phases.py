@@ -334,7 +334,16 @@ def take_over(pdir: Path, phase: str) -> List[str]:
     its branch. The plans and their commits were for building and reviewing;
     the history of the project gets one entry per phase."""
     root = pdir.parent
-    branch = terms.PHASE_BRANCH_PREFIX + phase
+    # The branch of a phase is written small (wcc/phase-t4), its id in the
+    # roadmap and its folder are not: take the id however it is written.
+    try:
+        ids = [entry.id for entry in docs.load_roadmap(pdir).phases]
+    except WccError:
+        ids = []
+    folders = [path.name for path in (runs.home(pdir) / "phases").glob("*") if path.is_dir()]
+    phase = next((known for known in ids + folders if known.lower() == phase.lower()), phase)
+    branch = next((name for name in (terms.PHASE_BRANCH_PREFIX + phase.lower(), terms.PHASE_BRANCH_PREFIX + phase)
+                   if _branches(root, name)), terms.PHASE_BRANCH_PREFIX + phase.lower())
     base = docs.status_field(pdir, "Base branch")
     if not base:
         raise WccError("STATUS.md names no base branch to take the phase over to")

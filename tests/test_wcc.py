@@ -799,6 +799,17 @@ class CheckTests(ProjectCase):
         self.assertEqual(code, 0, out)
         self.assertIn("2 rows, 0 without a test", out)
 
+    def test_a_second_table_of_the_test_map_is_no_row(self):
+        (self.root / "src").mkdir()
+        (self.root / "src/auth_test.go").write_text("func TestSignup(t){ t.Run(\"AUTH_01_Stores\") }")
+        (self.root / "e2e_test.go").write_text("func TestLogin_AUTH_02(t){}")
+        path = self.pdir / "phases/02/TESTS.md"
+        path.write_text(path.read_text() + "\n## Moved tests\n\n| Requirements | Before | After | Plan |\n"
+                        "|---|---|---|---|\n| AUTH-01 | tests/a_test.go | tests/auth/a_test.go | 02-09 |\n")
+        code, out, _ = self.run_cli("tests", "02")
+        self.assertEqual(code, 0, out)
+        self.assertIn("2 rows, 0 without a test", out)
+
     def test_tests_missing_file(self):
         code, out, _ = self.run_cli("tests", "02")
         self.assertIn("AUTH-01: src/auth_test.go does not exist", out)
@@ -1894,6 +1905,24 @@ class TakeOverTests(GitProjectCase):
         self.assertIn(f"a check that ran on {self.head} stands for", out)
         self.assertIn("branch deleted: wcc/phase-02", out)
         self.assertEqual(_git(self.root, "branch", "--list", "wcc/phase-02").strip(), "")
+
+    def test_a_phase_with_a_letter_is_found_however_its_id_is_written(self):
+        _git(self.root, "checkout", "-q", "wcc/milestone-1")
+        self.run_cli("insert-phase", "T", "Tooling: fast tests")
+        _git(self.root, "add", "-A", ".project")
+        _git(self.root, "commit", "-q", "-m", "a tooling phase")
+        _git(self.root, "checkout", "-q", "-b", "wcc/phase-t1")
+        (self.root / "app.txt").write_text("four\n")
+        _git(self.root, "commit", "-q", "-am", "plan step")
+        for given in ("T1", "t1"):
+            with self.subTest(given=given):
+                code, out, err = self.run_cli("phase-merge", given)
+                self.assertEqual(code, 0, err)
+                self.assertIn("phase T1 is on wcc/milestone-1", out)
+                self.assertEqual(_git(self.root, "log", "-1", "--format=%s").strip(), "Phase T1: Tooling")
+                _git(self.root, "checkout", "-q", "-b", "wcc/phase-t1")
+                (self.root / "app.txt").write_text(f"five {given}\n")
+                _git(self.root, "commit", "-q", "-am", "another step")
 
     def test_it_says_when_the_base_branch_changed_code_meanwhile(self):
         _git(self.root, "checkout", "-q", "wcc/milestone-1")

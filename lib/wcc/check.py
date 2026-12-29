@@ -150,11 +150,18 @@ def check_tests(pdir: Path, phase_id: str) -> Tuple[int, List[str]]:
         raise docs.WccError(f"{path} is missing")
     root = pdir.parent
     rows = []
+    in_table = is_map = False
     for line in docs.strip_comments(docs.read(path)).splitlines():
         if not line.startswith("|"):
+            in_table = False
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) >= 4 and re.fullmatch(docs.REQ_ID, cells[0]):
+        if not in_table:
+            # A table with a head is the test map only when its fourth
+            # column is the test; a phase may add tables of its own.
+            in_table = True
+            is_map = len(cells) < 4 or bool(re.fullmatch(docs.REQ_ID, cells[0])) or cells[3].lower() in ("test", "tests")
+        if is_map and len(cells) >= 4 and re.fullmatch(docs.REQ_ID, cells[0]):
             rows.append((cells[0], cells[3].strip("`")))
     missing = []
     cache: dict = {}
