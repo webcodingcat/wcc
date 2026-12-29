@@ -289,7 +289,7 @@ user would want to know is enough.
     you go on, with the end-to-end selection of
     `references/e2e.md`. Where the project CLAUDE.md names a `CI run:`,
     start that command too, in a checkout as fresh as the hosted one:
-    `wcc worktree add <id>-ci`, there `wcc run <id>-ci ci-local
+    `wcc worktree add <id>-ci`, there `wcc run <id>-ci local
     --wait-seconds 5 -- <command>`, and `wcc worktree remove <id>-ci`
     once it has ended. It runs what the CI will run, in its order. `wcc run` names the commit each run began on and
     says when files were not committed then; such a run does not count, so

@@ -2035,5 +2035,17 @@ class FolderTests(GitProjectCase):
         ])
 
 
+class RunNamesInTheTextsTests(unittest.TestCase):
+    def test_every_run_a_skill_or_agent_names_is_a_name_the_tool_takes(self):
+        import re
+        root = Path(__file__).resolve().parents[1]
+        found = []
+        for path in [*(root / "skills").rglob("*.md"), *(root / "agents").glob("*.md")]:
+            for plan, name in re.findall(r"wcc run\s+(<[^>]*>\S*|[^\s<]\S*)\s+([^\s`<-]\S*)", path.read_text(encoding="utf-8")):
+                found.append(name)
+                runs._check("03-ci" if plan.endswith("-ci") else "03", name.rstrip("`,.;)"))
+        self.assertIn("local", found)
+
+
 if __name__ == "__main__":
     unittest.main()

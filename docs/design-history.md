@@ -238,7 +238,12 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   the main checkout has to work too. The same phase pushed a fix it had
   not seen green; the push now waits for that command. Reading the
   workflow and running its steps by hand was considered and left out:
-  that is the model comparing two lists.
+  that is the model comparing two lists. In its first three phases the
+  command was refused once each: the skill named the run `ci-local`,
+  and `wcc run` takes no name with `-`, so each phase made up a name of
+  its own. Since 0.58.2 the skill names it `local` in the plan
+  `<id>-ci`, and a test holds every run name of the skills and agents
+  against the tool's rule.
 - **`Left over:` is what the tool finds.** In the same phase an agent
   ended at the plan limit left a container and images, and the phase
   reported `Left over: none`: it listed the folders it remembered.
