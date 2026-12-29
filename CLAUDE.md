@@ -1402,6 +1402,14 @@ holds the rules, 0.45.0 the tool.
   skipped: a published milestone with the status `DONE` and one open
   check. The tool now refuses `DONE` while "Open manual checks" has a
   line, so the session asks the check first.
+- **The upgrade edits the project CLAUDE.md in the open.** The upgrade
+  of the fourth project to 0.58.0 wrote its three new lines into the
+  project CLAUDE.md with a Python script through the shell, and the
+  permission check of auto mode refused it without a reason; the earlier
+  upgrades had used the edit tool. The session left the file and went
+  on, which was right. Since 0.58.1 the upgrade names the edit tool and
+  says what to do when an edit is refused. A `wcc` command that writes
+  the lines was left out: it would get past a check that is the user's.
 - **A project rule older than a default is asked about once.** The
   reference project had decided "phases do not push" before the plugin
   let every phase push its milestone branch, and its CI ran only on

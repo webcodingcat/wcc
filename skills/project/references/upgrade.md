@@ -82,6 +82,12 @@ If nothing is to be done, set the version line if it is missing or older
 ## 5. Apply
 
 - Make the changes from step 4, with the user's answers for "Your call".
+- Change the project CLAUDE.md with the edit tool, one place at a time,
+  never with a script or a shell command that rewrites the file: it holds
+  the rules of every session, and the permission check refuses a rewrite
+  it cannot read. If an edit is refused all the same, leave the file,
+  finish the rest and tell the user which lines are missing, so they can
+  ask for them by name.
 - Set the line `wcc version: <installed version>` in the project CLAUDE.md,
   right below its first heading (below `## wcc rules` if the rules sit
   there).
