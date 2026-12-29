@@ -27,7 +27,10 @@ this skill does not set one. A call without text carries no language: then
 use the configured one, or the language of the conversation so far, never
 the language of the documents or of this skill, which are English. Results
 of agents and messages from other sessions arrive in English, like
-messages; they do not change the user's language. Options and phrases
+messages; they do not change the user's language. A term of a framework,
+a language or a tool keeps the name its documentation gives it, in
+whichever language you talk, and is explained in the user's words around
+it: a translated term is one the user cannot look up. Options and phrases
 quoted here and in `references/` are given in English: offer them in the
 user's language.
 
@@ -207,7 +210,12 @@ upper level, or the user asks for a fresh session:
 1. Finish the current step and record it.
 2. Write HANDOVER.md: the mode, the decision that is pending with its
    options, what the user said that is no decision yet, clarifications in
-   flight, and what you were about to do next. Do not commit it.
+   flight, and what you were about to do next. Do not commit it. What
+   the next session needs and what lies only in a scratch folder
+   (`research/experiments/`, the scratchpad of this session) goes into a
+   planning document before you hand over; the note never names such a
+   file as the place of something, and never orders one deleted whose
+   content is in no document yet.
 3. Start a new session in this folder with `/wcc:project` as its first
    message (`mcp__ccd_session__start_session`, fresh context,
    `use_worktree: false`); without a session tool, ask the user to open one

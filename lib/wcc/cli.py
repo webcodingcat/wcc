@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import List, Optional
 
-from . import check, docs, entries, hooks, phases, progress, runs, terms, workspace, worktree
+from . import check, docs, entries, hooks, phases, progress, runs, structure, terms, workspace, worktree
 
 
 def plugin_version() -> Optional[str]:
@@ -144,6 +144,16 @@ def cmd_plan_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_plan_overlap(args: argparse.Namespace) -> int:
+    print("\n".join(phases.overlap(docs.project_dir(args.project), args.phase)))
+    return 0
+
+
+def cmd_folders(args: argparse.Namespace) -> int:
+    print("\n".join(structure.report(docs.project_dir(args.project), args.phase)))
+    return 0
+
+
 def cmd_phase_show(args: argparse.Namespace) -> int:
     print(entries.phase(docs.project_dir(args.project), args.id), end="")
     return 0
@@ -212,7 +222,10 @@ def cmd_worktree_proven(args: argparse.Namespace) -> int:
 
 
 def cmd_worktree_list(args: argparse.Namespace) -> int:
-    print("\n".join(worktree.listing(docs.project_dir(args.project))))
+    pdir = docs.project_dir(args.project)
+    lines = worktree.listing(pdir)
+    left = phases.left_in_docker(pdir.parent)
+    print("\n".join(left if left and lines == ["no worktrees"] else lines + left))
     return 0
 
 
@@ -419,6 +432,9 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("plan")
     t.add_argument("--reads", action="store_true", help="also print in full what the plan's `Reads:` line names")
     t.set_defaults(func=cmd_plan_show)
+    t = plan.add_parser("overlap", help="the files more than one plan of a phase changes, before they are merged")
+    t.add_argument("phase")
+    t.set_defaults(func=cmd_plan_overlap)
 
     p = sub.add_parser("backlog", help="the backlog")
     backlog = p.add_subparsers(dest="backlog_command", required=True)
@@ -442,7 +458,11 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("name")
     r.set_defaults(func=cmd_worktree_remove)
     wt.add_parser("proven", help="note that the setup's trial run passed in this checkout").set_defaults(func=cmd_worktree_proven)
-    wt.add_parser("list", help="the worktrees, and the folders left over that git does not list").set_defaults(func=cmd_worktree_list)
+    wt.add_parser("list", help="the worktrees, the folders left over that git does not list, and the containers and images the worktrees left").set_defaults(func=cmd_worktree_list)
+
+    p = sub.add_parser("folders", help="the folders that hold more files than 'Folder limit:' in CLAUDE.md allows; with a phase those it added to, and the large files it made longer")
+    p.add_argument("phase", nargs="?")
+    p.set_defaults(func=cmd_folders)
 
     sub.add_parser("checkout-setup", help="run the commands under 'Checkout setup' of CLAUDE.md in the main checkout").set_defaults(func=cmd_checkout_setup)
 

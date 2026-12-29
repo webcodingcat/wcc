@@ -18,6 +18,12 @@
   implementation>
 - Depends on: <other components>
 
+## Folders
+
+<The top folders of the code, one line each with what belongs there, and
+how a topic is divided inside once it grows. The number of files a folder
+holds at most is `Folder limit:` in the project CLAUDE.md.>
+
 ## Extension to the target vision
 
 For every item of the target vision in IDEA.md:

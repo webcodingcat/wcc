@@ -142,6 +142,13 @@ Use the templates in `../assets/`.
 - Do not rule out anything listed under "Possible later".
 - Describe the interfaces between components precisely enough that
   components can be built in parallel.
+- Lay out the folders under "Folders": the top folders of the code with
+  what belongs into each, and how a topic is divided once it grows.
+  Propose how many files a folder holds at most, about 12 unless the
+  language or the framework suggests another number, and write the
+  agreed one as a line `- Folder limit: <n> files` into "During a phase"
+  of the project CLAUDE.md. Nobody sees a folder fill up plan by plan, so
+  the tool counts at every close.
 - Keep what decides and computes apart from what shows and reads input, so
   it can be tested without a screen, a browser or the real environment.
 - Settle every decision with high consequences now, with the user. During

@@ -287,14 +287,18 @@ user would want to know is enough.
     the project CLAUDE.md names a `Delivery build:`, that command, each with
     `wcc run <id> <name> --wait-seconds 5 -- <command>` so they run while
     you go on, with the end-to-end selection of
-    `references/e2e.md`. `wcc run` names the commit each run began on and
+    `references/e2e.md`. Where the project CLAUDE.md names a `CI run:`,
+    start that command too, in a checkout as fresh as the hosted one:
+    `wcc worktree add <id>-ci`, there `wcc run <id>-ci ci-local
+    --wait-seconds 5 -- <command>`, and `wcc worktree remove <id>-ci`
+    once it has ended. It runs what the CI will run, in its order. `wcc run` names the commit each run began on and
     says when files were not committed then; such a run does not count, so
     start these runs only when nobody changes the main checkout any more.
     Note for each how long it took: the result names them under `Checks:`. The phase
-    is closed only when the full unit suite, the linter and the delivery
-    build were green on
+    is closed only when the full unit suite, the linter, the delivery
+    build and the CI run were green on
     the last commit that changed anything outside `.project/`; a run
-    before that commit, or of a part, does not stand in for it. While it runs, write `wcc phase-show <id>` into `phases/<id>/PHASE.md` (the verifier has no shell and reads the roadmap entry and the requirements there), and run the `verifier` with the phase
+    before that commit, or of a part, does not stand in for it. While it runs, write `wcc phase-show <id>` and below it, under a heading `## Structure`, `wcc folders <id>` into `phases/<id>/PHASE.md` (the verifier has no shell and reads the roadmap entry, the requirements and what the phase did to the folders there), and run the `verifier` with the phase
     ID, the phase folder and the changed files (at the last phase of a
     milestone, say so: it checks all requirements of the milestone too); it
     only reads code.
@@ -326,7 +330,10 @@ user would want to know is enough.
     "Repository" in SPEC.md names a host, push the base branch to it, and
     nothing else: `main` gets only what Release merges. Only a rule in
     the project CLAUDE.md keeps this push back; a note in STATUS.md or
-    from a handover does not, because it is about publishing. If it names a CI,
+    from a handover does not, because it is about publishing. Nothing is
+    pushed that a check of this close showed red, and no fix of a red
+    hosted run before the command of `CI run:` passed on it here: the
+    hosted run is the proof, not the place to try. If it names a CI,
     wait for the run of that push with the waiting command of its tool,
     started with `wcc run <id> ci`, for at most thirty
     minutes. A red run is a failure of this phase: fix it like a failure
@@ -378,6 +385,12 @@ a `valid` entry of `research/EXPERIMENTS.md`, set that entry to
 it. The git rules for agents are in the project
 CLAUDE.md.
 
+Before a plan is merged, `wcc plan overlap <id>` names the files more
+than one plan has changed: git joins such changes without a word where
+the lines differ, and each review saw one side. For a file it names with
+the plan you merge, read the joined file after the merge and run the
+tests of the plans named before the next merge.
+
 Resolve a merge conflict yourself when it is mechanical; otherwise drop the
 later plan's branch and redo it on the merged state. A conflict is never a
 reason for `BLOCKED`. After a plan's merge, `wcc worktree remove <plan
@@ -387,7 +400,10 @@ index entry after a line-ending change), stage the files it names with
 `git add` there and try again. What the command reports as left (files
 git refuses, files only an administrator can delete) stays: name it under
 `Left over:` in the result, and never delete it by other means or with
-elevated rights. Keep the worktree of a plan marked `[!]`.
+elevated rights. Keep the worktree of a plan marked `[!]`. Before you
+return, run `wcc worktree list`: `Left over:` is what it prints, the
+containers and images of the plans' worktrees included, and never what
+you remember.
 
 ## Manual requirements
 
@@ -467,7 +483,7 @@ Manual checks: <how many this phase added>
 Checks: <unit, linter, delivery build, e2e and CI, each with its result and the commit it ran on>
 Accepted: <findings of a check taken as none: how many, the file that lists them, and each wide exception; or none>
 Not committed: <files left untouched in the working tree, or none>
-Left over: <worktree folders that could not be removed and why, or none>
+Left over: <what `wcc worktree list` prints at the end (worktree folders, containers, images) and why each is still there, or none>
 ```
 
 `Checks:` is one line and says what was really run, so the reader need
@@ -480,7 +496,8 @@ commits STATUS.md and ROADMAP.md) and `(behind head)` when anything else
 did. The commits of the phase's branch are not in the history after
 `wcc phase-merge`; where it says that a check on the branch's last commit
 stands for the new one, name the new commit;
-the same for the linter and, where the project has one, the delivery
+the same for the linter, where the project names a `CI run:` for that
+run (`ci-local`, with what the hosted run does beyond it) and, where the project has one, the delivery
 build (`delivery`; a project that names none has no such entry, and
 another build command of the project does not stand in for it); for the end-to-end tests how many of how many
 were selected and their result; for the CI `green`, `red` with the job,

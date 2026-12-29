@@ -47,7 +47,10 @@ with the rejected alternatives and the sources in DECISIONS.md.
    is needed to repeat the check. Refer to the entry (`E<n>`) in
    DECISIONS.md wherever a decision rests on it. Then delete
    `research/experiments/`: the code of an experiment is not reused, only
-   what it showed.
+   what it showed. Before you delete, search the planning documents, the
+   entries and a waiting HANDOVER.md for paths into the folder: what one
+   of them names there (a list, a table) is taken into the entry or the
+   document first, in full.
 3. Run the `spec-reviewer` agent, once, and give it the output of
    `wcc check`. Fix blockers. Fix its notes now if cheap, otherwise drop
    them; the backlog is for the code.

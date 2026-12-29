@@ -179,6 +179,14 @@ Run build, linter and tests. All three must succeed. Then:
   tests and the linter run with the development packages; this command is
   what shows that what users get still builds. A phase runs it at its
   close. A project that hands out its source as it is has no such line
+- if "Repository" in SPEC.md names a CI, make one command of the project
+  (a script or a target of its build tool) that runs what the CI checks,
+  in the CI's order and in one checkout: the fast tests, the linter, the
+  delivery build and whatever else is checked there (an audit of the
+  packages, the build of the documentation). Write it as a line `- CI
+  run: <command>` there. The workflow calls this command, so the hosted
+  run and a run on this machine cannot drift apart; a phase runs it in a
+  fresh worktree before it pushes
 - write the section "Checkout setup" into the project CLAUDE.md, before
   "Build and test commands": one code block with the commands that make a
   fresh checkout run, in order, each a clean install or build from what
@@ -193,16 +201,25 @@ Run build, linter and tests. All three must succeed. Then:
   volume, a cache folder elsewhere), write the section "Checkout cleanup"
   after it: one code block with the commands that take exactly that away,
   run in the worktree. Each succeeds when there is nothing to remove, and
-  none touches what the main checkout or another worktree uses. `wcc
-  worktree remove` runs the block before the worktree goes
+  none touches what the main checkout or another worktree uses. Where
+  a checkout starts containers of its own, the block ends them and
+  removes their volumes and the images built for them (for Compose its
+  `down` with both). `wcc worktree remove` runs the block before the
+  worktree goes, and `wcc worktree list` names the containers and images
+  of worktrees that are still there
 - write a section "Prerequisites and setup" into the project README, so
   someone without this plugin can set up their machine too, with the
   same commands as what to run after pulling
-- if "Repository" in SPEC.md names a CI, write its workflow with exactly
-  these fast commands, the delivery build and the tool versions of SPEC.md, on pushes to
-  `main` and `wcc/milestone-*` and on pull requests. A workflow the
-  project already has is kept; it only gets pushes to `wcc/milestone-*`
-  as a trigger, because a phase waits for the run of its push. What the host runs
+- if "Repository" in SPEC.md names a CI, write its workflow so that it
+  sets up the tool versions of SPEC.md and what the tests need (a
+  database, a browser) and then calls the command of `CI run:`, on pushes to
+  `main` and `wcc/milestone-*` and on pull requests. What only the hosted
+  run can do (a second version of the language, another operating
+  system) is a matrix around that one command. A workflow the
+  project already has is kept; it gets pushes to `wcc/milestone-*`
+  as a trigger, because a phase waits for the run of its push, and its
+  steps move into the command of `CI run:` where that changes nothing
+  of what they check. What the host runs
   only on the default branch (code scanning, dependency checks) is left
   off for now: `main` holds no code before the first release, and Release
   switches it on

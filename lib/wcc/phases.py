@@ -23,6 +23,8 @@ from typing import Callable, Dict, List, Optional, Tuple
 from . import docs, progress, runs, terms, worktree
 from .docs import WccError
 
+LEFT_FORMAT = ('{{.Names}}\t{{.State}}\t{{.Label "com.docker.compose.project.working_dir"}}'
+               '\t{{.Label "com.docker.compose.project"}}')
 DOCKER_FORMAT = '{{.ID}}\t{{.Names}}\t{{.Label "com.docker.compose.project.working_dir"}}'
 
 
@@ -124,6 +126,76 @@ def containers(root: Path, docker: Callable[..., Optional[str]] = _docker) -> Op
         elif _inside(parts[2], root):
             main.append(parts[1])
     return plans, main
+
+
+def left_in_docker(root: Path, docker: Callable[..., Optional[str]] = _docker) -> List[str]:
+    """What the plans' worktrees left with the container service: their
+    Compose containers, running or not, and the images Compose built for
+    them. A worktree that is gone still shows by its containers; its
+    images show only while a container or its folder names the Compose
+    project. Nothing where docker cannot be asked."""
+    out = docker("ps", "-a", "--format", LEFT_FORMAT)
+    if out is None:
+        return []
+    places = [worktree.folder(root), worktree.old_folder(root)]
+    lines: List[str] = []
+    projects: List[str] = []
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) != 4 or not parts[2] or not any(_inside(parts[2], place) for place in places):
+            continue
+        lines.append(f"container: {parts[0]} ({parts[1] or 'state unknown'}, started from {parts[2]})")
+        if parts[3] and parts[3] not in projects:
+            projects.append(parts[3])
+    try:
+        folders = list(worktree.registered(root)) + worktree.leftovers(root)
+    except WccError:
+        folders = []
+    for path in folders:
+        # the name Compose gives a project started in that folder
+        name = re.sub(r"[^a-z0-9_-]", "", path.name.lower()).lstrip("_-")
+        if name and name not in projects and any(_inside(str(path), place) for place in places):
+            projects.append(name)
+    for project in projects:
+        images = docker("images", "--filter", f"label=com.docker.compose.project={project}", "--format", "{{.Repository}}:{{.Tag}}")
+        for image in (images or "").splitlines():
+            if image.strip():
+                lines.append(f"image: {image.strip()} (built by Compose for {project})")
+    return lines
+
+
+def overlap(pdir: Path, phase: str) -> List[str]:
+    """The files more than one plan of the phase changes: those of two plan
+    branches not merged yet, and those a plan changes that the phase's
+    branch has changed since that plan began. git merges such changes
+    without a word where the lines differ, and no review sees both."""
+    root = pdir.parent
+    low = phase.lower()
+    target = next((name for name in (terms.PHASE_BRANCH_PREFIX + low, terms.PHASE_BRANCH_PREFIX + phase)
+                   if _branches(root, name)), "HEAD")
+    prefix = f"{terms.PLAN_BRANCH_PREFIX}{low}-"
+    plans = _branches(root, prefix + "*")
+    if not plans:
+        return [f"no plan branch of phase {phase}"]
+
+    def names(old: str, new: str) -> List[str]:
+        listed = _git(root, "diff", "--name-only", old, new).stdout.splitlines()
+        return [name for name in listed if name and not name.startswith(terms.PROJECT_DIR + "/")]
+
+    by_file: Dict[str, List[str]] = {}
+    for plan in plans:
+        base = _git(root, "merge-base", target, plan).stdout.strip()
+        own = names(base, plan) if base else []
+        if not own:
+            continue  # merged already, or nothing committed yet
+        since = set(names(base, target))
+        for name in own:
+            who = by_file.setdefault(name, [])
+            who.append(low + "-" + plan[len(prefix):])
+            if name in since and "the phase's branch since then" not in who:
+                who.append("the phase's branch since then")
+    out = [f"{name}: {', '.join(who)}" for name, who in sorted(by_file.items()) if len(who) > 1]
+    return out or ["no file is changed by two plans"]
 
 
 def stop(pdir: Path, phase: str, docker: Callable[..., Optional[str]] = _docker, grace: float = 3.0) -> List[str]:

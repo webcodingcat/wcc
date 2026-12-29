@@ -22,6 +22,46 @@ Format:
 
 Newest entries first.
 
+## 0.58.0 One command for what the CI runs
+
+- Detect: "Repository" in `.project/SPEC.md` names a CI or the project
+  has a CI workflow, and "Build and test commands" of the project
+  CLAUDE.md has no line `- CI run:`.
+- Do: make the one command that runs the steps of the workflow in their
+  order, as step 5 of `prepare.md` describes it, and run it once in a
+  fresh worktree (`wcc worktree add upgrade-ci`, removed afterwards). If
+  it passes, write `- CI run: <command>` and let the workflow call it,
+  with what only the hosted run can do as a matrix around it; push
+  nothing. If it fails, write neither and insert a tooling phase (`wcc
+  insert-phase T`) whose item says what differs between this machine and
+  the hosted run.
+- Follow-up: tell the user how long the command took, because every
+  phase runs it before it pushes from now on.
+
+## 0.58.0 A folder limit
+
+- Detect: the project CLAUDE.md has no line `- Folder limit:`.
+- Do: where the project CLAUDE.md or ARCHITECTURE.md already states how
+  many files a folder holds at most, write `- Folder limit: <n> files`
+  into "During a phase" of the project CLAUDE.md with that number.
+  Otherwise nothing.
+- Follow-up: where no number was found, ask once whether the project
+  wants a limit (recommended: 12), with what `wcc folders` would report
+  for it today in one line; on a yes write the line, and add "Folders" to
+  ARCHITECTURE.md from `../assets/ARCHITECTURE.md` with the layout the
+  code has. Folders that are over the limit already are no fault of a
+  phase: a tooling phase moves them if the user wants it.
+
+## 0.58.0 What worktrees left with the container service
+
+- Detect: `wcc worktree list` prints a line `container:` or `image:`
+  while no phase runs.
+- Do: where the tests or "Checkout setup" start containers from the
+  checkout and "Checkout cleanup" does not end them, add the command that
+  does, with their volumes and the images built for them.
+- Follow-up: tell the user what is left with the command that removes
+  it; running it is theirs to say.
+
 ## 0.55.0 An adopted project says whether it is installed anywhere
 
 - Detect: `.project/ROADMAP.md` has the line `Done: adopted from the

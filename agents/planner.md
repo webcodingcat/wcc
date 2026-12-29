@@ -163,6 +163,13 @@ implementers follow them>
   test reads, calls or sets. Where a test has to replace something (the
   time, a path, a service outside), the product goes through the same
   place and its own wiring passes the real thing.
+- A new file goes where "Folders" in ARCHITECTURE.md puts it. Where a
+  plan would bring a folder above the `Folder limit:` of the project
+  CLAUDE.md, the same plan gives the folder its subfolders. What is used
+  in one place (a helper, a type for one call, an interface with one
+  implementation) gets no file of its own and, where the language wants
+  a file per type, no type of its own: it is part of what uses it until
+  a second use comes.
 - A plan covers one component, one to three tasks, no task touching more
   than five files, about 400 changed lines at most. Split a plan that is
   larger, also one bundling backlog items: an agent sends its whole context

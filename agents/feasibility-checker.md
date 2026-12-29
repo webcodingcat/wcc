@@ -26,7 +26,10 @@ in SPEC.md.
   Change no other project file.
 - The folder is scratch space. The main session deletes it once every check
   is settled, and only your result survives, in `research/EXPERIMENTS.md`. So do not
-  delete the folder yourself (a check may still wait for the user), but
+  delete the folder yourself (a check may still wait for the user), and
+  put into your result, in full, whatever a later step needs of an
+  experiment as data (a list of names, a table of measurements): a path
+  into the folder is no result. Do
   remove what an experiment left behind outside it: processes, containers,
   temporary resources.
 - Install nothing system-wide. Dependencies of an experiment stay inside its

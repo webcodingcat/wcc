@@ -38,6 +38,13 @@ The words wcc uses:
   the user's language and reported in English from the first test-writer
   on, despite a configured language. The skills that start agents or
   sessions say that these do not change the user's language.
+- A term of a framework, a language or a tool is not translated. On
+  2026-12-28 the user of the fourth project, a developer, could not
+  follow an explanation in German because every term was paraphrased
+  ("Komponenten in Vorlagen" for Twig components): they know the terms
+  by the names the documentation uses. Since 0.58.0 the skill and the
+  project CLAUDE.md say that a term keeps that name and is explained in
+  the user's language around it.
 - Everything that ends up in a project's repository is English, the
   planning documents included, so others can work on the project.
 - Terms in the templates are keys the skills and agents search for:
@@ -49,7 +56,7 @@ The words wcc uses:
   `does not fit, see plan`, "Findings", "Findings from manual testing",
   "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`, `N<n>`, `Needs:`, `needs <project>:`,
   `WORKSPACE.md`, "In flight", `Next phase waits:`, `Tidy:`, `Large:`, `Numbers up to E<n> are used.`, `wcc workspace`,
-  "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Installations:`, `Delivery build:`, `Checks:`, `Left over:`, `Accepted:`,
+  "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Folder limit:`, "Folders", "Structure", `Installations:`, `Delivery build:`, `CI run:`, `ci-local`, `(not in the plan)`, `Checks:`, `Left over:`, `Accepted:`,
   `Not run:`, `tried`, `proposed, not tried`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
   `Context`/`Options`/`Recommendation`/`Affects`, "Open manual checks",
@@ -132,11 +139,13 @@ skills and agents call it instead of reading, counting or editing.
 | `wcc phase-done <id>` | shrinks that roadmap entry to one line, marks Coverage; with `--did` sets "Last done" and "Next" in STATUS.md |
 | `wcc insert-phase F\|B\|T\|N "<title>"` | inserts before the first phase not started |
 | `wcc plan tick <plan>`, `wcc backlog drop "<text>"` | check marks, deleting an item |
+| `wcc plan overlap <phase>` | the files more than one plan of the phase changes: those of two plan branches not merged yet, and those a plan changes that the phase's branch has changed since the plan began |
+| `wcc folders [phase]` | the folders that hold more files than `Folder limit:` of the project CLAUDE.md allows; with a phase only those it put a file into, and the files of more than 400 lines it made longer |
 | `wcc phase-start <id>`, `wcc phase-stop <id>` | starts the `claude -p` process of a phase detached, its event stream going to `phases/run-<id>.jsonl`; stops it with what its agents started, its long runs and the containers of its plans' worktrees, and names what is left |
 | `wcc phase-merge <id>` | puts a finished phase onto its base branch as one commit with its title, requirements and plans, says whether the content outside `.project/` is what the phase's branch held, and deletes the branch; on a conflict it leaves everything as it was |
 | `wcc phase-drop <id> [--yes]` | says what a phase that is not merged has left in the checkout (worktrees, branches, phase folder, run files) and with `--yes` removes it; refuses a done phase; leaves the documents |
 | `wcc run <plan> <name> -- <command>` | starts a long run detached with its output in `phases/<id>/logs/`, waits up to nine minutes and says how it ended or that it still runs; without a command waits again, `--stop` ends it; numbers the runs, names the commit a run began on, says for a run of the phase itself when files were not committed then, and counts the failed ones of more than ten minutes as repair attempts |
-| `wcc worktree add\|remove <plan>`, `list`, `proven` | creates the worktree of a plan in `.claude/worktrees/` on its branch, copies `.env` into it and runs "Checkout setup" of the project CLAUDE.md; runs "Checkout cleanup" in it, removes it and its merged branch without force and says what is left; lists worktrees and leftover folders; notes that the setup's trial run passed |
+| `wcc worktree add\|remove <plan>`, `list`, `proven` | creates the worktree of a plan in `.claude/worktrees/` on its branch, copies `.env` into it and runs "Checkout setup" of the project CLAUDE.md; runs "Checkout cleanup" in it, removes it and its merged branch without force and says what is left; lists worktrees, leftover folders, and the Compose containers and images the worktrees left, also of a worktree that is gone; notes that the setup's trial run passed |
 | `wcc workspace`, `wcc workspace init`, `wcc workspace tidy [--released <project>]` | the projects next to this one, each with state, next phase and repository, and what is in flight between them, each line with whether the phases it waits for are done in the other roadmap; marks the folder above projects as workspace; shortens the lines both projects have built to one per pair of projects saying what is used and not released, and with `--released` drops those that waited for that project |
 | `wcc checkout-setup` | runs the "Checkout setup" commands in the main checkout |
 | `wcc progress [id]` | what that process is doing: step, plans done, agents and background commands running with their last step, the long runs of each plan with how they ended, last activity; `--follow` stays and prints, `--wait` prints the same, names every ten minutes what still runs, and returns at the end with the result, stopping a process that lingers after it, when the phase shows no sign of work (stream, `logs/`, processor time) for the quiet limit, or, with the phase going on, when an agent works longer than the plan limit |
@@ -421,6 +430,30 @@ own. Read them as the modes and steps of `/wcc:project` they became.
   wrote it into "Current state". The user had said nothing of the kind.
   Since 0.54.5 only a rule in the project CLAUDE.md keeps the push of a
   phase back.
+- **A phase runs what the CI runs before it pushes.** Phase 62 of the
+  fourth project closed green on its machine and was red on the host
+  three times in a row; repairing took three of its seven hours, each
+  attempt a push and a wait. Two of the causes can be read from its
+  commits: MariaDB ran only in the CI, and tests left files in the
+  published assets that broke another test only in the order the CI ran
+  them. The workflow had been written from the fast commands and had
+  then grown steps of its own. Since 0.58.0 the setup makes one command
+  (`CI run:`) that the workflow calls, and the close runs it in a fresh
+  worktree beside the suite of the main checkout, which stays because
+  the main checkout has to work too. The same phase pushed a fix it had
+  not seen green; the push now waits for that command. Reading the
+  workflow and running its steps by hand was considered and left out:
+  that is the model comparing two lists.
+- **`Left over:` is what the tool finds.** In the same phase an agent
+  ended at the plan limit left a container and images, and the phase
+  reported `Left over: none`: it listed the folders it remembered.
+  `wcc worktree list` now names the Compose containers started from the
+  plans' worktrees, running or not, and the images Compose built for
+  them, and the result takes the line from there. The tool removes
+  neither: "Checkout cleanup" of the project ends containers and removes
+  volumes and images when a worktree goes, and a worktree that is kept
+  keeps what its tests need. An image of a worktree that is gone and has
+  no container left is not found.
 - **Quiet means no line, no output and no processor time.** `wcc
   progress --wait` took twenty minutes without a line in the stream for
   a possible hang, and a full test run of the fourth project took twelve
@@ -1123,6 +1156,14 @@ holds the rules, 0.45.0 the tool.
   a plan replaced the per-server metrics call with one for all servers,
   the old method stayed in the platform interface with no caller, and the
   phase asked the user whether to remove it.
+- **A plan stays in its files.** In phase 62 of the fourth project an
+  implementer changed a file outside its plan that the plan beside it
+  changed too. git joined both without a conflict, each review had seen
+  one side, and the joined file was read by nobody. The planner's rule
+  that plans of one wave touch different files was there and binds only
+  the plan. Since 0.58.0 the implementer stops where another plan names
+  the file and marks a file no plan names, and `wcc plan overlap` lists
+  what two plans changed before a merge.
 - **Three repair attempts, then block late.** Dependent plans are skipped,
   the rest is finished, then `BLOCKED` follows.
 - **A failure from outside the plan goes to a fresh implementer.** In the
@@ -1439,6 +1480,28 @@ holds the rules, 0.45.0 the tool.
   input themselves, a command acts as the system, the handbook describes
   the services. Nothing in the draft had put that question, so since
   0.50.0 it is a point of the draft.
+- **Folders are counted, because nobody sees them fill.** After 62
+  phases the fourth project had 730 product files in 100 folders, a
+  median PHP file of 48 lines, and flat folders of 60, 49 and 32 files;
+  its Dockerfile had grown to seven stages, one per phase that needed
+  one. Every plan had added a file or a stage, and every review had
+  seen the diff of one plan. The user had the layout rebuilt in a phase
+  of its own and set a rule of about 12 files per folder. Since 0.58.0
+  Design lays out the folders and agrees a `Folder limit:`, the planner
+  places files by it and gives what has one use no file of its own, and
+  `wcc folders` names at every close the folders the phase filled beyond
+  the limit and the large files it made longer; the verifier makes a
+  backlog item of what no document explains, never a blocker. Whether
+  the planner's rule changes what is planned is untried.
+- **A scratch folder goes when its content is in a document.** On
+  2026-12-28 a handover of the fourth project ordered the experiment
+  folder deleted after the commit; the list of 42 services a later phase
+  was to build stood only in a file there, and the documents held its
+  numbers. The next session deleted the folder as told. The list
+  survived by chance, in the scratchpad of the session that had made it.
+  Since 0.58.0 the feasibility-checker returns such data in its result,
+  the folder is searched for before it is deleted, and a handover names
+  no scratch file as the place of anything.
 - **STATUS.md says where the project stands.** In the fourth project
   "Current state" had grown to 45 lines, thirty of them "Since phase
   <n>, run <command>" for the user's own installation, read again by
@@ -1492,6 +1555,10 @@ asks only where a line could be a rule of the project.
 | What a removed worktree takes along | "Checkout cleanup" in the project CLAUDE.md, written by step 5 of `references/prepare.md`; `run_cleanup` in `lib/wcc/worktree.py` |
 | Where plans are built, how a checkout becomes runnable | `WORKTREES_DIR` in `lib/wcc/terms.py`, `lib/wcc/worktree.py`; step 8 of `skills/phase/SKILL.md`; steps 5 and 6 of `references/prepare.md`; per checkout `git config wcc.worktrees <path>` |
 | The build of what users get as a check | The bullet on `Delivery build:` in step 5 of `references/prepare.md`; step 10 and "After the phase" of `skills/phase/SKILL.md` |
+| The command the CI and the close both run | The bullets on `CI run:` and on the workflow in step 5 of `references/prepare.md`; step 10 and "After the phase" of `skills/phase/SKILL.md` |
+| Which files count as changed by two plans | `overlap` in `lib/wcc/phases.py`; "Shared files and merges" in `skills/phase/SKILL.md`; the paragraph after step 6 of `agents/implementer.md` |
+| What counts as left with the container service | `left_in_docker` in `lib/wcc/phases.py`; the bullet on "Checkout cleanup" in step 5 of `references/prepare.md` |
+| How many files a folder holds, which file counts as large | `Folder limit:` in the project CLAUDE.md, agreed in "Architecture" of `references/design.md`; `LARGE_FILE_LINES` and `GENERATED` in `lib/wcc/structure.py`; step 2 of `agents/planner.md`; check 9 of `agents/verifier.md` |
 | What `wcc run` says about files not committed | `state_of` and `report` in `lib/wcc/runs.py` |
 | What a phase reports about its checks, how long it waits for the CI | "After the phase" and step 10 of `skills/phase/SKILL.md`; "When a phase ends" in `references/build.md` |
 | When a plan counts as too long, what a long run is | `PLAN_MINUTES` in `lib/wcc/progress.py`, `LONG_RUN_SECONDS` and `ATTEMPTS` in `lib/wcc/runs.py`; per project `Plan limit:` in the project CLAUDE.md; "While a phase runs" in `references/build.md` |
@@ -1660,7 +1727,13 @@ vision (a re-implementation of an existing API with many resource types).
    the `CONTEXT.md` of an earlier phase is untried. `wcc phase-merge`
    (0.56.0) has run in the tests only: untried are a close that uses it,
    the fix of a red CI after it, and a release over phases taken over
-   that way.
+   that way. Nothing of 0.58.0 has run in a project. `wcc folders` and
+   `wcc plan overlap` ran in the tests and, reading only, on the fourth
+   project; the listing of containers and images was tried only with
+   docker replaced, and that Compose labels the images it builds with
+   its project is assumed. Open from phase 62: six of its seven plans
+   needed a repair after the review, and whether that came from plans
+   near the size limit has not been looked at.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of

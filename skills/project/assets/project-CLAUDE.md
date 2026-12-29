@@ -26,8 +26,9 @@ when the plugin is newer.
   findings, backlog items, options) is written for someone who knows the
   project but not its code: one plain sentence per line, saying what
   happens or what is chosen and what the user will notice. Explain a
-  technical term the first time; use code names, file paths and commands
-  only where the user acts on them.
+  technical term the first time, and keep the name its documentation
+  gives it instead of translating it; use code names, file paths and
+  commands only where the user acts on them.
 - A line stands on its own. A number or code from a report, a list or an
   earlier message (`B7`, `H2`, `C10`) may follow as a handle for the
   answer and never replaces saying what is meant; several things share a

@@ -15,7 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
-from wcc import check, cli, docs, hooks, phases, progress, runs, workspace, worktree  # noqa: E402
+from wcc import check, cli, docs, hooks, phases, progress, runs, structure, workspace, worktree  # noqa: E402
 
 STATUS = """STATUS: IN_PROGRESS
 
@@ -1930,6 +1930,109 @@ class TakeOverTests(GitProjectCase):
         code, _, err = self.run_cli("phase-merge", "02")
         self.assertEqual(code, 2)
         self.assertIn("there is no branch wcc/phase-02", err)
+
+
+class OverlapTests(GitProjectCase):
+    def _plan(self, name, files):
+        self.run_cli("worktree", "add", name)
+        tree = self.place / name
+        for path, text in files.items():
+            (tree / path).parent.mkdir(parents=True, exist_ok=True)
+            (tree / path).write_text(text)
+            _git(tree, "add", path)
+        _git(tree, "commit", "-q", "-m", name)
+
+    def test_files_two_plans_change_are_named_before_the_merge(self):
+        _git(self.root, "checkout", "-q", "-b", "wcc/phase-02")
+        self.assertEqual(phases.overlap(self.pdir, "02"), ["no plan branch of phase 02"])
+        self._plan("02-01", {"app.txt": "one\ntwo\n", "a.txt": "a\n"})
+        self._plan("02-02", {"app.txt": "zero\none\n", "b.txt": "b\n", ".project/x.md": "x\n"})
+        self._plan("02-03", {"c.txt": "c\n"})
+        code, out, err = self.run_cli("plan", "overlap", "02")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.strip(), "app.txt: 02-01, 02-02")
+
+    def test_a_file_the_phase_changed_since_the_plan_began_is_named_and_a_merged_plan_is_not(self):
+        _git(self.root, "checkout", "-q", "-b", "wcc/phase-02")
+        self._plan("02-01", {"a.txt": "a\n"})
+        self._plan("02-02", {"a.txt": "other\n", "b.txt": "b\n"})
+        _git(self.root, "merge", "-q", "--no-ff", "-m", "merge 02-01", "wcc/plan-02-01")
+        self.assertEqual(phases.overlap(self.pdir, "02"), ["a.txt: 02-02, the phase's branch since then"])
+        self._plan("02-03", {"d.txt": "d\n"})
+        self.assertEqual(phases.overlap(self.pdir, "02"), ["a.txt: 02-02, the phase's branch since then"])
+        _git(self.root, "worktree", "remove", "--force", str(self.place / "02-02"))
+        _git(self.root, "branch", "-q", "-D", "wcc/plan-02-02")
+        self.assertEqual(phases.overlap(self.pdir, "02"), ["no file is changed by two plans"])
+
+
+class LeftInDockerTests(GitProjectCase):
+    def test_containers_and_images_of_the_worktrees_are_listed_also_for_a_worktree_that_is_gone(self):
+        self.run_cli("worktree", "add", "02-01")
+        asked = []
+
+        def docker(*args):
+            asked.append(args)
+            if args[0] == "ps":
+                return (f"gone-db-1\texited\t{self.root}/.claude/worktrees/02-07\t02-07\n"
+                        f"my-app-1\trunning\t{self.root}\tapp\n"
+                        "other-1\trunning\t/somewhere/else\tother\n"
+                        "plain\trunning\t\t\n")
+            if args[0] == "images":
+                return {"label=com.docker.compose.project=02-07": "02-07-app:latest\n",
+                        "label=com.docker.compose.project=02-01": "02-01-app:latest\n"}.get(args[2], "")
+            return ""
+
+        out = phases.left_in_docker(self.root, docker)
+        self.assertEqual(out, [
+            f"container: gone-db-1 (exited, started from {self.root}/.claude/worktrees/02-07)",
+            "image: 02-07-app:latest (built by Compose for 02-07)",
+            "image: 02-01-app:latest (built by Compose for 02-01)",
+        ])
+        self.assertEqual(asked[0][:2], ("ps", "-a"))
+        self.assertNotIn("label=com.docker.compose.project=app", [a[2] for a in asked if a[0] == "images"])
+        self.assertEqual(phases.left_in_docker(self.root, lambda *args: None), [])
+
+
+class FolderTests(GitProjectCase):
+    def setUp(self):
+        super().setUp()
+        for n in range(4):
+            self._file(f"src/Mail/m{n}.txt", "x\n")
+        self._file("src/Big.txt", "line\n" * 395)
+        self._file("src/Small.txt", "line\n" * 10)
+        self._file("composer.lock", "line\n" * 395)
+        _git(self.root, "commit", "-q", "-m", "files")
+        _git(self.root, "checkout", "-q", "-b", "wcc/milestone-1")  # the base branch STATUS.md names
+
+    def _file(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        _git(self.root, "add", name)
+
+    def test_without_a_limit_folders_are_not_counted(self):
+        code, out, err = self.run_cli("folders")
+        self.assertEqual(code, 0, err)
+        self.assertIn("folders: not counted (no `Folder limit: <n>` in the project CLAUDE.md)", out)
+        self.assertIn("nothing over the limits", out)
+
+    def test_folders_over_the_limit_and_for_a_phase_only_what_it_added_to(self):
+        with open(self.root / "CLAUDE.md", "a", encoding="utf-8") as handle:
+            handle.write("\n- Folder limit: 3 files\n")
+        self.assertEqual(structure.report(self.pdir), ["over the limit: src/Mail holds 4 files (limit 3)"])
+        _git(self.root, "checkout", "-q", "-b", "wcc/phase-02")
+        self.assertEqual(structure.report(self.pdir, "02"), ["nothing over the limits in what this phase added"])
+        for n in range(4):
+            self._file(f"src/New/n{n}.txt", "x\n")
+        self._file("src/Big.txt", "line\n" * 420)
+        self._file("src/Small.txt", "line\n" * 30)
+        self._file("composer.lock", "line\n" * 900)
+        self._file(".project/notes.md", "line\n" * 900)
+        _git(self.root, "commit", "-q", "-m", "phase")
+        self.assertEqual(structure.report(self.pdir, "02"), [
+            "over the limit: src/New holds 4 files (limit 3), 4 added by this phase",
+            "grew: src/Big.txt has 420 lines, 25 more than before this phase",
+        ])
 
 
 if __name__ == "__main__":

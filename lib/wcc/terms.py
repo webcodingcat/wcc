@@ -52,6 +52,7 @@ REPLACES_KEY = "Replaces:"
 VERSION_KEY = "wcc version:"
 QUIET_KEY = "Quiet limit:"
 PLAN_LIMIT_KEY = "Plan limit:"
+FOLDER_LIMIT_KEY = "Folder limit:"
 CHECKOUT_SETUP_HEADING = "## Checkout setup"
 CHECKOUT_CLEANUP_HEADING = "## Checkout cleanup"
 

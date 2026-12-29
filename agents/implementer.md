@@ -63,6 +63,14 @@ stops a plan, git, secrets.
    suspect the cause. A fresh implementer fixes it with a smaller context.
 6. Commit on your branch, staging files by name.
 
+Your plan's tasks name its files. Where the work needs a change in
+another file that exists, search `PLAN.md` of the phase folder for its
+name first: if another plan names it, stop with `stopped: outside the
+plan`, saying which file and what it needs, because two plans changing
+one file are joined by git without anybody reading the result. If no
+plan names it, change it and mark it in `Files:` with `(not in the
+plan)`.
+
 ## Debugging
 
 A protection of the project (access control, an isolated component, a
