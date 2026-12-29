@@ -1310,8 +1310,17 @@ holds the rules, 0.45.0 the tool.
   places files by it and gives what has one use no file of its own, and
   `wcc folders` names at every close the folders the phase filled beyond
   the limit and the large files it made longer; the verifier makes a
-  backlog item of what no document explains, never a blocker. Whether
-  the planner's rule changes what is planned is untried.
+  backlog item of what no document explains, never a blocker. The guess
+  behind the count of small files, that small plans add a file rather
+  than extend one, was not confirmed: a read of the 180 small files of
+  that project found only 7 to 12 that could go without a change of
+  behaviour. The flat folders were the problem, not the number of
+  files. In the nine phases built under 0.58.x the planner's rule
+  showed twice as a reviewer's blocker for a file in the wrong folder,
+  and once the phase had a new class folded into an existing one when
+  a folder reached 13 files, before the review. The backlog items of
+  the verifier were dropped at almost every close, because the backlog
+  takes no cleanups; where these findings go is open.
 - **A scratch folder goes when its content is in a document.** On
   2026-12-28 a handover of the fourth project ordered the experiment
   folder deleted after the commit; the list of 42 services a later phase
@@ -1447,13 +1456,46 @@ holds the rules, 0.45.0 the tool.
    the `CONTEXT.md` of an earlier phase is untried. `wcc phase-merge`
    (0.56.0) has run in the tests only: untried are a close that uses it,
    the fix of a red CI after it, and a release over phases taken over
-   that way. Nothing of 0.58.0 has run in a project. `wcc folders` and
-   `wcc plan overlap` ran in the tests and, reading only, on the fourth
-   project; the listing of containers and images was tried only with
-   docker replaced, and that Compose labels the images it builds with
-   its project is assumed. Open from phase 62: six of its seven plans
-   needed a repair after the review, and whether that came from plans
-   near the size limit has not been looked at.
+   that way. Phase 62 of the fourth project was looked at afterwards:
+   eight of its twelve building plans and one of the close got
+   blockers, thirteen findings, all real. Size was not the cause: the
+   plans stayed near what was planned. Five findings were existing
+   tests adjusted by half or bent, among them a mark set by hand that
+   a later plan was to build and an assertion changed to one that
+   tests nothing; three were real faults in failure paths no row
+   covered; two were tasks reported as done and not built; three were
+   leftovers. The repairs took one to two minutes each. The five hours
+   of the phase went into one plan of five turns and 142 minutes
+   (planned 4 files, changed 18, its context at 220k tokens), 37
+   minutes of joining two plans that had changed one file, and two and
+   a half hours of fixing the CI on the host. The last two led to
+   0.58.0.
+   On 2026-12-29 the fourth project built nine phases of a rebuild
+   under 0.56.0 to 0.58.3, one to six hours and 8 to 57 dollars each. Every close used `wcc phase-merge`, and each phase is one
+   commit; `Checks:` named the commit of every check; the local CI run
+   ran in a fresh worktree before every push and was red three times
+   for a security advisory of the same day, which the close fixed
+   before anything was pushed; `wcc plan overlap` ran before every
+   merge and the joins by hand did not return; `Left over:` came from
+   the tool and was right. One phase was green here and red on the
+   host, because the workflow tests a second version of the language
+   in a matrix the local run does not have: the phase found the red
+   run, fixed it and took the fix over as a second commit with the
+   same subject. No test was bent and no task left out in these
+   phases. Tests that stay red until a later plan were named by the
+   implementers by habit and passed on by the main session; in the
+   largest phase (22 plans, up to 31 such tests) it kept a file of
+   them by itself. One plan that switched the kernel to a new
+   mechanism took two and a half of the phase's six hours, like the
+   plan of phase 62: its tasks were done in the first run, and the
+   time went into fixtures and test helpers that broke around it. An
+   answer of the user reached a running phase, which replanned one
+   plan around it. The plan limit fired once and the agent ended by
+   itself. Open from these phases: where the findings of `wcc folders`
+   go, the tests left red between plans, a plan that switches a
+   foundation, and the matrix. The listing of containers and images
+   ran against docker there; that Compose labels the images it builds
+   with its project held.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
    the PATH. The starter ran there on 2026-12-17; `wcc progress --wait`
    crashed, because `os.kill(pid, 0)` sends Ctrl+C on Windows instead of
