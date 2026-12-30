@@ -49,7 +49,7 @@ The words wcc uses:
   `does not fit, see plan`, "Findings", "Findings from manual testing",
   "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`, `N<n>`, `Needs:`, `needs <project>:`,
   `WORKSPACE.md`, "In flight", `Next phase waits:`, `Tidy:`, `Large:`, `Numbers up to E<n> are used.`, `wcc workspace`,
-  "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Folder limit:`, "Folders", `Structure:`, `Installations:`, `Delivery build:`, `CI run:`, `ci-local`, `(not in the plan)`, `Checks:`, `Left over:`, `Accepted:`,
+  "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Folder limit:`, "Folders", `Structure:`, `Installations:`, `Delivery build:`, `CI run:`, `ci-local`, `(not in the plan)`, `hosted only:`, `Checks:`, `Project rules:`, `Left over:`, `Accepted:`,
   `Not run:`, `tried`, `proposed, not tried`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
   `Context`/`Options`/`Recommendation`/`Affects`, "Open manual checks",
@@ -287,6 +287,10 @@ and reason here.
   one command (`CI run:`) that the workflow calls; the close runs it in
   a fresh worktree once the verifier's blockers are fixed, and the push
   waits for it. A workflow with steps of its own fails only on the host.
+- **A version only the host checks is offered to the local run.** The
+  setup asks, with what it adds to each close; what stays with the host
+  stands behind `hosted only:`. Such a version turns red after the phase
+  is merged and pushed.
 - **What the hosted run does beyond the local one is read from the
   workflow**, at every close, and stands under `Checks:`: a matrix the
   local run does not have was forgotten by phases that wrote it from
@@ -626,6 +630,11 @@ scanner for twelve hours and was deleted.
   `planner`) and its RESEARCH.md (the `researcher`). Another session may
   change the documents while a phase runs, so the close reads STATUS.md
   and ROADMAP.md again and cuts only up to the next entry.
+- **A phase corrects a fact in the project CLAUDE.md, never a rule.**
+  Only what its own change made wrong (a name, a path, a time limit in
+  the code), only its main session, and named under `Project rules:`, so
+  that the user sees it. Left to the user, such a line misled the next
+  phase.
 - **Git rules for parallel agents**: stage by name, no stash, no reset,
   one branch per plan; worktrees are removed after their merge without
   force. A worktree git calls modified with an empty diff has a stale

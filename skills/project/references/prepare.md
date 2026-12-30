@@ -213,9 +213,16 @@ Run build, linter and tests. All three must succeed. Then:
 - if "Repository" in SPEC.md names a CI, write its workflow so that it
   sets up the tool versions of SPEC.md and what the tests need (a
   database, a browser) and then calls the command of `CI run:`, on pushes to
-  `main` and `wcc/milestone-*` and on pull requests. What only the hosted
-  run can do (a second version of the language, another operating
-  system) is a matrix around that one command. A workflow the
+  `main` and `wcc/milestone-*` and on pull requests. Where the project is
+  checked with more than one version (of the language, a database), look
+  whether this machine can run the others too, usually as a second image
+  of the tools, and offer it to the user with what it adds to each close:
+  a version only the host checks turns red after the phase is merged and
+  pushed. On a yes the command of `CI run:` runs the tests once per
+  version and the workflow's matrix calls it for one version each. What
+  only the hosted run does, by the user's choice or because this machine
+  cannot (another operating system), is a matrix around the command, and
+  the line `CI run:` ends with `; hosted only: <what>`. A workflow the
   project already has is kept; it gets pushes to `wcc/milestone-*`
   as a trigger, because a phase waits for the run of its push, and its
   steps move into the command of `CI run:` where that changes nothing

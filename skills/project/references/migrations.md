@@ -22,6 +22,19 @@ Format:
 
 Newest entries first.
 
+## 0.60.0 A matrix of the workflow runs here too
+
+- Detect: the project CLAUDE.md has a line `- CI run:`, the CI workflow
+  has a matrix, and one of its values is neither run by that command nor
+  named on the line after `hosted only:`.
+- Do: nothing.
+- Follow-up: say what only the host checks and what running it here would
+  add to each phase, and ask whether the local run is to cover it
+  (recommended where a second image of the tools is enough). On a yes
+  insert a tooling phase (`wcc insert-phase T`) that has the command run
+  every value. On a no, or where this machine cannot, add `; hosted only:
+  <values>` to the line.
+
 ## 0.58.0 One command for what the CI runs
 
 - Detect: "Repository" in `.project/SPEC.md` names a CI or the project

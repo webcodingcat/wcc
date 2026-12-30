@@ -99,7 +99,9 @@ line `Checks:` says what was really run: a phase whose line names a check
 as behind head, red, or not run is not reported as green; say which check
 and why. `Accepted:` names findings of a check the phase took as none:
 pass the number and the wide exceptions on. A CI run not awaited because only planning documents changed
-after a green one counts as green. `Left over:` names folders the user has to delete. Then:
+after a green one counts as green. `Project rules:` names lines of the
+project CLAUDE.md the phase corrected: pass them on in one sentence, because
+the file is the user's. `Left over:` names folders the user has to delete. Then:
 
 - `IN_PROGRESS`: start the next phase.
 - `Open decisions` named in the result, with phases still open: go on;

@@ -400,6 +400,18 @@ a `valid` entry of `research/EXPERIMENTS.md`, set that entry to
 it. The git rules for agents are in the project
 CLAUDE.md.
 
+The project CLAUDE.md is the user's. One thing in it you correct: a
+statement of fact that this phase's own change made wrong, such as the
+name of a class or file that moved, a command whose path changed, or the
+duration or time limit of a test as the code now has it. Before the
+checks of the close, search it for the names the phase removed or
+renamed, change those places with the edit tool and nothing beside them,
+and name each under `Project rules:` in the result. A rule, a permission
+and a limit agreed with the user stay as they are, also when the phase
+found them in its way: that is an open decision. No agent edits the file,
+and where the permission check refuses the edit, name the line there as
+not corrected.
+
 Before a plan is merged, `wcc plan overlap <id>` names the files more
 than one plan has changed: git joins such changes without a word where
 the lines differ, and each review saw one side. For a file it names with
@@ -496,6 +508,7 @@ Blocked: <plan, reason and the exact decision or action needed, or none>
 Needs: <per plan that waits for another project: the plan, that project as "References" in SPEC.md names it, and what it lacks in one sentence that stands on its own; or none>
 Manual checks: <how many this phase added>
 Checks: <unit, linter, delivery build, e2e and CI, each with its result and the commit it ran on>
+Project rules: <each line of the project CLAUDE.md this phase corrected, old and new in a few words, or could not; or none>
 Accepted: <findings of a check taken as none: how many, the file that lists them, and each wide exception; or none>
 Not committed: <files left untouched in the working tree, or none>
 Left over: <what `wcc worktree list` prints at the end (worktree folders, containers, images) and why each is still there, or none>

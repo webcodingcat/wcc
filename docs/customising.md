@@ -20,6 +20,7 @@
 | Where plans are built, how a checkout becomes runnable | `WORKTREES_DIR` in `lib/wcc/terms.py`, `lib/wcc/worktree.py`; step 8 of `skills/phase/SKILL.md`; steps 5 and 6 of `references/prepare.md`; per checkout `git config wcc.worktrees <path>` |
 | The build of what users get as a check | The bullet on `Delivery build:` in step 5 of `references/prepare.md`; step 10 and "After the phase" of `skills/phase/SKILL.md` |
 | The command the CI and the close both run | The bullets on `CI run:` and on the workflow in step 5 of `references/prepare.md`; step 10 and "After the phase" of `skills/phase/SKILL.md` |
+| What a phase may change in the project CLAUDE.md | "Shared files and merges" and `Project rules:` in `skills/phase/SKILL.md`; "When a phase ends" in `references/build.md` |
 | Which files count as changed by two plans | `overlap` in `lib/wcc/phases.py`; "Shared files and merges" in `skills/phase/SKILL.md`; the paragraph after step 6 of `agents/implementer.md` |
 | What counts as left with the container service | `left_in_docker` in `lib/wcc/phases.py`; the bullet on "Checkout cleanup" in step 5 of `references/prepare.md` |
 | How many files a folder holds, which file counts as large or long | `Folder limit:` in the project CLAUDE.md, agreed in "Architecture" of `references/design.md`; `LARGE_FILE_LINES`, `LONG_FILE_LINES` and `GENERATED` in `lib/wcc/structure.py`; step 2 of `agents/planner.md`; step 9 of `skills/phase/SKILL.md`; the line `Structure:` in "At the start of every call" of `skills/project/SKILL.md` |

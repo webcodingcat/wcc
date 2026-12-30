@@ -1519,11 +1519,21 @@ holds the rules, 0.45.0 the tool.
      plan takes the tests the map does not have.
    - The matrix (a second version of the language on the host only) was
      named in the results of the earlier phases and in none of these.
-   Untried from 0.59.0: `wcc tests --open` and `wcc folders <plan>` used
-   by a phase, and the new order of the close. Open: whether the setup
-   offers to run a matrix here, and whether a phase may correct a line of
-   the project CLAUDE.md that its own change made wrong (two phases left
-   one to the user). The listing of containers and images
+   The first phase under 0.59.0 (T7, seven plans, 50 minutes, no
+   blocker) used `wcc tests --open` in its agents and closed in the new
+   order: the delivery build and the local CI run started after the
+   verifier. It ran `wcc folders <plan>` for each plan, but with the
+   merge and so after the review; nothing was over the limits, so
+   whether dividing a plan before its review works is still untried. Two
+   phases left a line of
+   the project CLAUDE.md to the user that their own change had made
+   wrong (an attribute that was gone, the time limit of a new test).
+   Asked on 2026-12-30, the user allowed a phase to correct such a line,
+   and wanted the second version of the language in the local run; both
+   are in 0.60.0. Letting a phase change rules too was not considered:
+   it would rewrite what binds it. Pushing the phase's branch first and
+   waiting for the host before the merge was left out, because it
+   doubles the hosted runs. The listing of containers and images
    ran against docker there; that Compose labels the images it builds
    with its project held.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on
