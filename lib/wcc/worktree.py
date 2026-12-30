@@ -222,7 +222,12 @@ def remove(pdir: Path, name: str) -> Tuple[List[str], bool]:
     clean = True
     # git refuses a worktree with work that is not committed; one that
     # stays keeps what its tests need
-    if not _git(path, "status", "--porcelain").stdout.strip():
+    if not path.is_dir():
+        out.append(f"gone already: {path} - its folder was deleted before")
+        if setup_commands(root, terms.CHECKOUT_CLEANUP_HEADING):
+            out.append(f'left: what "{terms.CHECKOUT_CLEANUP_HEADING.lstrip('# ')}" removes for {name}, made outside its folder - the commands need the folder')
+            clean = False
+    elif not _git(path, "status", "--porcelain").stdout.strip():
         out, clean = run_cleanup(root, path)
     for env in secret_files(root):
         # the copies `add` made; a project that tracks the file keeps git's own

@@ -229,7 +229,10 @@ def load_roadmap(pdir: Path) -> Roadmap:
                 end -= 1
             body = " ".join(part.strip() for part in visible[i:end])
             rest = entry.group("rest")
-            title = re.split(r"[.:] |\s\(", rest, maxsplit=1)[0].strip().rstrip(".:")
+            # The title of a phase with a letter begins with its kind and a
+            # colon ("Tooling: fast tests"); what follows is the title.
+            ends = r"\. |\s\(|:?\s" + re.escape(terms.REQUIREMENTS_KEY) if entry.group("id")[0].isalpha() else r"[.:] |\s\("
+            title = re.split(ends, rest, maxsplit=1)[0].strip().rstrip(".:")
             if entry.group("mark") == "x":
                 tail = re.search(r"\(([^()]*)\)\s*$", body)
                 reqs = re.findall(REQ_ID, tail.group(1)) if tail else []

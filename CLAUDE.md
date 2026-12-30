@@ -49,7 +49,7 @@ The words wcc uses:
   `does not fit, see plan`, "Findings", "Findings from manual testing",
   "Items", "Close", "In clarification", `F<n>`, `B<n>`, `T<n>`, `N<n>`, `Needs:`, `needs <project>:`,
   `WORKSPACE.md`, "In flight", `Next phase waits:`, `Tidy:`, `Large:`, `Numbers up to E<n> are used.`, `wcc workspace`,
-  "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Folder limit:`, "Folders", "Structure", `Installations:`, `Delivery build:`, `CI run:`, `ci-local`, `(not in the plan)`, `Checks:`, `Left over:`, `Accepted:`,
+  "Checkout setup", "Checkout cleanup", `Quiet limit:`, `Plan limit:`, `Folder limit:`, "Folders", `Structure:`, `Installations:`, `Delivery build:`, `CI run:`, `ci-local`, `(not in the plan)`, `Checks:`, `Left over:`, `Accepted:`,
   `Not run:`, `tried`, `proposed, not tried`,
   `Q<n>`, `waits for Q<n>`, `In clarification`,
   `Context`/`Options`/`Recommendation`/`Affects`, "Open manual checks",
@@ -285,8 +285,17 @@ and reason here.
   the project CLAUDE.md keeps the push of a phase back.
 - **A phase runs what the CI runs before it pushes.** The setup makes
   one command (`CI run:`) that the workflow calls; the close runs it in
-  a fresh worktree beside the suite of the main checkout, and the push
+  a fresh worktree once the verifier's blockers are fixed, and the push
   waits for it. A workflow with steps of its own fails only on the host.
+- **What the hosted run does beyond the local one is read from the
+  workflow**, at every close, and stands under `Checks:`: a matrix the
+  local run does not have was forgotten by phases that wrote it from
+  memory.
+- **What costs most at a close waits for the verifier.** Only the unit
+  suite and the linter run beside it; its blockers are mostly sentences
+  of the documentation, and each fix makes every check run again.
+- **A run belongs to the worktree of its plan.** `wcc run` says when it
+  was started outside of it: such a run is green for another checkout.
 - **`Left over:` is what the tool finds.** The line comes from `wcc
   worktree list`, which names the Compose containers and images of the
   plans' worktrees and removes neither; a phase lists what it remembers.
@@ -497,6 +506,12 @@ and reason here.
   the code states or works out end to end what a fast test proves; and
   before the first release no requirement says that something earlier is
   gone.
+- **A test that waits for a later plan stays red, and the tool names
+  it.** `wcc tests <id> --open` lists the rows whose plan is not ticked;
+  implementers and reviewers hold failures against it. Lists passed on in
+  prompts were wrong, and a test nobody expects to be red gets bent.
+- **An existing test whose expectation changes is the test-writer's.** It
+  is a row of the map; `Adjusts:` is for tests that keep what they check.
 - **Findings about the tests get no tests about the tests.** The proof
   is that existing tests stay green, plus a measurement.
 - **Product code holds what the product uses, and "every" is measured by
@@ -568,6 +583,10 @@ scanner for twelve hours and was deleted.
 - **Plans are small**: one component, one to three tasks, no task over
   five files, about 400 lines. An agent sends its whole context with
   every turn, so a large plan costs more than two halves.
+- **A foundation is switched beside the old one.** The new is built next
+  to it, the callers and the fixtures go behind one place, one small plan
+  switches, another removes the old. A plan that replaces what everything
+  stands on in one step breaks what no size rule counts.
 - **Waves are computed when planning**, from the dependencies and the
   files of each plan; a plan that depends on another starts only after
   that one is reviewed.
@@ -600,7 +619,8 @@ scanner for twelve hours and was deleted.
   skipped, the rest is finished, then `BLOCKED` follows.
 - **A failure from outside the plan goes to a fresh implementer.** The
   implementer stops once its own part passes the fast checks; a new one
-  fixes the cause from a small context, and one review covers both.
+  fixes the cause from a small context, and one review covers both. It
+  gets one failure; the next cause goes to the next one.
 - **Only the main session writes the shared documents**; subagents
   report. The exceptions are PLAN.md and TESTS.md of the phase (the
   `planner`) and its RESEARCH.md (the `researcher`). Another session may
@@ -728,9 +748,11 @@ scanner for twelve hours and was deleted.
   What works today through something the other project promises to
   nobody is a wish for that project.
 - **Folders are counted, because nobody sees them fill.** Design agrees
-  a `Folder limit:`, the planner places files by it, and `wcc folders`
-  names at every close what the phase filled beyond it; the verifier
-  makes a backlog item of it, never a blocker.
+  a `Folder limit:`, the planner places files by it, and a phase looks at
+  each plan with `wcc folders <plan>` before its review, where dividing
+  is cheap. What is left is no backlog item, because the backlog takes no
+  cleanups: `wcc status` counts it under `Structure:`, and the
+  conversation offers a tooling phase.
 - **A scratch folder goes when its content is in a document.** The
   feasibility-checker returns data in its result, the folder is searched
   before it is deleted, and a handover names no scratch file as the

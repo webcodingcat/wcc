@@ -42,8 +42,10 @@ interface (API, file format, command line, configuration) keeps it.
   command, encoded payload, a switch that turns one on, or a path around a
   protection the project builds. Search the whole diff for them, scripts,
   templates and tests included.
-- tests that do not match the map: a row without its test, a failing or
-  weakened test, a test that does not check its row, tests for cases the
+- tests that do not match the map: a row without its test, a failing
+  test that `wcc tests <phase ID> --open` does not name (it lists what
+  waits for plans not finished yet, the plan you review among them, whose
+  own rows have to be green), a weakened test, a test that does not check its row, tests for cases the
   map does not list, a new test that proves what a test in the repository
   proves already (name that test), or a copy of a helper that already
   exists. A test

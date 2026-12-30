@@ -34,6 +34,10 @@ stops a plan, git, secrets.
 3. Do not change a test unless it contradicts a requirement; then report it
    as a decision. The tests under `Adjusts:` only use something your plan
    removes or renames: change the reference, keep what they check.
+   A test that can only go green with a later plan stays red: `wcc tests
+   <phase ID> --open` names those of the plans not finished yet. Do not
+   bend it, and set nothing by hand that the product is to set later. Your
+   own rows are green when you are done.
 4. Repair with the fast checks: the plan's unit tests, the other tests of
    the packages you changed, the linter on those, the build. Output goes to
    a file in your scratch folder; read the summary and the failures. Once
@@ -131,7 +135,7 @@ Interface changes: <one line each, additions included; or none>
 Findings: <one line each, with what goes wrong for whom; or none>
 Not run: <what a check skipped, cut off or refused, with the reason; or none>
 Accepted: <findings of a check excepted as none: each with its place and why, with more than five the count and the committed file that holds them; or none>
-Failures: <only if not green: failing tests with the decisive message line>
+Failures: <failing tests with the decisive message line; of those `wcc tests <phase ID> --open` names only the number; or none>
 E2E runs: <each run: command, commit, log file, result; or none>
 ```
 

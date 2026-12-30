@@ -53,7 +53,8 @@ project. Translate what the user said; keep the meaning, not the wording.
 4. Check the result file of every question noted as "In clarification"
    (see "Clarification sessions").
 5. If it prints `Tidy:` or `Large:`, the planning documents have grown,
-   and every phase searches them. Say it in your answer of this call, in
+   and every phase searches them; `Structure:` says the same of the code.
+   Say it in your answer of this call, in
    one or two sentences, in whichever mode, as an offer that does not
    keep the work from going on, and not again in this session once the
    user has passed over it. `Tidy:` counts decisions and experiments of
@@ -62,7 +63,9 @@ project. Translate what the user said; keep the meaning, not the wording.
    the git history keeps them. `Large:` names a file that is big beyond
    that: offer to go through it (`change.md`) for what describes the
    inside of a component, which belongs in a code comment, and for what
-   is said twice.
+   is said twice. `Structure:` counts folders over the project's limit and
+   very long files, which `wcc folders` names: offer a tooling phase
+   (`change.md`) that divides those a reader would search in.
 6. Choose the mode from the status and from what the user said, name it in
    one line, and read its file in `references/`.
 

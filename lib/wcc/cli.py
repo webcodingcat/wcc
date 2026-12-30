@@ -104,6 +104,9 @@ def cmd_status(args: argparse.Namespace) -> int:
     gone = entries.tidy_count(pdir)
     if sum(gone) >= entries.WORTH:
         print(f"Tidy: {gone[0]} decisions and {gone[1]} experiments of built phases can go; `wcc tidy` says which")
+    layout = structure.summary(pdir)
+    if layout:
+        print(f"{terms.STRUCTURE_KEY} {layout}")
     big = entries.large(pdir)
     if big:
         print(f"Large: {', '.join(big)}")
@@ -176,7 +179,13 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_tests(args: argparse.Namespace) -> int:
-    rows, missing = check.check_tests(docs.project_dir(args.project), args.phase)
+    pdir = docs.project_dir(args.project)
+    home = runs.home(pdir)  # the phase folder lies in the main checkout only
+    if args.open:
+        waiting = check.open_tests(home, args.phase)
+        print("\n".join(waiting) if waiting else f"no test of phase {args.phase} waits for an open plan")
+        return 0
+    rows, missing = check.check_tests(pdir, args.phase, home)
     for line in missing:
         print(f"MISSING {line}")
     print(f"{rows} rows, {len(missing)} without a test")
@@ -410,6 +419,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("tests", help="look for every test of a phase's TESTS.md in the code")
     p.add_argument("phase")
+    p.add_argument("--open", action="store_true", help="instead name the tests that may still fail, because their plan is not ticked")
     p.set_defaults(func=cmd_tests)
 
     p = sub.add_parser("phase-done", help="shrink a finished phase to one line in ROADMAP.md")
@@ -460,8 +470,8 @@ def build_parser() -> argparse.ArgumentParser:
     wt.add_parser("proven", help="note that the setup's trial run passed in this checkout").set_defaults(func=cmd_worktree_proven)
     wt.add_parser("list", help="the worktrees, the folders left over that git does not list, and the containers and images the worktrees left").set_defaults(func=cmd_worktree_list)
 
-    p = sub.add_parser("folders", help="the folders that hold more files than 'Folder limit:' in CLAUDE.md allows; with a phase those it added to, and the large files it made longer")
-    p.add_argument("phase", nargs="?")
+    p = sub.add_parser("folders", help="the folders that hold more files than 'Folder limit:' in CLAUDE.md allows, and the long files; with a phase or a plan the folders it added to, and the large files it made longer")
+    p.add_argument("phase", nargs="?", help="a phase (03) or a plan that is not merged yet (03-02)")
     p.set_defaults(func=cmd_folders)
 
     sub.add_parser("checkout-setup", help="run the commands under 'Checkout setup' of CLAUDE.md in the main checkout").set_defaults(func=cmd_checkout_setup)

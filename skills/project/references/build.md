@@ -135,7 +135,7 @@ the next phase in the same turn. Note the duration as `- Fast tests:
 <duration>` under "Current state" in STATUS.md and say it again only when
 it has grown by half since that note.
 
-A line `Tidy:` or `Large:` of `wcc status` is said in the report as
+A line `Tidy:`, `Large:` or `Structure:` of `wcc status` is said in the report as
 "At the start of every call" in the skill says, as an offer like the one
 above; what the user agrees to is done between two phases.
 

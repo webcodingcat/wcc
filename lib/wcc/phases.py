@@ -394,6 +394,14 @@ def take_over(pdir: Path, phase: str) -> List[str]:
     else:
         out.append(f"outside {terms.PROJECT_DIR}/ it differs from {head}, because {base} had changed meanwhile: "
                    f"no check that ran on the phase's branch stands for {new}")
+    # After the squash git counts the plans' branches as not merged for
+    # ever: those the phase holds go here, before its branch does.
+    for plan_branch in _branches(root, f"{terms.PLAN_BRANCH_PREFIX}{phase.lower()}-*"):
+        if _git(root, "merge-base", "--is-ancestor", plan_branch, branch).returncode != 0:
+            out.append(f"branch kept: {plan_branch} - it has work that is not in {branch}")
+            continue
+        deleted = _git(root, "branch", "-D", plan_branch)
+        out.append(f"branch deleted: {plan_branch}" if deleted.returncode == 0 else f"branch kept: {plan_branch} - {worktree._last_line(deleted)}")
     deleted = _git(root, "branch", "-D", branch)
     out.append(f"branch deleted: {branch}" if deleted.returncode == 0 else f"branch kept: {branch} - {worktree._last_line(deleted)}")
     return out

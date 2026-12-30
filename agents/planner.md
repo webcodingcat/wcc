@@ -126,7 +126,7 @@ implementers follow them>
     RESEARCH.md by their heading in double quotes, experiments as E<n>;
     then the parts of a reference and the source files>
   - Size: ~250 lines in 4 files
-  - Adjusts: <existing tests that only use something this plan removes>
+  - Adjusts: <existing tests that only use something this plan removes or renames>
   - [ ] <task: what, in which files>
   - [ ] <task>
 ```
@@ -176,6 +176,16 @@ implementers follow them>
   with every turn, so a large plan costs more than two halves. Something
   done the same way in several components is a shared first plan, then one
   per component.
+- What other code stands on (what starts or wires the application, a
+  store, a base class of the tests) is not replaced in one plan. Build
+  the new beside the old; bring its callers, the fixtures and helpers of
+  the tests included, behind one place, which still uses the old; switch
+  in one small plan; then remove the old. Search the tests for what uses
+  the old way before you size the plans: what breaks around a switch
+  costs more than the switch.
+- An existing test whose expectation changes is a row of the test map
+  and the test-writer's work. `Adjusts:` is only for tests that keep
+  what they check.
 - Waves: a plan's wave is one more than the highest wave of the plans it
   depends on; plans of one wave touch different files. A plan that depends
   on another starts only after that one is reviewed.

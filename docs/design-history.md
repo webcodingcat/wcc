@@ -1320,7 +1320,11 @@ holds the rules, 0.45.0 the tool.
   and once the phase had a new class folded into an existing one when
   a folder reached 13 files, before the review. The backlog items of
   the verifier were dropped at almost every close, because the backlog
-  takes no cleanups; where these findings go is open.
+  takes no cleanups. Since 0.59.0 the phase looks at each plan before
+  its review, `wcc folders` takes a plan for that, the verifier no longer
+  has the check, and `wcc status` counts what is left. A sixth severity
+  of the backlog for structure was left out: nothing in the backlog is
+  worked off by itself, and the count comes from the code anyway.
 - **A scratch folder goes when its content is in a document.** On
   2026-12-28 a handover of the fourth project ordered the experiment
   folder deleted after the commit; the list of 42 services a later phase
@@ -1491,9 +1495,35 @@ holds the rules, 0.45.0 the tool.
    time went into fixtures and test helpers that broke around it. An
    answer of the user reached a running phase, which replanned one
    plan around it. The plan limit fired once and the agent ended by
-   itself. Open from these phases: where the findings of `wcc folders`
-   go, the tests left red between plans, a plan that switches a
-   foundation, and the matrix. The listing of containers and images
+   itself. In the night to 2026-12-30 the last six phases of the rebuild
+   ran without the user, 46 minutes to 1:49 h and 9 to 20 dollars each,
+   39 building plans, all green on the host; 16 plans had blockers.
+   - One of them replaced the table of the users, a foundation like the
+     two before, and no run of an implementer took longer than ten minutes: the new tables
+     were built beside the old, every caller went behind one lookup
+     first, and one plan switched in seven minutes without a blocker.
+     That is the planner's rule since 0.59.0.
+   - `wcc tests` named eight existing tests as missing in four of the
+     six phases, because it read the planner's notes behind a name as
+     names; each time the session searched by hand and rewrote the row.
+   - One local CI run went twice through the main checkout instead of
+     the fresh worktree, found in the log by the phase. Since 0.59.0
+     `wcc run` says so. Refusing such a run was left out: the tool cannot
+     know that nobody means it.
+   - The verifier's eleven blockers, in four phases, were all sentences
+     of documents. The checks that ran beside it ran again after them;
+     two phases that waited with the slow ones ran those once.
+   - Two lists of tests that wait for a later plan, kept in prompts,
+     were incomplete. A file of the phase for them was left out: the test
+     map and the check marks already say it, and `Adjusts:` of the later
+     plan takes the tests the map does not have.
+   - The matrix (a second version of the language on the host only) was
+     named in the results of the earlier phases and in none of these.
+   Untried from 0.59.0: `wcc tests --open` and `wcc folders <plan>` used
+   by a phase, and the new order of the close. Open: whether the setup
+   offers to run a matrix here, and whether a phase may correct a line of
+   the project CLAUDE.md that its own change made wrong (two phases left
+   one to the user). The listing of containers and images
    ran against docker there; that Compose labels the images it builds
    with its project held.
 2. **Windows.** The starter and the hooks need Git Bash and a Python on

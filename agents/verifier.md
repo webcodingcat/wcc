@@ -51,15 +51,7 @@ milestone.
    `CONTEXT.md` of the phase folders and the commits for what explains
    it.
 
-9. **Structure**: `PHASE.md` ends with what the tool found under
-   "Structure": folders this phase filled beyond the project's limit, and
-   large files it made longer. For each line, look whether "Folders" in
-   ARCHITECTURE.md or the plan says why; where nothing does, it is a
-   backlog item of severity `later` that names the folder or file and
-   how it would be divided, one per line and outside the two below.
-   Never a blocker.
-
-Beyond 9, do not review style, naming or structure.
+Do not review style, naming or structure.
 
 Return, in English:
 

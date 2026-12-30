@@ -799,6 +799,37 @@ class CheckTests(ProjectCase):
         self.assertEqual(code, 0, out)
         self.assertIn("2 rows, 0 without a test", out)
 
+    def test_a_note_behind_the_test_is_no_part_of_its_name(self):
+        for cell in ("a.py: AUTH_01_X", "`a.py: AUTH_01_X` (existing)", "`a.py`: `AUTH_01_X` (existing)",
+                     "a.py: AUTH_01_X (existing; calls `set(.a.)` and `reset()`; the case that refuses goes)",
+                     "a.py: AUTH_01_X; nothing changes", "a.py: AUTH_01_X, existing, one more case (broken)"):
+            with self.subTest(cell=cell):
+                self.assertEqual(check._named_test(cell), ("a.py", "AUTH_01_X"))
+        self.assertEqual(check._named_test("TestLogin (cases) > AUTH_01_X"), ("", "TestLogin > AUTH_01_X"))
+        self.assertEqual(check._named_test("t/a.py::TestA::test_b"), ("t/a.py", "TestA::test_b"))
+        path = self.pdir / "phases/02/TESTS.md"
+        path.write_text(path.read_text().replace("AUTH_01_Stores", "AUTH_01_Stores (existing; calls `reset()`)", 1))
+        (self.root / "src").mkdir()
+        (self.root / "src/auth_test.go").write_text("func TestSignup(t){}")
+        self.assertIn("MISSING AUTH-01: AUTH_01_Stores not found in src/auth_test.go", self.run_cli("tests", "02")[1])
+
+    def test_the_tests_that_wait_for_an_open_plan_are_named(self):
+        folder = self.pdir / "phases/02"
+        (folder / "TESTS.md").write_text(
+            "| Requirement | Behaviour | Level | Test | Plan |\n|---|---|---|---|---|\n"
+            "| AUTH-01 | a | unit | a.py: AUTH_01_X | 02-01 |\n| AUTH-02 | b | unit | a.py: AUTH_02_X (existing) | 02-02 |\n"
+            "| AUTH-02 | c | unit | a.py: AUTH_02_Y | 02-01, 02-03 |\n")
+        (folder / "PLAN.md").write_text(
+            "- [x] 02-01 One\n  - Adjusts: old_test.py\n  - [x] task\n- [ ] 02-02 Two\n  - Adjusts: b_test.py,\n"
+            "    c_test.py\n  - [ ] task\n- [!] 02-03 Three\n  - Adjusts: none\n")
+        code, out, err = self.run_cli("tests", "02", "--open")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.splitlines(), ["02-02: AUTH-02 a.py: AUTH_02_X (existing)", "02-03: AUTH-02 a.py: AUTH_02_Y",
+                                            "02-02: adjusts b_test.py, c_test.py"])
+        text = (folder / "PLAN.md").read_text()
+        (folder / "PLAN.md").write_text(text.replace("[ ]", "[x]").replace("[!]", "[x]"))
+        self.assertIn("no test of phase 02 waits", self.run_cli("tests", "02", "--open")[1])
+
     def test_a_second_table_of_the_test_map_is_no_row(self):
         (self.root / "src").mkdir()
         (self.root / "src/auth_test.go").write_text("func TestSignup(t){ t.Run(\"AUTH_01_Stores\") }")
@@ -1133,6 +1164,24 @@ class WorktreeTests(GitProjectCase):
         self.assertIn("left: what `echo no server >&2; exit 3` removes", out)
         self.assertIn("no server", out)
         self.assertFalse((self.place / "02-02").exists(), "the worktree goes all the same")
+
+    def test_a_worktree_whose_folder_is_gone_is_let_go_without_a_cleanup_in_it(self):
+        self.run_cli("worktree", "add", "02-01")
+        shutil.rmtree(self.place / "02-01")
+        code, out, err = self.run_cli("worktree", "remove", "02-01")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("gone already:", out)
+        self.assertIn("branch deleted: wcc/plan-02-01", out)
+        with open(self.root / "CLAUDE.md", "a", encoding="utf-8") as handle:
+            handle.write("\n## Checkout cleanup\n\n```\necho clean\n```\n")
+        _git(self.root, "commit", "-q", "-am", "cleanup")
+        self.run_cli("worktree", "add", "02-01")
+        shutil.rmtree(self.place / "02-01")
+        code, out, err = self.run_cli("worktree", "remove", "02-01")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn('left: what "Checkout cleanup" removes for 02-01', out)
+        self.assertNotIn("Errno", out)
+        self.assertEqual(_git(self.root, "worktree", "list").count("\n"), 1)
 
     def test_remove_keeps_work_that_is_not_committed_and_a_branch_that_is_not_merged(self):
         self.run_cli("worktree", "add", "02-01")
@@ -1806,6 +1855,24 @@ class RunFromAWorktreeTests(GitProjectCase):
         self.assertTrue((self.pdir / "phases" / "02" / "logs" / "02-01-unit-1.log").exists())
         self.assertFalse((tree / ".project" / "phases").exists())
 
+    def test_a_run_outside_the_worktree_of_its_plan_is_said_not_to_count_for_it(self):
+        _git(self.root, "add", ".project/STATUS.md")
+        _git(self.root, "commit", "-q", "-m", "documents")
+        self.run_cli("worktree", "add", "02-ci")
+        tree = self.place / "02-ci"
+        here = os.getcwd()
+        self.addCleanup(os.chdir, here)
+        os.chdir(self.root)
+        _, out, _ = self.run_cli("run", "02-ci", "local", "--", "echo", "fine")
+        self.assertIn(f"Not in the worktree of 02-ci: this run was started outside {tree.resolve()}", out.splitlines()[1])
+        self.assertIn("Not in the worktree", self.run_cli("run", "02-ci", "local")[1])  # also when asked again
+        _, out, _ = self.run_cli("run", "02", "unit", "--", "echo", "fine")
+        self.assertNotIn("Not in the worktree", out)
+        (tree / "sub").mkdir()
+        os.chdir(tree / "sub")
+        _, out, _ = self.run_cli("run", "02-ci", "local", "--", "echo", "fine")
+        self.assertNotIn("Not in the worktree", out)
+
     def test_a_run_of_the_phase_on_files_not_committed_is_said_not_to_count(self):
         _git(self.root, "add", ".project/STATUS.md")
         _git(self.root, "commit", "-q", "-m", "documents")
@@ -1906,6 +1973,19 @@ class TakeOverTests(GitProjectCase):
         self.assertIn("branch deleted: wcc/phase-02", out)
         self.assertEqual(_git(self.root, "branch", "--list", "wcc/phase-02").strip(), "")
 
+    def test_the_branches_of_plans_the_phase_holds_go_with_it_and_others_stay(self):
+        _git(self.root, "branch", "wcc/plan-02-01", "HEAD~1")
+        _git(self.root, "branch", "wcc/plan-03-01")
+        _git(self.root, "checkout", "-q", "-b", "wcc/plan-02-02")
+        (self.root / "app.txt").write_text("open\n")
+        _git(self.root, "commit", "-q", "-am", "not merged")
+        _git(self.root, "checkout", "-q", "wcc/phase-02")
+        code, out, err = self.run_cli("phase-merge", "02")
+        self.assertEqual(code, 0, err)
+        self.assertIn("branch deleted: wcc/plan-02-01", out)
+        self.assertIn("branch kept: wcc/plan-02-02 - it has work that is not in wcc/phase-02", out)
+        self.assertEqual(_git(self.root, "branch", "--list", "wcc/plan-*", "--format=%(refname:short)").split(), ["wcc/plan-02-02", "wcc/plan-03-01"])
+
     def test_a_phase_with_a_letter_is_found_however_its_id_is_written(self):
         _git(self.root, "checkout", "-q", "wcc/milestone-1")
         self.run_cli("insert-phase", "T", "Tooling: fast tests")
@@ -1919,7 +1999,7 @@ class TakeOverTests(GitProjectCase):
                 code, out, err = self.run_cli("phase-merge", given)
                 self.assertEqual(code, 0, err)
                 self.assertIn("phase T1 is on wcc/milestone-1", out)
-                self.assertEqual(_git(self.root, "log", "-1", "--format=%s").strip(), "Phase T1: Tooling")
+                self.assertEqual(_git(self.root, "log", "-1", "--format=%s").strip(), "Phase T1: Tooling: fast tests")
                 _git(self.root, "checkout", "-q", "-b", "wcc/phase-t1")
                 (self.root / "app.txt").write_text(f"five {given}\n")
                 _git(self.root, "commit", "-q", "-am", "another step")
@@ -2062,6 +2142,27 @@ class FolderTests(GitProjectCase):
             "over the limit: src/New holds 4 files (limit 3), 4 added by this phase",
             "grew: src/Big.txt has 420 lines, 25 more than before this phase",
         ])
+        _git(self.root, "checkout", "-q", "-b", "wcc/plan-02-01")
+        self._file("src/New/late.txt", "x\n")
+        self._file("src/Mail/late.txt", "x\n")
+        self._file("src/Big.txt", "line\n" * 421)
+        _git(self.root, "commit", "-q", "-m", "plan")
+        _git(self.root, "checkout", "-q", "wcc/phase-02")
+        self.assertEqual(structure.report(self.pdir, "02-01"), [
+            "over the limit: src/Mail holds 5 files (limit 3), 1 added by this plan",
+            "over the limit: src/New holds 5 files (limit 3), 1 added by this plan",
+            "grew: src/Big.txt has 421 lines, 1 more than before this plan",
+        ])
+        self.assertIn("there is no branch wcc/plan-02-09", self.run_cli("folders", "02-09")[2])
+
+    def test_status_says_what_is_over_the_limits(self):
+        self._file("docs/long.md", "line\n" * 1001)
+        self._file("package-lock.json", "line\n" * 1001)
+        self.assertNotIn("Structure:", self.run_cli("status")[1])  # the project agreed no limit
+        with open(self.root / "CLAUDE.md", "a", encoding="utf-8") as handle:
+            handle.write("\n- Folder limit: 3 files\n")
+        self.assertIn("Structure: 1 folder(s) over the limit and 1 file(s) of more than 1000 lines; `wcc folders` names them", self.run_cli("status")[1])
+        self.assertIn("long: docs/long.md has 1001 lines", structure.report(self.pdir))
 
 
 class RunNamesInTheTextsTests(unittest.TestCase):

@@ -22,7 +22,9 @@
 | The command the CI and the close both run | The bullets on `CI run:` and on the workflow in step 5 of `references/prepare.md`; step 10 and "After the phase" of `skills/phase/SKILL.md` |
 | Which files count as changed by two plans | `overlap` in `lib/wcc/phases.py`; "Shared files and merges" in `skills/phase/SKILL.md`; the paragraph after step 6 of `agents/implementer.md` |
 | What counts as left with the container service | `left_in_docker` in `lib/wcc/phases.py`; the bullet on "Checkout cleanup" in step 5 of `references/prepare.md` |
-| How many files a folder holds, which file counts as large | `Folder limit:` in the project CLAUDE.md, agreed in "Architecture" of `references/design.md`; `LARGE_FILE_LINES` and `GENERATED` in `lib/wcc/structure.py`; step 2 of `agents/planner.md`; check 9 of `agents/verifier.md` |
+| How many files a folder holds, which file counts as large or long | `Folder limit:` in the project CLAUDE.md, agreed in "Architecture" of `references/design.md`; `LARGE_FILE_LINES`, `LONG_FILE_LINES` and `GENERATED` in `lib/wcc/structure.py`; step 2 of `agents/planner.md`; step 9 of `skills/phase/SKILL.md`; the line `Structure:` in "At the start of every call" of `skills/project/SKILL.md` |
+| Which tests may fail while a phase is built | `open_tests` in `lib/wcc/check.py`; step 3 of `agents/implementer.md`; "Blocker" in `agents/code-reviewer.md`; step 9 of `skills/phase/SKILL.md` |
+| What runs beside the verifier at the close and what waits for it | step 10 of `skills/phase/SKILL.md` |
 | What `wcc run` says about files not committed | `state_of` and `report` in `lib/wcc/runs.py` |
 | What a phase reports about its checks, how long it waits for the CI | "After the phase" and step 10 of `skills/phase/SKILL.md`; "When a phase ends" in `references/build.md` |
 | When a plan counts as too long, what a long run is | `PLAN_MINUTES` in `lib/wcc/progress.py`, `LONG_RUN_SECONDS` and `ATTEMPTS` in `lib/wcc/runs.py`; per project `Plan limit:` in the project CLAUDE.md; "While a phase runs" in `references/build.md` |

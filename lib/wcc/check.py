@@ -10,7 +10,7 @@ import os
 import re
 from collections import Counter
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from . import docs, entries, terms
 
@@ -142,13 +142,11 @@ def _check_coverage(pdir: Path, errors: List[str], warnings: List[str]) -> None:
             errors.append(f"ROADMAP.md: phase {phase.id} has {phase.criteria} success criteria, expected 2 to 5")
 
 
-def check_tests(pdir: Path, phase_id: str) -> Tuple[int, List[str]]:
-    """Look for every test of a phase's TESTS.md in the code. Returns the
-    number of rows and one line per row whose test was not found."""
-    path = pdir / "phases" / phase_id / "TESTS.md"
+def _test_rows(path: Path) -> List[Tuple[str, str, str]]:
+    """The rows of a test map: requirement, the cell of the test and the
+    cell of the plan."""
     if not path.exists():
         raise docs.WccError(f"{path} is missing")
-    root = pdir.parent
     rows = []
     in_table = is_map = False
     for line in docs.strip_comments(docs.read(path)).splitlines():
@@ -162,15 +160,37 @@ def check_tests(pdir: Path, phase_id: str) -> Tuple[int, List[str]]:
             in_table = True
             is_map = len(cells) < 4 or bool(re.fullmatch(docs.REQ_ID, cells[0])) or cells[3].lower() in ("test", "tests")
         if is_map and len(cells) >= 4 and re.fullmatch(docs.REQ_ID, cells[0]):
-            rows.append((cells[0], cells[3].strip("`")))
+            rows.append((cells[0], cells[3], cells[4] if len(cells) > 4 else ""))
+    return rows
+
+
+def _named_test(cell: str) -> Tuple[str, str]:
+    """The file and the name of the test in a cell of the map. A note
+    behind the name, in brackets (also with brackets inside) or after a
+    comma or semicolon, is no part of the name."""
+    text = cell.replace("`", "")
+    while True:
+        shorter = re.sub(r"\s*\([^()]*\)", "", text)
+        if shorter == text:
+            break
+        text = shorter
+    file_part, _, name = text.partition(":")
+    if not name:
+        file_part, name = "", text
+    return file_part.strip(), re.split(r"[;,](?:\s|$)", name, maxsplit=1)[0].strip(": ")
+
+
+def check_tests(pdir: Path, phase_id: str, home: Optional[Path] = None) -> Tuple[int, List[str]]:
+    """Look for every test of a phase's TESTS.md in the code. Returns the
+    number of rows and one line per row whose test was not found. `home`
+    is the `.project/` that holds the phase folder, where the code is
+    looked at in a worktree."""
+    rows = _test_rows((home or pdir) / "phases" / phase_id / "TESTS.md")
+    root = pdir.parent
     missing = []
     cache: dict = {}
-    for req_id, test in rows:
-        file_part, _, name = test.partition(":")
-        if not name:
-            file_part, name = "", test
-        # A note in brackets after the name, such as its cases, is no name.
-        name = re.sub(r"\s*\([^)]*\)", "", name)
+    for req_id, test, _plan in rows:
+        file_part, name = _named_test(test)
         parts = [p for p in re.split(r"[/\s>]+|::", name.strip()) if p]
         if not parts:
             missing.append(f"{req_id}: the row names no test")
@@ -187,6 +207,38 @@ def check_tests(pdir: Path, phase_id: str) -> Tuple[int, List[str]]:
         elif not _anywhere(root, parts, cache):
             missing.append(f"{req_id}: {name.strip()} not found in the code")
     return len(rows), missing
+
+
+def open_tests(pdir: Path, phase_id: str) -> List[str]:
+    """The tests of a phase that may fail because their plan is not ticked
+    yet: the rows of the test map by their plan, and what the open plans
+    name under `Adjusts:`."""
+    folder = pdir / "phases" / phase_id
+    rows = _test_rows(folder / "TESTS.md") if (folder / "TESTS.md").exists() else []  # a tooling phase may have none
+    if not (folder / "PLAN.md").exists():
+        raise docs.WccError(f"{folder / 'PLAN.md'} is missing")
+    done, adjusts = set(), []
+    plan = None
+    text = re.sub(r"\n {4,}(?![-\s])", " ", docs.strip_comments(docs.read(folder / "PLAN.md")))  # a wrapped line is one
+    for line in text.splitlines():
+        head = re.match(rf"^- \[([ x!])\] ({re.escape(phase_id)}-\d+)\b", line)
+        if head:
+            plan = head.group(2)
+            if head.group(1) == "x":
+                done.add(plan)
+        elif re.match(r"^#|^- ", line):
+            plan = None
+        elif plan and plan not in done:
+            m = re.match(r"^\s+- Adjusts:\s*(.+)$", line)
+            if m and m.group(1).strip(" .-").lower() not in ("", "none"):
+                adjusts.append(f"{plan}: adjusts {m.group(1).strip()}")
+    out = []
+    for req_id, test, cell in rows:
+        plans = re.findall(rf"{re.escape(phase_id)}-\d+", cell)
+        waiting = [p for p in plans if p not in done]
+        if waiting or not plans:
+            out.append(f"{', '.join(waiting) or 'no plan'}: {req_id} {test}")
+    return sorted(out) + adjusts
 
 
 def _read(path: Path, cache: dict) -> str:

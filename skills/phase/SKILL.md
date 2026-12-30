@@ -248,7 +248,9 @@ user would want to know is enough.
    failures at the close go to the `implementer` too. A plan stopped
    `outside the plan` goes to a new `implementer` with the plan ID, the
    same worktree and the reported failure as what to fix; the plan is done
-   once its tests pass after that fix. The `implementer` runs on a smaller
+   once its tests pass after that fix. It gets that one failure: another
+   cause that shows up afterwards goes to the next new one, because its
+   small context is what it is started for. The `implementer` runs on a smaller
    model than this session. Start that new one, and the one for a plan
    whose repair attempts are used up, with `model: opus`; the plan counts
    as one that cannot be finished only when that run fails too.
@@ -257,9 +259,17 @@ user would want to know is enough.
    build pass (the narrower commands of the project CLAUDE.md). Its
    end-to-end tests run once the fast checks are green, by the
    `implementer`, with the filter of its IDs; check in its result that the
-   run is green on the commit it names. Tests of open plans may fail.
+   run is green on the commit it names. `wcc tests <id> --open` names the
+   tests that may still fail because their plan is not ticked; hold the
+   reported failures against it instead of keeping a list in the prompts.
+   An existing test this plan breaks and a later one repairs is not on
+   it: enter it under `Adjusts:` of that later plan, which puts it there,
+   or have it repaired now.
 
-   Commit, then run the `code-reviewer` once with the plan ID (or the
+   Commit, and look at `wcc folders <plan ID>`: a folder this plan brought
+   over the limit is divided, or its new file folded into one that is
+   there, by the `implementer` before the review, unless "Folders" in
+   ARCHITECTURE.md or the plan says why not. Then run the `code-reviewer` once with the plan ID (or the
    group), the phase folder and the commits, fixes of failures outside the
    plan included, and with what the implementer returned under `Not run:`
    and `Accepted:`. Fix blockers, write
@@ -283,13 +293,15 @@ user would want to know is enough.
     no way around the refusal: the check decides anew for your call, in
     the user's view. Commit
     the documents. Then
-    start the unit suite and the linter over the whole project and, where
-    the project CLAUDE.md names a `Delivery build:`, that command, each with
+    start the unit suite and the linter over the whole project, each with
     `wcc run <id> <name> --wait-seconds 5 -- <command>` so they run while
-    you go on, with the end-to-end selection of
-    `references/e2e.md`. Where the project CLAUDE.md names a `CI run:`,
+    the `verifier` reads. The other checks start once its blockers and the
+    failures of the suite are fixed and committed, because each of those
+    fixes makes them run again: where
+    the project CLAUDE.md names a `Delivery build:`, that command, and the
+    end-to-end selection of `references/e2e.md`. Where the project CLAUDE.md names a `CI run:`,
     start that command too, in a checkout as fresh as the hosted one:
-    `wcc worktree add <id>-ci`, there `wcc run <id>-ci local
+    `wcc worktree add <id>-ci`, in that folder `wcc run <id>-ci local
     --wait-seconds 5 -- <command>`, and `wcc worktree remove <id>-ci`
     once it has ended. It runs what the CI will run, in its order. `wcc run` names the commit each run began on and
     says when files were not committed then; such a run does not count, so
@@ -298,13 +310,16 @@ user would want to know is enough.
     is closed only when the full unit suite, the linter, the delivery
     build and the CI run were green on
     the last commit that changed anything outside `.project/`; a run
-    before that commit, or of a part, does not stand in for it. While it runs, write `wcc phase-show <id>` and below it, under a heading `## Structure`, `wcc folders <id>` into `phases/<id>/PHASE.md` (the verifier has no shell and reads the roadmap entry, the requirements and what the phase did to the folders there), and run the `verifier` with the phase
+    before that commit, or of a part, does not stand in for it. While the suite runs, write `wcc phase-show <id>` into `phases/<id>/PHASE.md`
+    (the verifier has no shell and reads the roadmap entry and the
+    requirements there), and run the `verifier` with the phase
     ID, the phase folder and the changed files (at the last phase of a
     milestone, say so: it checks all requirements of the milestone too); it
     only reads code.
 
     Once the suite has ended, fix its failures and the verifier's blockers
-    like plans, commit, then rerun as `references/e2e.md` says ("After a fix").
+    like plans, commit, rerun as `references/e2e.md` says ("After a fix"),
+    and start the checks that waited.
     Write the verifier's decisions to "Open decisions" and take its backlog
     items in like a review's. For each architecture difference: where a
     decision, a plan or an allowed addition explains the code, update
@@ -497,7 +512,9 @@ did. The commits of the phase's branch are not in the history after
 `wcc phase-merge`; where it says that a check on the branch's last commit
 stands for the new one, name the new commit;
 the same for the linter, where the project names a `CI run:` for that
-run (`ci-local`, with what the hosted run does beyond it) and, where the project has one, the delivery
+run (`ci-local`, with what the hosted run does beyond it, read from the
+workflow file each time: the other values of a matrix, such as a second
+version of the language, and further jobs) and, where the project has one, the delivery
 build (`delivery`; a project that names none has no such entry, and
 another build command of the project does not stand in for it); for the end-to-end tests how many of how many
 were selected and their result; for the CI `green`, `red` with the job,

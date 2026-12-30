@@ -42,6 +42,7 @@ class Record:
     code: Optional[int] = None
     commit: Optional[str] = None  # the head of the checkout when the run began
     dirty: int = 0  # files outside the planning documents that were not committed then
+    outside: Optional[str] = None  # the plan's worktree, when the run was started somewhere else
 
     @property
     def log(self) -> Path:
@@ -156,7 +157,7 @@ def _load(path: Path) -> Optional[Record]:
     try:
         data = json.loads(read(path))
         return Record(path, data["plan"], data["name"], int(data["n"]), data.get("pid"), float(data["started"]),
-                      data.get("ended"), data.get("code"), data.get("commit"), int(data.get("dirty") or 0))
+                      data.get("ended"), data.get("code"), data.get("commit"), int(data.get("dirty") or 0), data.get("outside"))
     except (OSError, ValueError, KeyError, TypeError):
         return None  # still being written, or not ours
 
@@ -164,7 +165,7 @@ def _load(path: Path) -> Optional[Record]:
 def _save(record: Record, command: Optional[List[str]] = None, cwd: Optional[str] = None) -> None:
     data = {"plan": record.plan, "name": record.name, "n": record.n, "pid": record.pid,
             "started": record.started, "ended": record.ended, "code": record.code,
-            "commit": record.commit, "dirty": record.dirty}
+            "commit": record.commit, "dirty": record.dirty, "outside": record.outside}
     try:
         old = json.loads(read(record.path))
     except (OSError, ValueError):
@@ -188,6 +189,15 @@ def of(pdir: Path, plan: str, name: str) -> List[Record]:
     return [r for r in records(pdir, phase_of(plan)) if r.plan == plan and r.name == name]
 
 
+def other_worktree(pdir: Path, plan: str, where: Path) -> Optional[str]:
+    """The worktree of `plan` when the run would work outside it."""
+    from . import worktree
+
+    tree = (worktree.folder(pdir.parent) / plan).resolve()
+    where = where.resolve()
+    return None if not tree.is_dir() or tree == where or tree in where.parents else str(tree)
+
+
 def start(pdir: Path, plan: str, name: str, command: List[str], cwd: Optional[str] = None,
           checkout: Optional[Path] = None) -> Record:
     """Starts the command detached and returns its record."""
@@ -202,6 +212,7 @@ def start(pdir: Path, plan: str, name: str, command: List[str], cwd: Optional[st
     n = (earlier[-1].n if earlier else 0) + 1
     record = Record(logs / f"{plan}-{name}-{n}.run.json", plan, name, n, None, time.time())
     record.commit, record.dirty = state_of(checkout or Path(cwd or os.getcwd()))
+    record.outside = other_worktree(pdir, plan, Path(cwd or os.getcwd()))
     _save(record, command, cwd or os.getcwd())
     lib = str(Path(__file__).resolve().parents[1])
     env = {**os.environ, "PYTHONPATH": lib + os.pathsep + os.environ.get("PYTHONPATH", "")}
@@ -299,6 +310,9 @@ def report(pdir: Path, record: Record) -> Tuple[List[str], int]:
     loose = ([f"Not committed when it began: {record.dirty} file(s) outside {terms.PROJECT_DIR}/ - this run stands for no "
               f"commit and does not count for `Checks:`; commit, then run again"]
              if record.dirty and record.of_phase else [])
+    if record.outside:
+        loose.insert(0, f"Not in the worktree of {record.plan}: this run was started outside {record.outside} and says nothing "
+                        f"about that checkout; go there and start it again")
     if record.running:
         out = [head + f"still running after {minutes(record.seconds())}{at}; wait again with: wcc run {record.plan} {record.name}"]
         return out + loose + [f"Log: {record.log}", "--"] + tail(record.log, 5), 0
